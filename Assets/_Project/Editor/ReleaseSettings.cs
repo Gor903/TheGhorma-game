@@ -11,7 +11,7 @@ namespace Hidden.Editor
     public static class ReleaseSettings
     {
         // Irreversible once published.
-        public const string ApplicationId = "com.gor903.hidden";
+        public const string ApplicationId = "com.gor903.theghorma";
         public const string ProductName = "The Ghorma";
         public const string CompanyName = "Gor903";
 
