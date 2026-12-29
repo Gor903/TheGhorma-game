@@ -16,5 +16,5 @@ workflow only warns.
 
 ## Where the old name stays
 
-The package id `com.gor903.hidden`, the `HIDDEN_*` secrets, the `Hidden.*` code namespaces and the
-`Hidden` menu in Unity keep the old name. Players never see them, except the package id in the store link.
+The `HIDDEN_*` secrets, the `Hidden.*` code namespaces and the `Hidden` menu in Unity keep the old name.
+Players never see them.
