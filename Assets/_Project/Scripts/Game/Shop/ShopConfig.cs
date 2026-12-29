@@ -20,5 +20,8 @@ namespace Hidden.Game
         public Color billDark = new Color32(0x24, 0x80, 0x3F, 255);
         public Color billLight = new Color32(0x2F, 0x9E, 0x4F, 255);
         public Color billBand = new Color(0.937f, 0.902f, 0.812f, 0.9f);
+        // The blue of everything that plays an ad, and the dark on it.
+        public Color adFace = new Color32(0x8C, 0xCB, 0xF5, 255);
+        public Color adText = new Color32(0x10, 0x20, 0x2E, 255);
     }
 }

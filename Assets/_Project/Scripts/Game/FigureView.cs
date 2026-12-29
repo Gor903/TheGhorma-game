@@ -324,11 +324,11 @@ namespace Hidden.Game
             for (int i = 0; i < worn.Length; i++)
             {
                 var layer = (WearLayer)i;
-                bool seen = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) && !(plays && WearRig.PartOf(layer, facing) == FigurePart.FarArm);
+                bool seen = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) && !(plays && WearRig.HiddenByPlay(layer, facing));
                 Sprite sprite = seen ? dressed.layers[i].In(wornViews[i]) : null;
                 worn[i].sprite = sprite;
                 worn[i].enabled = sprite != null;
-                worn[i].sortingOrder = parts[(int)WearRig.PartOf(layer, facing)].sortingOrder + WearRig.OrderOffset(layer);
+                worn[i].sortingOrder = plays && layer == WearLayer.LeftWrist ? ChainRig.WristOrder : parts[(int)WearRig.PartOf(layer, facing)].sortingOrder + WearRig.OrderOffset(layer);
             }
 
             float shift = facing == Facing4.Left ? -OutlineShiftUnits : facing == Facing4.Right ? OutlineShiftUnits : 0f;
@@ -351,7 +351,7 @@ namespace Hidden.Game
         {
             for (int i = 0; i < worn.Length; i++)
             {
-                PartPlacement p = WearRig.Place((WearLayer)i, facing, wornViews[i], placements);
+                PartPlacement p = plays && i == (int)WearLayer.LeftWrist ? chain.Wrist : WearRig.Place((WearLayer)i, facing, wornViews[i], placements);
                 wornTransforms[i].localPosition = new Vector3(p.X, p.Y, 0f);
                 wornTransforms[i].localRotation = Quaternion.Euler(0f, 0f, p.Rotation);
                 wornTransforms[i].localScale = new Vector3(p.ScaleX, p.ScaleY, 1f);

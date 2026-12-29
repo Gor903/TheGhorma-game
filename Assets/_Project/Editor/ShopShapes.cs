@@ -17,6 +17,14 @@ namespace Hidden.Editor
 
         static Shape Disc(float cx, float cy, float r, Rgba color) => new Shape(true, cx - r, cy - r, cx + r, cy + r, 0f, float.PositiveInfinity, color);
 
+        static readonly Rgba AdBlue = Rgba.Hex("#8CCBF5");
+        static readonly Rgba AdInk = Rgba.Hex("#10202e");
+
+        static PartArt PlayIcon(string name, Rgba face, Rgba mark) => new PartArt(name, new[]
+        {
+            new Shape(false, -10.5f, -7.5f, 10.5f, 7.5f, 2.5f, float.PositiveInfinity, face), new ShapePath(-2.5f, -3.75f).To(3.5f, 0).To(-2.5f, 3.75f).Fill(mark),
+        });
+
         public static IReadOnlyList<PartArt> All() => new[]
         {
             new PartArt("icon_none", new[] { ShapePath.Arc(0, 0, 7, 7, 0, 360, 1.6f, Grey), ShapePath.Line(-5, 5, 5, -5, 1.6f, Grey) }),
@@ -31,6 +39,14 @@ namespace Hidden.Editor
                 ShapePath.Arc(0, 0, 7, 7, 0, 360, 3, GoldDark), ShapePath.Arc(0, -0.4f, 7, 7, 0, 360, 2.2f, Gold),
                 ShapePath.Arc(0, 0, 7, 7, 211, 254, 1.2f, GoldLight),
             }),
+            new PartArt("icon_plaster", PrisonerShapes.Plaster(0, 0, 4.6f, 2.8f, -24)),
+            new PartArt("icon_watch", new[]
+            {
+                new Shape(false, -3.4f, -12, 3.4f, 12, 1.6f, float.PositiveInfinity, Rgba.Hex("#7A4B28")), Disc(0, 0, 7, Rgba.Hex("#c9ced8")), Disc(0, 0, 5.4f, Rgba.Hex("#1b2230")),
+                ShapePath.Line(0, 0.4f, 0, -3.8f, 1.1f, Rgba.Hex("#FFD98A")), ShapePath.Line(0, 0, 2.6f, 1.6f, 1.1f, Rgba.Hex("#FFD98A")),
+            }),
+            PlayIcon("ui_play", AdBlue, AdInk),
+            PlayIcon("ui_play_dark", AdInk, AdBlue),
             // White, so the screen tints them; drawn pointing left.
             new PartArt("ui_back", new[] { ShapePath.Line(9, 0, -8, 0, 2.4f, White), ShapePath.Line(-1.2f, -8, -9, 0.8f, 2.4f, White), ShapePath.Line(-1.2f, 8, -9, -0.8f, 2.4f, White) }),
             new PartArt("ui_turn", new[] { ShapePath.Line(1.8f, -3, -2.1f, 0.4f, 1.4f, White), ShapePath.Line(1.8f, 3, -2.1f, -0.4f, 1.4f, White) }),

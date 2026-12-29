@@ -113,6 +113,23 @@ namespace Hidden.Tests.Game
             Assert.GreaterOrEqual(rig.Orders.Min(), FigureRig.PartCount * WearRig.OrdersPerPart);
         }
 
+        [Test]
+        public void AWatch_StaysOnTheForearm()
+        {
+            // The middle of the watch on the straight arm's art.
+            const float watchY = 16.7f;
+            ChainRig rig = Rig(2.2f, 1f, new PartPlacement[FigureRig.PartCount]);
+            PartPlacement sleeve = rig.Places[(int)ChainPiece.LowerSleeve];
+            float r = rig.Wrist.Rotation * (float)Math.PI / 180f;
+            float x = rig.Wrist.X + watchY * (float)Math.Sin(r) - sleeve.X;
+            float y = rig.Wrist.Y - watchY * (float)Math.Cos(r) - sleeve.Y;
+
+            float fromElbow = (float)Math.Sqrt(x * x + y * y);
+            Assert.Greater(fromElbow, 2f);
+            Assert.Less(fromElbow, ChainRig.LowerLength);
+            CollectionAssert.DoesNotContain(rig.Orders, ChainRig.WristOrder);
+        }
+
         static FigureAnimator Standing(bool chain, float seconds)
         {
             var a = new FigureAnimator(Config, false) { HasChain = chain };

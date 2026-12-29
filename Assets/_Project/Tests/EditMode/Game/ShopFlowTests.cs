@@ -2,6 +2,7 @@ using System.Reflection;
 using Hidden.Core;
 using Hidden.Editor;
 using Hidden.Game;
+using Hidden.Tests.Core;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -34,9 +35,14 @@ namespace Hidden.Tests.Game
             base.TearDown();
         }
 
-        void Boot(IPurchaseService purchases)
+        sealed class Day : IDaySource
         {
-            ShopServices.Override = () => new ShopServices(store, purchases);
+            public int? Today { get; set; } = 5;
+        }
+
+        void Boot(IPurchaseService purchases, IAdService ads = null)
+        {
+            ShopServices.Override = () => new ShopServices(store, purchases, new Day(), ads);
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             controller = Object.FindAnyObjectByType<GameController>();
             actors = Object.FindAnyObjectByType<ActorLayer>();
@@ -195,6 +201,88 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void AnAdFinishedAfterTheShopClosed_IsPaid_AndToldNextTime()
+        {
+            var ads = new HandAds();
+            Boot(new EditorPurchaseService(), ads);
+            UntilThePanel();
+            controller.OpenShop();
+            controller.ShopModel.SelectTab(ShopTab.Money);
+            int before = controller.Save.Money;
+            int pay = controller.Save.Economy.ads.pay;
+            controller.ShopModel.Press();
+            Assert.AreEqual(1, ads.Shows, "the ad did not start");
+
+            controller.Shop.Close();
+            ads.Rewarded();
+            ads.Closed();
+
+            Assert.AreEqual(before + pay, controller.Save.Money, "paid once, and saved");
+            Assert.AreEqual(1, store.Saves);
+            controller.OpenShop();
+            Assert.AreEqual(Strings.Get(Strings.Key.MoneyGot, MoneyText.Of(pay)), controller.Shop.Message);
+
+            controller.Shop.Close();
+            controller.OpenShop();
+            Assert.AreEqual("", controller.Shop.Message, "told once");
+        }
+
+        [Test]
+        public void AnAdItemFinishedAtHome_IsOnThePrisoner()
+        {
+            var ads = new HandAds();
+            Boot(new EditorPurchaseService(), ads);
+            UntilThePanel();
+            controller.OpenShop();
+            controller.ShopModel.Tap("cap_paper");
+            controller.ShopModel.Press();
+            Assert.AreEqual(1, ads.Shows, "the ad did not start");
+
+            controller.Shop.Close();
+            controller.GoHome();
+            Assert.IsTrue(controller.Home.IsOpen);
+            ads.Rewarded();
+            ads.Closed();
+
+            Assert.IsTrue(controller.ShopModel.Worn.Wears("cap_paper"));
+            Assert.IsTrue(controller.ShopModel.Owns("cap_paper"));
+            Assert.IsTrue(Worn("Crown").enabled, "on the figure of the level");
+            StringAssert.StartsWith("cap_paper", Worn("Crown").sprite.name);
+            StringAssert.Contains("cap_paper", store.Text);
+        }
+
+        [Test]
+        public void ADestroyedShopScreen_LosesNoReward()
+        {
+            var ads = new HandAds();
+            Boot(new EditorPurchaseService(), ads);
+            UntilThePanel();
+            controller.OpenShop();
+            controller.ShopModel.SelectTab(ShopTab.Money);
+            int before = controller.Save.Money;
+            controller.ShopModel.Press();
+            Assert.AreEqual(1, ads.Shows, "the ad did not start");
+
+            // Edit mode does not call OnDestroy, which a player does as the screen goes.
+            typeof(ShopScreen).GetMethod("OnDestroy", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(controller.Shop, null);
+            Object.DestroyImmediate(controller.Shop.gameObject);
+            ads.Rewarded();
+            ads.Closed();
+
+            Assert.AreEqual(before + controller.Save.Economy.ads.pay, controller.Save.Money);
+        }
+
+        [Test]
+        public void TheControllersAds_AreTheServicesAds()
+        {
+            var ads = new HandAds();
+
+            Boot(new EditorPurchaseService(), ads);
+
+            Assert.AreSame(ads, controller.Ads);
+        }
+
+        [Test]
         public void Escape_ClosesTheShop_AndDoesNothingElse()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
@@ -238,6 +326,14 @@ namespace Hidden.Tests.Game
             ShopServices.Override = null;
 
             Assert.IsInstanceOf<MemoryWardrobeStore>(ShopServices.Create().Store);
+        }
+
+        [Test]
+        public void OutOfPlayMode_NoAdIsOffered_SoNothingIsEverPaid()
+        {
+            ShopServices.Override = null;
+
+            Assert.IsFalse(ShopServices.Create().Ads.Offers);
         }
 
         [Test]

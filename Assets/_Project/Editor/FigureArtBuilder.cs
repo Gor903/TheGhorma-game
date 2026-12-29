@@ -16,10 +16,14 @@ namespace Hidden.Editor
     {
         public const string TexturePath = PlaceholderArt.Directory + "/figures.png";
         public const string SetPath = PlaceholderArt.Directory + "/figures.asset";
-        public const int AtlasSize = 512;
+        public const int AtlasWidth = 512;
+        public const int AtlasHeight = 640;
         public const string ShopTexturePath = PlaceholderArt.Directory + "/figures_shop.png";
         public const string ShopSetPath = PlaceholderArt.Directory + "/figures_shop.asset";
-        public const int ShopAtlasSize = 2048;
+        public const int ShopAtlasWidth = 2048;
+        public const int ShopAtlasHeight = 2560;
+        // Unity shrinks anything larger than a texture's limit, and the usual one is 2048.
+        const int UsualMaxSize = 2048;
         // The shop's preview draws a figure about four times larger than the level does.
         public const int ShopPixelsPerUnit = 8;
         public const string PrisonTexturePath = PlaceholderArt.Directory + "/figures_prison.png";
@@ -41,8 +45,8 @@ namespace Hidden.Editor
         public static void Create()
         {
             Directory.CreateDirectory(PlaceholderArt.Directory);
-            var level = BuildAtlas(FigureShapes.All(), TexturePath, AtlasSize, FigureRaster.PixelsPerUnit, TextureImporterCompression.Uncompressed);
-            AddTo(level, BuildAtlas(PrisonerShapes.Playing(), GhormaTexturePath, GhormaAtlasSize, GhormaPixelsPerUnit, TextureImporterCompression.Uncompressed));
+            var level = BuildAtlas(FigureShapes.All(), TexturePath, AtlasWidth, AtlasHeight, FigureRaster.PixelsPerUnit, TextureImporterCompression.Uncompressed);
+            AddTo(level, BuildAtlas(PrisonerShapes.Playing(), GhormaTexturePath, GhormaAtlasSize, GhormaAtlasSize, GhormaPixelsPerUnit, TextureImporterCompression.Uncompressed));
             UpdateSet<FigureArtSet>(SetPath, set =>
             {
                 Fill(set.prisoner, level);
@@ -50,16 +54,16 @@ namespace Hidden.Editor
                 Fill(set, string.Empty, level);
             });
 
-            var shop = BuildAtlas(PrisonerShapes.All().Concat(ShopShapes.All()).ToList(), ShopTexturePath, ShopAtlasSize, ShopPixelsPerUnit,
+            var shop = BuildAtlas(PrisonerShapes.All().Concat(ShopShapes.All()).ToList(), ShopTexturePath, ShopAtlasWidth, ShopAtlasHeight, ShopPixelsPerUnit,
                 TextureImporterCompression.CompressedHQ);
-            AddTo(shop, BuildAtlas(PrisonerShapes.Playing(), GhormaShopTexturePath, GhormaShopAtlasSize, ShopPixelsPerUnit, TextureImporterCompression.CompressedHQ));
+            AddTo(shop, BuildAtlas(PrisonerShapes.Playing(), GhormaShopTexturePath, GhormaShopAtlasSize, GhormaShopAtlasSize, ShopPixelsPerUnit, TextureImporterCompression.CompressedHQ));
             UpdateSet<ShopArtSet>(ShopSetPath, set =>
             {
                 Fill(set.prisoner, shop);
                 Fill(set, string.Empty, shop);
             });
 
-            var prison = BuildAtlas(PrisonShapes.All(), PrisonTexturePath, PrisonShapes.AtlasSize, PrisonShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
+            var prison = BuildAtlas(PrisonShapes.All(), PrisonTexturePath, PrisonShapes.AtlasSize, PrisonShapes.AtlasSize, PrisonShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
             UpdateSet<PrisonArtSet>(PrisonSetPath, set =>
             {
                 set.inmates = PrisonShapes.Neighbours.Select(name =>
@@ -72,7 +76,7 @@ namespace Hidden.Editor
                 Fill(set, string.Empty, prison);
             });
 
-            var jobs = BuildAtlas(JobShapes.All(), JobTexturePath, JobShapes.AtlasSize, JobShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
+            var jobs = BuildAtlas(JobShapes.All(), JobTexturePath, JobShapes.AtlasSize, JobShapes.AtlasSize, JobShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
             UpdateSet<JobArtSet>(JobSetPath, set => Fill(set, string.Empty, jobs));
         }
 
@@ -81,7 +85,7 @@ namespace Hidden.Editor
             foreach (KeyValuePair<string, Sprite> sprite in more) all.Add(sprite.Key, sprite.Value);
         }
 
-        static Dictionary<string, Sprite> BuildAtlas(IReadOnlyList<PartArt> parts, string path, int atlasSize, int pixelsPerUnit, TextureImporterCompression compression)
+        static Dictionary<string, Sprite> BuildAtlas(IReadOnlyList<PartArt> parts, string path, int width, int height, int pixelsPerUnit, TextureImporterCompression compression)
         {
             var bounds = new (int X0, int Y0, int X1, int Y1)[parts.Count];
             var sizes = new (int Width, int Height)[parts.Count];
@@ -90,35 +94,35 @@ namespace Hidden.Editor
                 FigureRaster.Bounds(parts[i].Shapes, out bounds[i].X0, out bounds[i].Y0, out bounds[i].X1, out bounds[i].Y1);
                 sizes[i] = ((bounds[i].X1 - bounds[i].X0) * pixelsPerUnit, (bounds[i].Y1 - bounds[i].Y0) * pixelsPerUnit);
             }
-            (int X, int Y)[] at = FigureRaster.Pack(sizes, atlasSize, GapPixels);
+            (int X, int Y)[] at = FigureRaster.Pack(sizes, width, height, GapPixels);
 
-            var atlas = new Rgba[atlasSize * atlasSize];
+            var atlas = new Rgba[width * height];
             for (int i = 0; i < parts.Count; i++)
             {
                 Rgba[] pixels = FigureRaster.Render(parts[i].Shapes, bounds[i].X0, bounds[i].Y0, bounds[i].X1, bounds[i].Y1, pixelsPerUnit);
                 for (int y = 0; y < sizes[i].Height; y++)
                     for (int x = 0; x < sizes[i].Width; x++)
-                        atlas[(at[i].Y + y) * atlasSize + at[i].X + x] = pixels[y * sizes[i].Width + x];
+                        atlas[(at[i].Y + y) * width + at[i].X + x] = pixels[y * sizes[i].Width + x];
             }
-            FigureRaster.Bleed(atlas, atlasSize, atlasSize, BleedPasses);
+            FigureRaster.Bleed(atlas, width, height, BleedPasses);
 
-            WriteTexture(atlas, path, atlasSize);
-            ImportAndSlice(path, atlasSize, pixelsPerUnit, compression, parts.Select(p => p.Name).ToArray(), bounds, sizes, at);
+            WriteTexture(atlas, path, width, height);
+            ImportAndSlice(path, width, height, pixelsPerUnit, compression, parts.Select(p => p.Name).ToArray(), bounds, sizes, at);
             return AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToDictionary(s => s.name);
         }
 
-        static void WriteTexture(Rgba[] atlas, string path, int atlasSize)
+        static void WriteTexture(Rgba[] atlas, string path, int width, int height)
         {
             // Unity's rows run bottom to top; the atlas is laid out top to bottom.
             var colors = new Color32[atlas.Length];
-            for (int y = 0; y < atlasSize; y++)
-                for (int x = 0; x < atlasSize; x++)
+            for (int y = 0; y < height; y++)
+                for (int x = 0; x < width; x++)
                 {
-                    Rgba c = atlas[y * atlasSize + x];
-                    colors[(atlasSize - 1 - y) * atlasSize + x] = new Color32(c.R, c.G, c.B, c.A);
+                    Rgba c = atlas[y * width + x];
+                    colors[(height - 1 - y) * width + x] = new Color32(c.R, c.G, c.B, c.A);
                 }
 
-            var texture = new Texture2D(atlasSize, atlasSize, TextureFormat.RGBA32, false);
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
             byte[] png;
             try
             {
@@ -133,7 +137,7 @@ namespace Hidden.Editor
             if (!File.Exists(path) || !File.ReadAllBytes(path).SequenceEqual(png)) File.WriteAllBytes(path, png);
         }
 
-        static void ImportAndSlice(string path, int atlasSize, int pixelsPerUnit, TextureImporterCompression compression, string[] names,
+        static void ImportAndSlice(string path, int atlasWidth, int atlasHeight, int pixelsPerUnit, TextureImporterCompression compression, string[] names,
             (int X0, int Y0, int X1, int Y1)[] bounds, (int Width, int Height)[] sizes, (int X, int Y)[] at)
         {
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
@@ -145,6 +149,7 @@ namespace Hidden.Editor
             importer.filterMode = FilterMode.Bilinear;
             importer.mipmapEnabled = false;
             importer.alphaIsTransparency = true;
+            importer.maxTextureSize = Mathf.Max(UsualMaxSize, Mathf.NextPowerOfTwo(Mathf.Max(atlasWidth, atlasHeight)));
             importer.npotScale = TextureImporterNPOTScale.None;
             importer.textureCompression = compression;
             importer.SaveAndReimport();
@@ -164,7 +169,7 @@ namespace Hidden.Editor
                 {
                     name = names[i],
                     spriteID = new GUID(Hash128.Compute(names[i]).ToString()),
-                    rect = new Rect(at[i].X, atlasSize - at[i].Y - height, width, height),
+                    rect = new Rect(at[i].X, atlasHeight - at[i].Y - height, width, height),
                     alignment = SpriteAlignment.Custom,
                     pivot = new Vector2(-bounds[i].X0 / (float)(bounds[i].X1 - bounds[i].X0), bounds[i].Y1 / (float)(bounds[i].Y1 - bounds[i].Y0)),
                 };
@@ -236,6 +241,9 @@ namespace Hidden.Editor
                 case Catalogue.Ghorma: return WearLayer.LeftHand;
                 case "extra_gold_earring": return WearLayer.LeftEar;
                 case "extra_sunglasses": return WearLayer.Face;
+                case "extra_scarf": return WearLayer.Scarf;
+                case "extra_plaster": return WearLayer.Cheek;
+                case "extra_watch": return WearLayer.LeftWrist;
                 default: throw new InvalidOperationException("No layer is chosen for '" + item.Id + "'.");
             }
         }

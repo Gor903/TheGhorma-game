@@ -18,6 +18,8 @@ namespace Hidden.Game
             this.material = material;
         }
 
+        public PartPlacement Wrist => rig.Wrist;
+
         public bool Visible => shown != null;
 
         // Moves the head in the body too, so it comes before the body is placed.

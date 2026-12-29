@@ -135,6 +135,32 @@ MonoBehaviour:
       torsoBack: {fileID: -1702263902, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
       id: outfit_gold
       coversSkin: 0
+    - nearLeg: {fileID: -1217323098, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farLeg: {fileID: 1440788457, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearArm: {fileID: -1649661029, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farArm: {fileID: 1965655057, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearShoe: {fileID: 1518043508, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farShoe: {fileID: -1612160337, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearShoeFront: {fileID: -1191445232, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farShoeFront: {fileID: -535498904, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoSide: {fileID: -309371003, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoFront: {fileID: -1142357971, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoBack: {fileID: -482605155, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      id: outfit_cook
+      coversSkin: 0
+    - nearLeg: {fileID: -1529461750, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farLeg: {fileID: 605176580, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearArm: {fileID: -1639291044, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farArm: {fileID: -2033234194, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearShoe: {fileID: 662706042, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farShoe: {fileID: -1201445953, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      nearShoeFront: {fileID: -1723796911, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      farShoeFront: {fileID: 58452799, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoSide: {fileID: 1679641657, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoFront: {fileID: -1199039908, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      torsoBack: {fileID: -502465824, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      id: outfit_green
+      coversSkin: 0
     wear:
     - id: cap_red
       layer: 8
@@ -161,6 +187,21 @@ MonoBehaviour:
       side: {fileID: -322564667, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
       front: {fileID: -1195068687, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
       back: {fileID: 1254365982, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+    - id: cap_paper
+      layer: 8
+      side: {fileID: 1206993576, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: -165666245, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: -255014373, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+    - id: cap_headband
+      layer: 8
+      side: {fileID: -405856013, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: 631862470, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: -432073619, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+    - id: cap_straw
+      layer: 8
+      side: {fileID: -1774344535, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: 904958304, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: 122925918, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
     - id: extra_gold_chain
       layer: 3
       side: {fileID: -231927828, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
@@ -186,10 +227,27 @@ MonoBehaviour:
       side: {fileID: 1723645534, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
       front: {fileID: 441827930, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
       back: {fileID: 0}
+    - id: extra_scarf
+      layer: 9
+      side: {fileID: 1852767353, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: 959503901, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: 1036551382, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+    - id: extra_plaster
+      layer: 11
+      side: {fileID: 1346788798, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: -777102931, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: 0}
+    - id: extra_watch
+      layer: 10
+      side: {fileID: 173965263, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      front: {fileID: 173965263, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+      back: {fileID: 173965263, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   icon_none: {fileID: -1175357376, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   icon_bracelet: {fileID: -2092409762, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   icon_beads: {fileID: 312535768, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   icon_earring: {fileID: 83082588, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+  icon_plaster: {fileID: 1002398756, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+  icon_watch: {fileID: 1049303771, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   ui_back: {fileID: -1097011474, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   ui_turn: {fileID: 1638053260, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   ui_disc: {fileID: 1430938171, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
@@ -208,3 +266,5 @@ MonoBehaviour:
   ui_envelope: {fileID: -1561616061, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   ui_eye: {fileID: 977853156, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
   ui_clock: {fileID: 1832897931, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+  ui_play: {fileID: 1465745150, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}
+  ui_play_dark: {fileID: -567862332, guid: 4f6d0323a07dd51309ff312acd2d4e7e, type: 3}

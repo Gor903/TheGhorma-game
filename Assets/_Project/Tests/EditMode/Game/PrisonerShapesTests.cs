@@ -9,8 +9,10 @@ namespace Hidden.Tests.Game
     public class PrisonerShapesTests
     {
         const int LevelAtlas = 512;
+        const int LevelAtlasHeight = 640;
         const int LevelPixelsPerUnit = 2;
         const int ShopAtlas = 2048;
+        const int ShopAtlasHeight = 2560;
         const int ShopPixelsPerUnit = 8;
         const int Gap = 2;
 
@@ -52,12 +54,12 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
-        public void OnlySunglasses_LackABackView()
+        public void OnlySunglassesAndThePlaster_LackABackView()
         {
             HashSet<string> names = Names(PrisonerShapes.All());
 
             foreach (ItemDef item in Catalogue.Items.Where(i => !i.Free && i.Slot >= ItemSlot.Cap))
-                Assert.AreEqual(item.Id != "extra_sunglasses", Has(names, item.Id, "back"), item.Id);
+                Assert.AreEqual(item.Id != "extra_sunglasses" && item.Id != "extra_plaster", Has(names, item.Id, "back"), item.Id);
         }
 
         [Test]
@@ -78,7 +80,70 @@ namespace Hidden.Tests.Game
         public void TheShopIcons_AreThere()
         {
             CollectionAssert.IsSupersetOf(Names(ShopShapes.All()),
-                new[] { "icon_none", "icon_bracelet", "icon_beads", "icon_earring", "ui_back", "ui_turn", "ui_disc", "stage_window" });
+                new[] { "icon_none", "icon_bracelet", "icon_beads", "icon_earring", "icon_plaster", "icon_watch", "ui_play", "ui_play_dark", "ui_back", "ui_turn", "ui_disc", "stage_window" });
+        }
+
+        [Test]
+        public void ThePlayIcons_AreTheSameShapeWithTheColoursSwapped()
+        {
+            PartArt light = ShopShapes.All().Single(p => p.Name == "ui_play");
+            PartArt dark = ShopShapes.All().Single(p => p.Name == "ui_play_dark");
+
+            Assert.AreEqual(Rgba.Hex("#8CCBF5"), light.Shapes[0].Color);
+            Assert.AreEqual(Rgba.Hex("#10202e"), light.Shapes[1].Color);
+            Assert.AreEqual(light.Shapes[1].Color, dark.Shapes[0].Color);
+            Assert.AreEqual(light.Shapes[0].Color, dark.Shapes[1].Color);
+            FigureRaster.Bounds(light.Shapes, out int x0, out int y0, out int x1, out int y1);
+            Assert.That(x1 - x0, Is.InRange(21, 22));
+            Assert.That(y1 - y0, Is.InRange(15, 16));
+        }
+
+        [Test]
+        public void TheNewOutfits_WearTheirColours()
+        {
+            Assert.IsTrue(Part("outfit_cook_torsoFront").Shapes.Any(s => SameColour(s.Color, Rgba.Hex("#ECE9E1"))));
+            Assert.IsTrue(Part("outfit_cook_torsoFront").Shapes.Any(s => SameColour(s.Color, Rgba.Hex("#D13B3B"))), "the neck cloth");
+            Assert.IsTrue(Part("outfit_green_torsoFront").Shapes.Any(s => SameColour(s.Color, Rgba.Hex("#6BA763"))));
+            Assert.IsTrue(Part("outfit_green_torsoFront").Shapes.Any(s => SameColour(s.Color, Rgba.Hex("#cfd6df"))), "the buckle");
+        }
+
+        [Test]
+        public void EveryAdCap_HasThreeViews_AndThePaperHatKeepsItsPeakAndBrim()
+        {
+            HashSet<string> names = Names(PrisonerShapes.All());
+            foreach (string cap in new[] { "cap_paper", "cap_headband", "cap_straw" })
+                foreach (string view in new[] { "front", "side", "back" })
+                    Assert.IsTrue(names.Contains(cap + "_" + view), cap + "_" + view);
+
+            FigureRaster.Bounds(Part("cap_paper_front").Shapes, out int x0, out int y0, out int x1, out _);
+            Assert.AreEqual(-27, y0, "the peak");
+            Assert.AreEqual(13, x1, "the brim ends");
+            Assert.AreEqual(-13, x0, "the brim ends");
+        }
+
+        [Test]
+        public void TheStrawHat_IsRaisedMoreOnTheSide_SoTheEyesStayClear()
+        {
+            FigureRaster.Bounds(Part("cap_straw_front").Shapes, out int fx0, out int fy0, out int fx1, out int fy1);
+            FigureRaster.Bounds(Part("cap_straw_side").Shapes, out _, out int sy0, out _, out int sy1);
+
+            Assert.AreEqual(31, fx1 - fx0, 1, "the brim is 31 wide");
+            Assert.Less(sy0, fy0);
+            Assert.Less(sy1, fy1);
+        }
+
+        [Test]
+        public void ThePlaster_IsOnlyDrawnFromTheFrontAndTheSide_AndTheWatchFromAnyView()
+        {
+            HashSet<string> names = Names(PrisonerShapes.All());
+            CollectionAssert.IsSupersetOf(names, new[] { "extra_plaster_front", "extra_plaster_side", "extra_watch_any", "extra_scarf_front", "extra_scarf_side", "extra_scarf_back" });
+            Assert.IsFalse(names.Contains("extra_plaster_back"));
+            Assert.IsFalse(names.Contains("extra_plaster_any"));
+
+            FigureRaster.Bounds(Part("extra_plaster_front").Shapes, out int fx0, out _, out int fx1, out _);
+            FigureRaster.Bounds(Part("extra_plaster_side").Shapes, out int sx0, out _, out int sx1, out _);
+            Assert.Greater((fx0 + fx1) / 2f, 0f, "front: on the right cheek");
+            Assert.Less((sx0 + sx1) / 2f, 0f, "side: toward the back of the face");
         }
 
         [Test]
@@ -148,7 +213,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void ALevelFigure_PacksIntoTheLevelAtlas()
         {
-            Assert.DoesNotThrow(() => FigureRaster.Pack(Sizes(FigureShapes.All(), LevelPixelsPerUnit), LevelAtlas, Gap));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(Sizes(FigureShapes.All(), LevelPixelsPerUnit), LevelAtlas, LevelAtlasHeight, Gap));
         }
 
         [Test]
@@ -156,7 +221,7 @@ namespace Hidden.Tests.Game
         {
             IReadOnlyList<PartArt> parts = PrisonerShapes.All().Concat(ShopShapes.All()).ToList();
 
-            Assert.DoesNotThrow(() => FigureRaster.Pack(Sizes(parts, ShopPixelsPerUnit), ShopAtlas, Gap));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(Sizes(parts, ShopPixelsPerUnit), ShopAtlas, ShopAtlasHeight, Gap));
         }
 
         static (int Width, int Height)[] Sizes(IReadOnlyList<PartArt> parts, int pixelsPerUnit) => parts.Select(p =>

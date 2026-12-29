@@ -214,7 +214,7 @@ namespace Hidden.Editor
         static bool HasColour(Rgba c) => c.A != 0 || (c.R | c.G | c.B) != 0;
 
         // Fills rows left to right, tallest parts first, with a gap around each; an atlas that is too small is an error.
-        public static (int X, int Y)[] Pack(IReadOnlyList<(int Width, int Height)> sizes, int atlas, int gap)
+        public static (int X, int Y)[] Pack(IReadOnlyList<(int Width, int Height)> sizes, int width, int height, int gap)
         {
             var order = Enumerable.Range(0, sizes.Count).OrderByDescending(i => sizes[i].Height).ThenBy(i => i).ToArray();
             var at = new (int X, int Y)[sizes.Count];
@@ -223,14 +223,14 @@ namespace Hidden.Editor
             int rowHeight = 0;
             foreach (int i in order)
             {
-                if (x + sizes[i].Width + gap > atlas)
+                if (x + sizes[i].Width + gap > width)
                 {
                     x = gap;
                     y += rowHeight + gap;
                     rowHeight = 0;
                 }
-                if (y + sizes[i].Height + gap > atlas || sizes[i].Width + 2 * gap > atlas)
-                    throw new InvalidOperationException("The figure parts do not fit a " + atlas + "x" + atlas + " atlas.");
+                if (y + sizes[i].Height + gap > height || sizes[i].Width + 2 * gap > width)
+                    throw new InvalidOperationException("The figure parts do not fit a " + width + "x" + height + " atlas.");
                 at[i] = (x, y);
                 x += sizes[i].Width + gap;
                 rowHeight = Math.Max(rowHeight, sizes[i].Height);

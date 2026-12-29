@@ -26,7 +26,7 @@ namespace Hidden.Editor
                 parts.AddRange(Hand(t.Id, t.Skin, t.Shade));
             }
             parts.AddRange(Hand(Ninja.Id, Ninja.NearLeg, Ninja.FarLeg));
-            foreach (Cloth c in new[] { Classic, Stripes, Guard, Ninja, Golden }) parts.AddRange(Sleeves(c));
+            foreach (Cloth c in new[] { Classic, Stripes, Guard, Ninja, Golden, Cook, Green }) parts.AddRange(Sleeves(c));
             parts.AddRange(Ghorma());
             return parts;
         }

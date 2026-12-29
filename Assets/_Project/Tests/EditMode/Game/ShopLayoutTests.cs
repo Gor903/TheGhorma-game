@@ -131,6 +131,73 @@ namespace Hidden.Tests.Game
         static readonly object[] PackScreens = new[] { (1080f, 2400f), (1080f, 1920f), (1080f, 2640f), (1600f, 2560f), (966f, 2147f) }
             .SelectMany(s => new[] { false, true }.Select(ad => (object)new object[] { s.Item1, s.Item2, ad })).ToArray();
 
+        const int NineCards = 9;
+
+        [TestCaseSource(nameof(Screens))]
+        public void NineCards_FitTheGrid_InThreeRows(float width, float height, int tabs)
+        {
+            var l = new ShopLayout(width, height, tabs, false, true);
+
+            for (int i = 0; i < NineCards; i++)
+            {
+                Assert.IsTrue(l.Grid.Contains(l.Card(i)), "card " + i);
+                Assert.GreaterOrEqual(l.Card(i).W, l.SmallestTap - Eps, "card " + i + " width");
+                Assert.GreaterOrEqual(l.Card(i).H, l.SmallestTap - Eps, "card " + i + " height");
+                for (int j = i + 1; j < NineCards; j++) Assert.IsFalse(l.Card(i).Overlaps(l.Card(j)), i + " overlaps " + j);
+            }
+            Assert.AreEqual(3, Enumerable.Range(0, NineCards).Select(i => (int)System.Math.Round(l.Card(i).Y)).Distinct().Count(), "rows");
+            Assert.AreEqual(3, Enumerable.Range(0, NineCards).Select(i => (int)System.Math.Round(l.Card(i).X)).Distinct().Count(), "columns");
+        }
+
+        [Test]
+        public void NineCards_AtTheConceptSize_HaveTheAgreedNumbers()
+        {
+            var l = new ShopLayout(1080f, 2400f, 5, false, true);
+
+            AssertBox(40, 1052 + 124 + 18, 952 / 3f, 260, l.Card(0), "first card");
+            AssertBox(40, 1052 + 124 + 18 + 2 * (260 + 14), 952 / 3f, 260, l.Card(6), "seventh card");
+            Assert.AreEqual(142f, l.CardPicture.H, Eps);
+        }
+
+        [TestCaseSource(nameof(Screens))]
+        public void ASmallCard_HoldsItsPieces(float width, float height, int tabs)
+        {
+            var l = new ShopLayout(width, height, tabs, false, true);
+            var card = new Box(0f, 0f, l.Card(0).W, l.Card(0).H);
+
+            Assert.IsTrue(card.Contains(l.CardPicture) && card.Contains(l.CardName) && card.Contains(l.CardPrice) && card.Contains(l.CardTag));
+            Assert.LessOrEqual(l.CardPicture.Bottom, l.CardName.Y + Eps);
+            Assert.LessOrEqual(l.CardName.Bottom, l.CardPrice.Y + Eps);
+            Assert.LessOrEqual(l.CardPrice.Bottom, card.H - 6f * l.Unit + Eps, "the price keeps its distance from the border");
+            Assert.LessOrEqual(l.CardTag.Bottom, l.CardPicture.Bottom, "the tag stays in the corner of the picture");
+            Assert.Less(l.CardNameFont, new ShopLayout(width, height, tabs).CardNameFont);
+        }
+
+        [TestCaseSource(nameof(Screens))]
+        public void TheGrid_KeepsItsHeight_WhateverTheCardRows(float width, float height, int tabs)
+        {
+            var few = new ShopLayout(width, height, tabs);
+            var many = new ShopLayout(width, height, tabs, false, true);
+            var manyWithAd = new ShopLayout(width, height, tabs, true, true);
+
+            Assert.AreEqual(few.Grid.H, many.Grid.H, Eps);
+            Assert.AreEqual(few.Grid.H, manyWithAd.Grid.H, Eps);
+            Assert.AreEqual(few.Preview.H, many.Preview.H, Eps);
+            Assert.AreEqual(few.Bottom.Y, many.Bottom.Y, Eps);
+        }
+
+        [TestCaseSource(nameof(PackScreens))]
+        public void TheAdCard_HoldsItsPieces(float width, float height, bool ad)
+        {
+            var l = new ShopLayout(width, height, 5, ad);
+            var card = new Box(0f, 0f, l.AdCard.W, l.AdCard.H);
+
+            Assert.IsTrue(card.Contains(l.AdPlay) && card.Contains(l.AdTitle) && card.Contains(l.AdLeft) && card.Contains(l.AdAmount));
+            Assert.IsFalse(l.AdPlay.Overlaps(l.AdTitle) || l.AdPlay.Overlaps(l.AdLeft) || l.AdTitle.Overlaps(l.AdLeft), "play, title and count");
+            Assert.IsFalse(l.AdTitle.Overlaps(l.AdAmount) || l.AdLeft.Overlaps(l.AdAmount), "the amount keeps clear of the words");
+            Assert.LessOrEqual(l.AdTitle.Bottom, l.AdLeft.Y + Eps);
+        }
+
         [Test]
         public void ThePacks_AtTheConceptSize_MatchTheConcept()
         {

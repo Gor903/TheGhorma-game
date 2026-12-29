@@ -14,12 +14,14 @@ namespace Hidden.Game
         public readonly IWardrobeStore Store;
         public readonly IPurchaseService Purchases;
         public readonly IDaySource Days;
+        public readonly IAdService Ads;
 
-        public ShopServices(IWardrobeStore store, IPurchaseService purchases, IDaySource days = null)
+        public ShopServices(IWardrobeStore store, IPurchaseService purchases, IDaySource days = null, IAdService ads = null)
         {
             Store = store;
             Purchases = purchases;
             Days = days ?? new UnknownDay();
+            Ads = ads ?? new NullAdService();
         }
 
 #if UNITY_EDITOR
@@ -35,7 +37,9 @@ namespace Hidden.Game
             IPurchaseService purchases = Application.isPlaying
                 ? new EditorPurchaseService(true, new PrefsWardrobeStore(EditorStore.Key), () => EditorStore.Answer)
                 : new EditorPurchaseService();
-            return new ShopServices(store, purchases, Application.isPlaying ? (IDaySource)new EditorDays() : new UnknownDay());
+            // Out of play mode no ad is offered, so no test or capture meets the answer saved in the editor.
+            IAdService ads = Application.isPlaying ? new EditorAdService(() => EditorAds.Answer) : (IAdService)new NullAdService();
+            return new ShopServices(store, purchases, Application.isPlaying ? (IDaySource)new EditorDays() : new UnknownDay(), ads);
         }
 #else
         public static ShopServices Create() => new ShopServices(new PrefsWardrobeStore(PlayerSaveKey), new NullPurchaseService(), PlayerDays());
@@ -62,6 +66,26 @@ namespace Hidden.Game
             {
                 int saved = PlayerPrefs.GetInt(AnswerKey, (int)StoreAnswer.Pays);
                 return Enum.IsDefined(typeof(StoreAnswer), saved) ? (StoreAnswer)saved : StoreAnswer.Pays;
+            }
+            set
+            {
+                PlayerPrefs.SetInt(AnswerKey, (int)value);
+                PlayerPrefs.Save();
+            }
+        }
+    }
+
+    // The fake ad's next answer, in the editor's prefs so a menu can set it while the game runs.
+    public static class EditorAds
+    {
+        public const string AnswerKey = "editor_ad_answer";
+
+        public static AdAnswer Answer
+        {
+            get
+            {
+                int saved = PlayerPrefs.GetInt(AnswerKey, (int)AdAnswer.Finishes);
+                return Enum.IsDefined(typeof(AdAnswer), saved) ? (AdAnswer)saved : AdAnswer.Finishes;
             }
             set
             {

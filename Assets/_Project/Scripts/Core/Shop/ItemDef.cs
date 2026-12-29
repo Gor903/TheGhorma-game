@@ -1,3 +1,5 @@
+using System;
+
 namespace Hidden.Core
 {
     // One thing the prisoner can wear; an item with no editor price is the free default of its slot.
@@ -15,12 +17,18 @@ namespace Hidden.Core
         // Stands out among the cards.
         public bool Special { get; }
 
-        public bool Free => EditorPrice == null;
-        // The store product is named like the item.
-        public string ProductId => Free ? null : Id;
+        // Got by watching one ad, and never sold.
+        public bool ByAd { get; }
 
-        public ItemDef(string id, ItemSlot slot, string nameKey, string editorPrice, bool plural = false, bool held = false, bool special = false)
+        public bool Free => EditorPrice == null && !ByAd;
+        // The store product is named like the item.
+        public string ProductId => EditorPrice == null ? null : Id;
+
+        public ItemDef(string id, ItemSlot slot, string nameKey, string editorPrice, bool plural = false, bool byAd = false, bool held = false,
+            bool special = false)
         {
+            if (byAd && editorPrice != null) throw new ArgumentException("'" + id + "' is either bought or got with an ad.");
+            if (byAd && slot == ItemSlot.Skin) throw new ArgumentException("'" + id + "' is a skin colour, which is never got with an ad.");
             Id = id;
             Slot = slot;
             NameKey = nameKey;
@@ -28,6 +36,7 @@ namespace Hidden.Core
             Plural = plural;
             Held = held;
             Special = special;
+            ByAd = byAd;
         }
     }
 }

@@ -15,13 +15,13 @@ namespace Hidden.Tests.Game
     {
         const float PivotEps = 0.01f;
         const int TonesCount = 5;
-        const int OutfitsCount = 5;
+        const int OutfitsCount = 7;
         // A hand per tone and the ninja's gloves.
         const int HandsCount = 6;
-        const int WearCount = 11;
+        const int WearCount = 17;
         const int WearViews = 3;
         const int LooseLevelSprites = 5;
-        const int LooseShopSprites = 23;
+        const int LooseShopSprites = 27;
         const int LoosePrisonSprites = 25;
 
         static T Load<T>(string path) where T : ScriptableObject
@@ -58,16 +58,17 @@ namespace Hidden.Tests.Game
         static int PrisonerSprites => TonesCount * SpriteFields(typeof(ToneArt)) + OutfitsCount * SpriteFields(typeof(OutfitArt)) + WearCount * WearViews
             + HandsCount * SpriteFields(typeof(HandArt)) + SpriteFields(typeof(GhormaArt));
 
-        // Only the view from behind the sunglasses has nothing to show.
+        // Only the view from behind the sunglasses and the one from behind the plaster have nothing to show.
         static void AssertAllSet(object set, PrisonerArt prisoner, int expected)
         {
             var all = Sprites(set, string.Empty).ToList();
             Assert.AreEqual(expected, all.Count);
 
             string sunglasses = "prisoner.wear[" + Array.FindIndex(prisoner.wear, w => w.id == "extra_sunglasses") + "].back";
+            string plaster = "prisoner.wear[" + Array.FindIndex(prisoner.wear, w => w.id == "extra_plaster") + "].back";
             foreach (var (name, sprite) in all)
             {
-                if (name == sunglasses) Assert.IsNull(sprite, name + " should be empty");
+                if (name == sunglasses || name == plaster) Assert.IsNull(sprite, name + " should be empty");
                 else Assert.IsNotNull(sprite, name + " is not set");
             }
         }
@@ -133,15 +134,15 @@ namespace Hidden.Tests.Game
         }
 
         // The Ghorma's own sheet, where a set has one, costs its call only while someone plays.
-        static void AssertOneTexture(object set, int size, int ghormaSize = 0)
+        static void AssertOneTexture(object set, int width, int height, int ghormaSize = 0)
         {
             Texture2D[] textures = Sprites(set, string.Empty).Where(s => s.Sprite != null).Select(s => s.Sprite.texture).Distinct().ToArray();
             Texture2D[] ghorma = textures.Where(t => t.name.StartsWith("figures_ghorma", StringComparison.Ordinal)).ToArray();
             Texture2D[] body = textures.Except(ghorma).ToArray();
 
             Assert.AreEqual(1, body.Length, "figures on two textures cost a draw call each");
-            Assert.AreEqual(size, body[0].width);
-            Assert.AreEqual(size, body[0].height);
+            Assert.AreEqual(width, body[0].width);
+            Assert.AreEqual(height, body[0].height);
             Assert.AreEqual(ghormaSize > 0 ? 1 : 0, ghorma.Length);
             if (ghormaSize > 0) Assert.AreEqual(ghormaSize, ghorma[0].width);
         }
@@ -149,10 +150,10 @@ namespace Hidden.Tests.Game
         [Test]
         public void AllSprites_ShareOneTexture()
         {
-            AssertOneTexture(LevelSet(), FigureArtBuilder.AtlasSize, FigureArtBuilder.GhormaAtlasSize);
-            AssertOneTexture(ShopSet(), FigureArtBuilder.ShopAtlasSize, FigureArtBuilder.GhormaShopAtlasSize);
-            AssertOneTexture(PrisonSet(), PrisonShapes.AtlasSize);
-            AssertOneTexture(JobSet(), JobShapes.AtlasSize);
+            AssertOneTexture(LevelSet(), FigureArtBuilder.AtlasWidth, FigureArtBuilder.AtlasHeight, FigureArtBuilder.GhormaAtlasSize);
+            AssertOneTexture(ShopSet(), FigureArtBuilder.ShopAtlasWidth, FigureArtBuilder.ShopAtlasHeight, FigureArtBuilder.GhormaShopAtlasSize);
+            AssertOneTexture(PrisonSet(), PrisonShapes.AtlasSize, PrisonShapes.AtlasSize);
+            AssertOneTexture(JobSet(), JobShapes.AtlasSize, JobShapes.AtlasSize);
         }
 
         [Test]
@@ -161,6 +162,14 @@ namespace Hidden.Tests.Game
             var importer = (TextureImporter)AssetImporter.GetAtPath(FigureArtBuilder.ShopTexturePath);
             Assert.IsNotNull(importer, "No shop atlas; run tools/bootstrap.sh setup.");
             Assert.AreEqual(TextureImporterCompression.CompressedHQ, importer.textureCompression, "16 MB uncompressed is too much for one screen");
+        }
+
+        [Test]
+        public void TheShopAtlas_IsNotShrunkOnImport()
+        {
+            var importer = (TextureImporter)AssetImporter.GetAtPath(FigureArtBuilder.ShopTexturePath);
+            Assert.IsNotNull(importer, "No shop atlas; run tools/bootstrap.sh setup.");
+            Assert.GreaterOrEqual(importer.maxTextureSize, Mathf.Max(FigureArtBuilder.ShopAtlasWidth, FigureArtBuilder.ShopAtlasHeight));
         }
 
         static Dictionary<string, Sprite> AssertSlices(IEnumerable<PartArt> parts, string texturePath, int perUnit)
@@ -266,6 +275,20 @@ namespace Hidden.Tests.Game
             Assert.AreEqual("extra_gold_earring_side", Layer(dressed, WearLayer.LeftEar).Side.name);
             Assert.AreEqual("extra_sunglasses_front", Layer(dressed, WearLayer.Face).Front.name);
             Assert.AreEqual("cap_beanie_back", Layer(dressed, WearLayer.Crown).Back.name);
+        }
+
+        [Test]
+        public void Dress_PutsTheAdItemsOnTheirLayers()
+        {
+            DressedArt dressed = ShopSet().prisoner.Dress(With("outfit_cook", "cap_paper", "extra_scarf", "extra_plaster", "extra_watch"));
+
+            Assert.AreEqual("outfit_cook_torsoFront", dressed.body.torsoFront.name);
+            Assert.AreEqual("cap_paper_back", Layer(dressed, WearLayer.Crown).Back.name);
+            Assert.AreEqual("extra_scarf_front", Layer(dressed, WearLayer.Scarf).Front.name);
+            Assert.AreEqual("extra_scarf_back", Layer(dressed, WearLayer.Scarf).Back.name);
+            Assert.AreEqual("extra_plaster_side", Layer(dressed, WearLayer.Cheek).Side.name);
+            Assert.IsNull(Layer(dressed, WearLayer.Cheek).Back, "the plaster has no back drawing");
+            Assert.AreEqual("extra_watch_any", Layer(dressed, WearLayer.LeftWrist).Back.name);
         }
 
         [Test]
