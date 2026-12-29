@@ -12,7 +12,7 @@ namespace Hidden.Editor
     {
         // Irreversible once published.
         public const string ApplicationId = "com.gor903.hidden";
-        public const string ProductName = "Hidden";
+        public const string ProductName = "The Ghorma";
         public const string CompanyName = "Gor903";
 
         public const string VersionName = "0.1.0";
