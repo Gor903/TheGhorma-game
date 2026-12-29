@@ -253,5 +253,17 @@ namespace Hidden.Tests.Core
             ads.Raise();
             Assert.AreEqual(3, changed);
         }
+
+        [Test]
+        public void AnAdThatBreaksAsItStarts_IsOver_AndTheNextOneCanStart()
+        {
+            ads.OnShow = () => throw new System.InvalidOperationException("no ad");
+            Assert.Throws<System.InvalidOperationException>(() => watcher.Start(null));
+
+            Assert.IsFalse(watcher.Busy);
+            Assert.AreEqual(0, save.Money);
+            ads.OnShow = null;
+            Assert.IsTrue(watcher.Start(null));
+        }
     }
 }

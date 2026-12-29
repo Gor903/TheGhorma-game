@@ -587,6 +587,24 @@ namespace Hidden.Tests.Game
             Assert.AreNotEqual("Watch an ad", Named("ItemName").text);
         }
 
+        [Test]
+        public void WithoutAds_AnOwnedAdItem_CanBeWornAndTakenOff()
+        {
+            Use(new EditorPurchaseService(), "1|owned=cap_straw|worn=");
+            PressTab(CapsTab);
+            Assert.AreEqual(7, screen.CardCount);
+            Assert.AreEqual("Yours", screen.PriceText("cap_straw"));
+
+            screen.CardButton("cap_straw").onClick.Invoke();
+            Assert.AreEqual("Use", screen.ActionText);
+            screen.ActionButton.onClick.Invoke();
+            Assert.IsTrue(screen.IsTagged("cap_straw"));
+            Assert.AreEqual("Take off", screen.ActionText);
+            screen.ActionButton.onClick.Invoke();
+            Assert.IsFalse(screen.IsTagged("cap_straw"));
+            Assert.AreEqual("Use", screen.ActionText);
+        }
+
         [TestCase(1080f, 2400f)]
         [TestCase(1080f, 1920f)]
         [TestCase(1600f, 2560f)]

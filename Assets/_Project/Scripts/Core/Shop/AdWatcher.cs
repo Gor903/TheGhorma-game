@@ -46,7 +46,16 @@ namespace Hidden.Core
             // Set first, because an ad may answer before Show returns.
             current = watch;
             RaiseChanged();
-            ads.Show(spot, () => Reward(watch), () => Close(watch));
+            try
+            {
+                ads.Show(spot, () => Reward(watch), () => Close(watch));
+            }
+            catch
+            {
+                // A service that breaks may never say the ad is over, and no other ad could start.
+                Close(watch);
+                throw;
+            }
             return true;
         }
 
