@@ -240,7 +240,12 @@ namespace Hidden.Game
             prisonView.Refresh(Sim, dt);
             screen.MoveYou(Sim.PlayerPosition);
             if (before == Sim.State) return;
-            if (Sim.State == PrisonState.Seen) screen.ShowSeen(Sim.LostRoom >= 0);
+            if (Sim.State == PrisonState.Seen)
+            {
+                save.Disappoint(Sim.LetDownRoom);
+                screen.ShowSeen(Sim.LostRoom >= 0);
+            }
+            else if (Sim.State == PrisonState.Unwelcome) Sim.ThrowOut();
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
             else if (Sim.State == PrisonState.Bringing) Bring(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtBed) gift.Open();
@@ -349,10 +354,13 @@ namespace Hidden.Game
             NewTask();
         }
 
+        // The prisoner the job is for, or the player's own cell for one from the list.
+        int PayerRoom => fromPrisoner ? Sim.JobRoom : 0;
+
         void NewTask()
         {
             Task = JobTasks.New(job.Job, config.prison, seeds.NextULong());
-            job.Open(Task, save.JobPay(job.Job));
+            job.Open(Task, save.JobPay(job.Job, PayerRoom));
         }
 
         // Time ran out: a new one at once, with the letter and the list as they were.
@@ -438,7 +446,7 @@ namespace Hidden.Game
         // Paid on the last piece, so closing the game on the button loses nothing.
         void Finish()
         {
-            job.ShowPaid(save.FinishJob(job.Job));
+            job.ShowPaid(save.FinishJob(job.Job, PayerRoom));
             if (fromPrisoner) Sim.EndJob(true);
             ShowAsks();
         }

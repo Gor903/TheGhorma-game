@@ -3,12 +3,13 @@ using System.Collections.Generic;
 
 namespace Hidden.Core
 {
-    // The one owner of the save: clothes, money, won levels, job counts, the daily gift, the request taken on, the loan and the paid purchases share a single text, so only one object may read and write it.
+    // The one owner of the save: clothes, money, won levels, job counts, the daily gift, the request taken on, the loan, the paid purchases and the prisoners' trust share a single text, so only one object may read and write it.
     public sealed class PlayerSave
     {
         const string GiftSource = "daily_gift";
         const string HelpSource = "help";
         const string LoanSource = "loan";
+        const int NoRoom = 0;
 
         readonly IWardrobeStore store;
         readonly Wallet wallet;
@@ -22,6 +23,7 @@ namespace Hidden.Core
         public EconomyDef Economy { get; }
         public HelpRecord Help { get; }
         public LoanRecord Loan { get; }
+        public TrustRecord Trust { get; }
         public int Money => wallet.Money;
 
         // Money or items changed.
@@ -40,7 +42,9 @@ namespace Hidden.Core
             jobs = JobRecord.Load(Wardrobe.Jobs);
             gift = GiftRecord.Load(Wardrobe.Gift);
             paid = PaidRecord.Load(Wardrobe.Paid);
-            Help = HelpRecord.Load(Wardrobe.Help, economy.help);
+            Trust = TrustRecord.Load(Wardrobe.Trust, economy.relations);
+            // His good name never falls, so no request was ever taken on at a higher bonus than today's.
+            Help = HelpRecord.Load(Wardrobe.Help, RelationsDef.Raise(economy.help.max, Bonus));
             Loan = LoanRecord.Load(Wardrobe.Loan, Wardrobe.Liars, economy.loan);
         }
 
@@ -121,12 +125,24 @@ namespace Hidden.Core
             return (int)Math.Round((double)pay * Economy.laterJobShare, MidpointRounding.AwayFromZero);
         }
 
-        // The money, the count and the loan's count go in one write, so closing the game neither loses a pay nor gives a full one twice; returns the pay.
-        public int FinishJob(string job)
+        // What everybody adds to a prisoner's pay for the player's good name, in percent.
+        public int Bonus => Economy.relations.PercentOf(Trust.Done);
+
+        // The same job done for a prisoner: a good name raises it, and an angry one gets it as a peace offering.
+        public int JobPay(string job, int room)
         {
-            int pay = JobPay(job);
-            jobs.Finish(job, days.Today);
+            if (room == NoRoom) return JobPay(job);
+            return Trust.Angry(room) ? 0 : RelationsDef.Raise(JobPay(job), Bonus);
+        }
+
+        // The money, the count, the loan's count and the trust go in one write, so closing the game neither loses a pay nor gives a full one twice; returns the pay.
+        public int FinishJob(string job, int room = NoRoom)
+        {
+            int pay = JobPay(job, room);
+            // A job for nothing uses up none of the day's full pays.
+            if (pay > 0) jobs.Finish(job, days.Today);
             Loan.CountDown();
+            if (room != NoRoom) Please(room);
             if (!Earn(job, pay)) Write();
             return pay;
         }
@@ -162,9 +178,34 @@ namespace Hidden.Core
         {
             if (!Help.Found) return 0;
             int pay = Help.Pay;
+            Please(Help.Room);
             Help.End();
             if (!Earn(HelpSource, pay)) Write();
             return pay;
+        }
+
+        void Please(int room)
+        {
+            Trust.Raise(room);
+            Trust.Finish();
+        }
+
+        // The guard caught the player on an errand for him.
+        public void Disappoint(int room)
+        {
+            if (room <= NoRoom) return;
+            Trust.Lower(room);
+            Write();
+        }
+
+        public bool CanMakePeace(int room) => Trust.Angry(room) && Money >= Economy.relations.peacePrice;
+
+        // A small gift opens an angry prisoner's door again; the money and the trust go in one write.
+        public bool MakePeace(int room)
+        {
+            if (!CanMakePeace(room) || !wallet.Spend(Economy.relations.peacePrice)) return false;
+            Trust.Raise(room);
+            return Saved(true);
         }
 
         // What he promises for that much.
@@ -201,6 +242,7 @@ namespace Hidden.Core
             Wardrobe.Loan = Loan.Save();
             Wardrobe.Liars = Loan.SaveLiars();
             Wardrobe.Paid = paid.Save();
+            Wardrobe.Trust = Trust.Save();
             store.Save(Wardrobe.Save());
         }
 

@@ -47,6 +47,7 @@ namespace Hidden.Tests.Core
                 },
             },
             letters = new LettersDef { job = 1, help = 1, loan = 1 },
+            relations = new RelationsDef { startTrust = 1, peacePrice = 8, ranks = new[] { new RankDef { jobs = 2, percent = 20 }, new RankDef { jobs = 4, percent = 60 } } },
             packs = new[]
             {
                 new PackDef { id = "money_small", money = 50, editorPrice = "$0.99" }, new PackDef { id = "money_medium", money = 80, editorPrice = "$2.99" },

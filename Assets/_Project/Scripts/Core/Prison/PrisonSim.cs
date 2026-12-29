@@ -27,7 +27,9 @@ namespace Hidden.Core
         public PrisonState State { get; private set; }
         // Whose request being seen cost, or -1 when nobody was asking.
         public int LostRoom { get; private set; } = Nobody;
-        // Whom he stands at while the state is AtPrisoner or Bringing.
+        // Who is let down by that: the one whose thing he carried, or else whose request it cost; -1 for nobody.
+        public int LetDownRoom { get; private set; } = Nobody;
+        // Whom he stands at while the state is AtPrisoner, Bringing or Unwelcome.
         public int JobRoom { get; private set; } = Nobody;
         // Told from outside, because the walk knows nothing of money or days.
         public bool GiftWaits { get; set; }
@@ -93,6 +95,7 @@ namespace Hidden.Core
             Guard.Tick(at, exposed ? MoveModel.RangeMultiplier(Stance, false, stealth.visibility) : 0f, dt);
             if (!exposed || Guard.State != OfficerState.Alert) return;
             LostRoom = Nearest();
+            LetDownRoom = ThingRoom != Nobody ? ThingRoom : LostRoom;
             if (LostRoom != Nobody) Letters.Remove(LostRoom);
             ReturnHome();
             State = PrisonState.Seen;
@@ -117,6 +120,12 @@ namespace Hidden.Core
         {
             bool near = room > 0 && Vec2.Distance(PlayerPosition, Map.Prisoner(room)) <= config.reachDistance;
             if (!near) leftRoom = Nobody;
+            else if (room != leftRoom && room != ThingRoom && maker != null && maker.Angry(room))
+            {
+                Stance = Stance.Still;
+                JobRoom = room;
+                State = PrisonState.Unwelcome;
+            }
             else if (room != leftRoom && (room == ThingRoom || Letters.Open(room)))
             {
                 Stance = Stance.Still;
@@ -141,6 +150,24 @@ namespace Hidden.Core
         {
             if (State != PrisonState.AtBed) return;
             leftBed = true;
+            State = PrisonState.Walking;
+        }
+
+        // Thrown out, but only as far as the doorway, where the guard still cannot see him.
+        public void ThrowOut()
+        {
+            if (State != PrisonState.Unwelcome) return;
+            PlayerPosition = Map.Door(JobRoom);
+            JobRoom = Nobody;
+            State = PrisonState.Walking;
+        }
+
+        // A gift or a job for nothing was accepted, so he may stay.
+        public void MakePeace()
+        {
+            if (State != PrisonState.Unwelcome) return;
+            leftRoom = JobRoom;
+            JobRoom = Nobody;
             State = PrisonState.Walking;
         }
 
