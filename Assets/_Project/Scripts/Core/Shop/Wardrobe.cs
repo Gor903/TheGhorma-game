@@ -11,6 +11,13 @@ namespace Hidden.Core
         const string OwnedPrefix = "owned=";
         const string WornPrefix = "worn=";
         const string MoneyPrefix = "money=";
+        const string LevelsPrefix = "levels=";
+        const string JobsPrefix = "jobs=";
+        const string GiftPrefix = "gift=";
+        const string HelpPrefix = "help=";
+        const string LoanPrefix = "loan=";
+        const string LiarsPrefix = "liars=";
+        const string PaidPrefix = "paid=";
         const char PartSeparator = '|';
         const char ItemSeparator = ',';
         const int MaxIdLength = 64;
@@ -30,6 +37,23 @@ namespace Hidden.Core
 
         // The wallet's part of the text, null when the save has none; the wardrobe only carries it.
         public string Money { get; set; }
+
+        // The won levels' part, null or empty when none was won; only carried too.
+        public string Levels { get; set; }
+
+        // The job counts' part, null or empty before the first job; only carried too.
+        public string Jobs { get; set; }
+
+        // The daily gift's part, null or empty before the first one; only carried too.
+        public string Gift { get; set; }
+
+        // The parts of the request taken on, the loan that is out and the prisoners who lied, null or empty without them; only carried too.
+        public string Help { get; set; }
+        public string Loan { get; set; }
+        public string Liars { get; set; }
+
+        // The marks of the purchases that already paid, null or empty before the first one; only carried too.
+        public string Paid { get; set; }
 
         public bool Owns(string id)
         {
@@ -78,6 +102,13 @@ namespace Hidden.Core
             };
             // The wallet's own text is always shorter; only a damaged one that no wallet has read can be this long.
             if (Money != null && Money.Length <= MaxKeptLength) sections.Add(MoneyPrefix + Money);
+            if (!string.IsNullOrEmpty(Levels) && Levels.Length <= MaxKeptLength) sections.Add(LevelsPrefix + Levels);
+            if (!string.IsNullOrEmpty(Jobs) && Jobs.Length <= MaxKeptLength) sections.Add(JobsPrefix + Jobs);
+            if (!string.IsNullOrEmpty(Gift) && Gift.Length <= MaxKeptLength) sections.Add(GiftPrefix + Gift);
+            if (!string.IsNullOrEmpty(Help) && Help.Length <= MaxKeptLength) sections.Add(HelpPrefix + Help);
+            if (!string.IsNullOrEmpty(Loan) && Loan.Length <= MaxKeptLength) sections.Add(LoanPrefix + Loan);
+            if (!string.IsNullOrEmpty(Liars) && Liars.Length <= MaxKeptLength) sections.Add(LiarsPrefix + Liars);
+            if (!string.IsNullOrEmpty(Paid) && Paid.Length <= MaxKeptLength) sections.Add(PaidPrefix + Paid);
             sections.AddRange(kept);
             return string.Join(PartSeparator.ToString(), sections);
         }
@@ -97,6 +128,13 @@ namespace Hidden.Core
                 if (section.StartsWith(OwnedPrefix, StringComparison.Ordinal)) wardrobe.ReadOwned(section.Substring(OwnedPrefix.Length));
                 else if (section.StartsWith(WornPrefix, StringComparison.Ordinal)) worn.Add(section.Substring(WornPrefix.Length));
                 else if (section.StartsWith(MoneyPrefix, StringComparison.Ordinal)) wardrobe.ReadMoney(section.Substring(MoneyPrefix.Length));
+                else if (section.StartsWith(LevelsPrefix, StringComparison.Ordinal)) wardrobe.ReadLevels(section.Substring(LevelsPrefix.Length));
+                else if (section.StartsWith(JobsPrefix, StringComparison.Ordinal)) wardrobe.ReadJobs(section.Substring(JobsPrefix.Length));
+                else if (section.StartsWith(GiftPrefix, StringComparison.Ordinal)) wardrobe.ReadGift(section.Substring(GiftPrefix.Length));
+                else if (section.StartsWith(HelpPrefix, StringComparison.Ordinal)) wardrobe.Help = Joined(wardrobe.Help, section.Substring(HelpPrefix.Length));
+                else if (section.StartsWith(LoanPrefix, StringComparison.Ordinal)) wardrobe.Loan = Joined(wardrobe.Loan, section.Substring(LoanPrefix.Length));
+                else if (section.StartsWith(LiarsPrefix, StringComparison.Ordinal)) wardrobe.Liars = Joined(wardrobe.Liars, section.Substring(LiarsPrefix.Length));
+                else if (section.StartsWith(PaidPrefix, StringComparison.Ordinal)) wardrobe.Paid = Joined(wardrobe.Paid, section.Substring(PaidPrefix.Length));
                 else if (IsSection(section) && keptLength + section.Length <= MaxKeptLength)
                 {
                     keptLength += section.Length;
@@ -111,6 +149,14 @@ namespace Hidden.Core
 
         // Whole, because only the wallet can tell its amounts from junk, and it is the one that keeps the junk small.
         void ReadMoney(string text) => Money = Money == null ? text : Money + ItemSeparator + text;
+
+        void ReadLevels(string text) => Levels = Levels == null ? text : Levels + ItemSeparator + text;
+
+        void ReadJobs(string text) => Jobs = Jobs == null ? text : Jobs + ItemSeparator + text;
+
+        void ReadGift(string text) => Gift = Gift == null ? text : Gift + ItemSeparator + text;
+
+        static string Joined(string before, string text) => before == null ? text : before + ItemSeparator + text;
 
         void ReadOwned(string ids)
         {

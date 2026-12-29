@@ -175,6 +175,26 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void APurchaseLeftOpenInOneBoot_IsInTheWalletAfterTheNext_AndOnlyOnce()
+        {
+            var memory = new MemoryWardrobeStore();
+            Boot(new EditorPurchaseService(true, memory, () => StoreAnswer.ClosesBeforePaying));
+            UntilThePanel();
+            controller.Hud.CaughtShopButton.onClick.Invoke();
+            controller.ShopModel.SelectTab(ShopTab.Money);
+            int before = controller.Save.Money;
+            int pack = controller.ShopModel.Pack.money;
+            controller.ShopModel.Press();
+            Assert.AreEqual(before, controller.Save.Money, "the game closed before the store paid");
+
+            Boot(new EditorPurchaseService(true, memory));
+            Assert.AreEqual(before + pack, controller.Save.Money);
+
+            Boot(new EditorPurchaseService(true, memory));
+            Assert.AreEqual(before + pack, controller.Save.Money, "paid once");
+        }
+
+        [Test]
         public void Escape_ClosesTheShop_AndDoesNothingElse()
         {
             var keyboard = InputSystem.AddDevice<Keyboard>();
@@ -218,6 +238,36 @@ namespace Hidden.Tests.Game
             ShopServices.Override = null;
 
             Assert.IsInstanceOf<MemoryWardrobeStore>(ShopServices.Create().Store);
+        }
+
+        [Test]
+        public void OutOfPlayMode_NoDayIsKnown_SoNoJobCountEverStartsOver()
+        {
+            ShopServices.Override = null;
+
+            Assert.IsNull(ShopServices.Create().Days.Today);
+        }
+
+        [Test]
+        public void TheEditorsDay_IsOneUntilTheMenuMovesIt()
+        {
+            bool had = PlayerPrefs.HasKey(EditorDays.Key);
+            int before = PlayerPrefs.GetInt(EditorDays.Key);
+            try
+            {
+                PlayerPrefs.DeleteKey(EditorDays.Key);
+                Assert.AreEqual(1, new EditorDays().Today);
+
+                EditorDays.Next();
+                EditorDays.Next();
+
+                Assert.AreEqual(3, new EditorDays().Today);
+            }
+            finally
+            {
+                if (had) PlayerPrefs.SetInt(EditorDays.Key, before);
+                else PlayerPrefs.DeleteKey(EditorDays.Key);
+            }
         }
 
         [Test]

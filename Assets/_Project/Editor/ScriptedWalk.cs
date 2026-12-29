@@ -11,6 +11,9 @@ namespace Hidden.Editor
         const float CreepPush = 0.5f;
         const float CreepWithin = 1f;
         const float ArrivedDistance = 0.1f;
+        // The prisoner right across the corridor from the player's own cell.
+        const int AcrossRoom = 1;
+        const int FirstLetterTicks = 600;
 
         // False when the attempt ended, the target cannot be reached, or the ticks ran out first.
         public static bool WalkTo(GameController controller, Cell target, int maxTicks, float dt)
@@ -69,6 +72,43 @@ namespace Hidden.Editor
                 if (GridPath.Find(map, Cell.Of(at), Cell.Of(goal), path, scratch) && path.Count > 2) goal = path[1].Center;
                 Vec2 toGoal = goal - at;
                 controller.Advance(toGoal * (RunPush / toGoal.Length), dt);
+            }
+            return false;
+        }
+
+        // Runs along the grid after the first guard until he has been robbed; false once he notices, or the ticks run out.
+        public static bool Rob(GameController controller, int maxTicks, float dt)
+        {
+            StealthSim sim = controller.Sim;
+            GridMap map = controller.Level.Map;
+            Officer officer = sim.Officers[0];
+            var path = new List<Cell>();
+            var scratch = new GridPath.Scratch(map);
+            for (int i = 0; i < maxTicks && officer.State == OfficerState.Calm && sim.Outcome == Outcome.Playing; i++)
+            {
+                if (controller.Run.Loot.Thefts > 0) return true;
+                Vec2 at = sim.PlayerPosition;
+                Vec2 goal = officer.Pose.Position;
+                if (GridPath.Find(map, Cell.Of(at), Cell.Of(goal), path, scratch) && path.Count > 2) goal = path[1].Center;
+                Vec2 toGoal = goal - at;
+                controller.Advance(toGoal * (RunPush / toGoal.Length), dt);
+            }
+            return controller.Run.Loot.Thefts > 0;
+        }
+
+        // Rebinds the prison with the first seed whose first request is the prisoner across from his own cell, and waits until it is made; false when none is.
+        public static bool AskFirst(GameController controller, int seeds, float dt)
+        {
+            HomeController home = controller.Home;
+            for (int seed = 1; seed <= seeds; seed++)
+            {
+                home.Bind(controller.Save, new UnknownDay(), (ulong)seed, controller.ListFor(controller.Save));
+                home.Open();
+                for (int i = 0; i < FirstLetterTicks && home.Sim.Letters.Count == 0; i++) controller.HomeAdvance(Vec2.Zero, dt);
+                if (!home.Sim.Letters.Open(AcrossRoom)) continue;
+                // Every letter was a laundry once; a bubble is one only when it says so now.
+                home.Sim.Letters.Ask(AcrossRoom, LetterKind.Job, job: JobCatalogue.Laundry);
+                return true;
             }
             return false;
         }

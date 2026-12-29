@@ -11,14 +11,13 @@ namespace Hidden.Game
     public sealed class GameController : MonoBehaviour
     {
         const int TargetFrameRate = 60;
-        const int FirstLevelNumber = 1;
         const float CameraDepth = -10f;
 
         // Tests pin the next seed here; null means a fresh one on every attempt.
         public static ulong? SeedOverride;
 
         [SerializeField] HiddenConfig config;
-        [SerializeField] TextAsset levelJson;
+        [SerializeField] TextAsset[] levelFiles;
         [SerializeField] TextAsset economyJson;
         [SerializeField] LevelView levelView;
         [SerializeField] ActorLayer actors;
@@ -29,22 +28,37 @@ namespace Hidden.Game
         [SerializeField] Hud hud;
         [SerializeField] ShopScreen shop;
         [SerializeField] KitScreen kitScreen;
+        [SerializeField] EscapedScreen escaped;
+        [SerializeField] HomeController home;
         [SerializeField] Camera boardCamera;
 
-        LevelDef def;
-        LevelGenerator generator;
+        LevelDef[] levels;
+        // Made when a level is first played; the later ones need the item numbers and a bigger solver.
+        LevelGenerator[] generators;
+        LevelList levelList;
+        int current;
         Rng seedSource;
         ulong lastSeed;
         bool booted;
         float panelTimer;
         bool panelShown;
+        // The kit is hidden behind the shop, which was opened from its plus.
+        bool kitWaits;
         int screenWidth;
         int screenHeight;
         bool fixedScreen;
         float fittedAspect;
         CameraFrame frame;
+        Vector2Int homeFitted;
+        Rect homeFittedSafe;
+        float buttonsDeadHeight;
+        bool homeWasBlocked;
+
+        LevelDef Def => levels[current];
 
         public GeneratedLevel Level { get; private set; }
+        // The place in the list of the level that is or was played last, from 0.
+        public int LevelIndex => current;
         public Run Run { get; private set; }
         public StealthSim Sim => Run?.Sim;
         public StickInput Stick => stickInput;
@@ -53,8 +67,11 @@ namespace Hidden.Game
         public ShopModel ShopModel { get; private set; }
         public PlayerSave Save { get; private set; }
         public KitModel KitModel { get; private set; }
+        public IPurchaseService Purchases { get; private set; }
         public KitScreen KitScreen => kitScreen;
+        public EscapedScreen Escaped => escaped;
         public KitHud KitHud => kitHud;
+        public HomeController Home => home;
         public KitPad Pad => kitInput.Pad;
         public float GenerationMilliseconds { get; private set; }
         public bool UsedFallbackSeed { get; private set; }
@@ -69,7 +86,7 @@ namespace Hidden.Game
 
         void Start()
         {
-            if (Sim == null) StartAttempt(NextSeed());
+            if (Sim == null && !home.IsOpen) GoHome();
         }
 
         // Public so the editor frame capture, which has no play mode, can build the same state.
@@ -77,27 +94,42 @@ namespace Hidden.Game
         {
             if (booted) return;
             booted = true;
-            def = JsonUtility.FromJson<LevelDef>(levelJson.text);
-            generator = new LevelGenerator(def, config.stealth);
+            levels = Array.ConvertAll(levelFiles, file => JsonUtility.FromJson<LevelDef>(file.text));
+            generators = new LevelGenerator[levels.Length];
             seedSource = new Rng((ulong)DateTime.UtcNow.Ticks);
-            hud.Bind(FirstLevelNumber, config.stealth.lives.count, config.view);
+            hud.Bind(current + 1, config.stealth.lives.count, config.view);
             hud.RestartRequested += RestartFromPanel;
             hud.ShopRequested += OpenShop;
             hud.KitRequested += OpenKit;
+            hud.BackRequested += GoHomeFromPanel;
+            escaped.Bind(current + 1);
+            escaped.BackRequested += GoHomeFromPanel;
 
             ShopServices services = ShopServices.Create();
             var economy = JsonUtility.FromJson<EconomyDef>(economyJson.text);
             List<string> problems = economy.Validate();
             if (problems.Count > 0) throw new InvalidOperationException("The economy file is broken: " + string.Join("; ", problems));
-            Save = new PlayerSave(services.Store, economy);
+            Save = new PlayerSave(services.Store, economy, services.Days);
             Save.Changed += ShowMoney;
             ShowMoney();
-            ShopModel = new ShopModel(Save, services.Purchases);
+            Purchases = services.Purchases;
+            ShopModel = new ShopModel(Save, Purchases);
             ShopModel.WornChanged += WearWhatIsWorn;
             WearWhatIsWorn();
             shop.Bind(ShopModel);
             KitModel = new KitModel(Save);
             kitScreen.Bind(KitModel);
+            shop.Closed += ShopClosed;
+            kitScreen.MoneyRequested += OpenMoneyFromKit;
+            kitScreen.MoneyOnSale = () => ShopModel.SellsMoney;
+            levelList = ListFor(Save);
+            home.Bind(Save, services.Days, NextSeed(), levelList);
+            home.Covered = () => Covered;
+            home.MoneyOnSale = () => ShopModel.SellsMoney;
+            home.MoneyRequested += OpenMoneyFromLevels;
+            home.LevelRequested += Play;
+            home.KitRequested += OpenKit;
+            home.ShopRequested += OpenShop;
         }
 
         public void UseFixedScreen(int width, int height)
@@ -112,6 +144,25 @@ namespace Hidden.Game
             if (fixedScreen) return;
             screenWidth = Screen.width;
             screenHeight = Screen.height;
+        }
+
+        // The list on a save of the caller's, for tests and captures.
+        public LevelList ListFor(PlayerSave save) => new LevelList(levels, save, config.stealth.lives.count);
+
+        public void Play(int index)
+        {
+            if (!levelList.CanPlay(index)) return;
+            Choose(index);
+            Restart();
+        }
+
+        // The level the next attempt is of; a seam for tests and captures, which start levels that are not open yet.
+        public void Choose(int index)
+        {
+            Boot();
+            current = index;
+            hud.ShowLevel(index + 1);
+            escaped.ShowLevel(index + 1);
         }
 
         public void Restart() => StartAttempt(NextSeed());
@@ -131,27 +182,33 @@ namespace Hidden.Game
         public void StartAttempt(ulong seed, int lives)
         {
             Boot();
+            home.Close();
+            ShowLevel(true);
+            fittedAspect = 0f;
             long started = Stopwatch.GetTimestamp();
+            LevelGenerator generator = generators[current] ?? (generators[current] = new LevelGenerator(Def, config.stealth, Save.Economy));
             UsedFallbackSeed = false;
             if (!generator.TryGenerate(seed, out GeneratedLevel level))
             {
                 UsedFallbackSeed = true;
-                seed = def.fallbackSeed;
+                seed = Def.fallbackSeed;
                 if (!generator.TryGenerate(seed, out level))
-                    throw new InvalidOperationException("The fallback seed of level '" + def.id + "' does not generate a level.");
+                    throw new InvalidOperationException("The fallback seed of level '" + Def.id + "' does not generate a level.");
             }
             GenerationMilliseconds = (float)((Stopwatch.GetTimestamp() - started) * 1000.0 / Stopwatch.Frequency);
 
             lastSeed = seed;
             Level = level;
-            Run = new Run(level, config.stealth, lives, new Kit(Save));
+            Run = new Run(level, config.stealth, lives, new Kit(Save, Def.needs), new LevelPay(Save, Def, config.stealth.lives.count));
             kitInput.Pad.Bind(Run.Kit);
             kitHud.Bind(Run.Kit, kitInput.Pad);
+            TeachTheStart();
             levelView.Build(level.Map);
-            actors.Bind(Sim, level, Run.Weapon);
+            actors.Bind(Sim, level, Run.Weapon, Run.Loot);
             LetGo();
             hud.ShowLives(Run.Lives);
             hud.Hide();
+            escaped.Hide();
             panelTimer = 0f;
             panelShown = false;
             ReadScreen();
@@ -160,13 +217,42 @@ namespace Hidden.Game
             DevLog(UsedFallbackSeed, level, GenerationMilliseconds);
         }
 
+        // What the level hides comes first, then while the level is new what its items are for, or how stealing works.
+        void TeachTheStart()
+        {
+            var lines = new List<string>();
+            Loot loot = Run.Loot;
+            if (loot.ThingWaits) lines.Add(Strings.Get(Strings.Key.HintThing, Roster.Name(Save.Help.Room), ThingCatalogue.Name(loot.Thing)));
+            if (!Save.HasWon(Def.id) && Def.NeedsItems)
+            {
+                foreach (NeedDef need in Def.needs) lines.Add(Strings.Get(need.Item == KitItem.Jammer ? Strings.Key.HintNeedJammer : Strings.Key.HintNeedBottle));
+            }
+            else if (!Save.HasWon(Def.id))
+            {
+                lines.Add(Strings.Get(Strings.Key.HintSteal, Save.Economy.steal.min, Save.Economy.steal.max));
+                lines.Add(Strings.Get(Strings.Key.HintStealTurns));
+            }
+            if (lines.Count > 0) kitHud.Teach(lines.ToArray());
+        }
+
         void Update() => Frame(Time.deltaTime);
+
+        // A finger that is still down through a pause must lift before it steers anything.
+        void OnApplicationPause(bool paused)
+        {
+            if (paused && home.IsOpen) LetGo();
+        }
 
         bool Covered => shop.IsOpen || kitScreen.IsOpen;
 
         // Nothing is read or moved behind a full screen; public so a test can run a frame without play mode.
         public void Frame(float dt)
         {
+            if (home.IsOpen)
+            {
+                HomeFrame(dt);
+                return;
+            }
             if (Sim == null || Covered) return;
             ReadScreen();
             FitCamera();
@@ -178,18 +264,141 @@ namespace Hidden.Game
             Advance(stick, dt);
         }
 
-        // Only an end-of-run panel leads here, so a level is never left halfway.
-        public void OpenShop()
+        // Only the prison and an end-of-run screen lead here, so a level is never left halfway.
+        public void OpenShop() => OpenShopAt(null);
+
+        bool OpenShopAt(ShopTab tab)
         {
-            if (panelShown && !Covered) shop.Open();
+            if (!CanOpenFullScreen) return false;
+            shop.Open(tab);
+            return true;
+        }
+
+        // The kit is hidden, not closed, so its pick stays and the shop's close brings it back.
+        void OpenMoneyFromKit()
+        {
+            if (!ShopModel.SellsMoney) return;
+            kitWaits = true;
+            kitScreen.Hide();
+            if (OpenShopAt(ShopTab.Money)) return;
+            kitWaits = false;
+            kitScreen.Open();
+        }
+
+        // The list hid itself before asking, and comes back at once when the shop cannot open.
+        void OpenMoneyFromLevels()
+        {
+            if (!ShopModel.SellsMoney || !OpenShopAt(ShopTab.Money)) home.BackToLevels();
+        }
+
+        void ShopClosed()
+        {
+            if (kitWaits)
+            {
+                kitWaits = false;
+                kitScreen.Open();
+                return;
+            }
+            home.BackToLevels();
         }
 
         public void OpenKit()
         {
-            if (panelShown && !Covered) kitScreen.Open();
+            if (CanOpenFullScreen) kitScreen.Open();
         }
 
-        void ShowMoney() => hud.ShowMoney(Save.Money);
+        bool CanOpenFullScreen => !Covered && (panelShown || home.CanLeave);
+
+        // The way back from a level, a lost one or a won one; the sim and its letters are kept, only the level goes.
+        public void GoHome()
+        {
+            Boot();
+            Run = null;
+            Level = null;
+            panelShown = false;
+            hud.Hide();
+            escaped.Hide();
+            ShowLevel(false);
+            LetGo();
+            home.Open();
+            fittedAspect = 0f;
+            homeFitted = Vector2Int.zero;
+            homeWasBlocked = true;
+            ReadScreen();
+            FitHome();
+        }
+
+        // For the editor capture, which has no frames: the camera for a new screen size while the prison is open.
+        public void LayHome()
+        {
+            ReadScreen();
+            FitHome();
+        }
+
+        void GoHomeFromPanel()
+        {
+            if (!Covered) GoHome();
+        }
+
+        // The level's objects stay built but sleep, so nothing of it runs or draws behind the prison.
+        void ShowLevel(bool shown)
+        {
+            levelView.gameObject.SetActive(shown);
+            actors.gameObject.SetActive(shown);
+            kitHud.gameObject.SetActive(shown);
+            hud.SetShown(shown);
+        }
+
+        void HomeFrame(float dt)
+        {
+            if (Covered || home.Blocked || home.Sim.State != PrisonState.Walking)
+            {
+                LetGo();
+                homeWasBlocked = true;
+                stickView.Refresh(stickInput.Stick, screenWidth);
+                return;
+            }
+            ReadScreen();
+            FitHome();
+            if (homeWasBlocked)
+            {
+                stickInput.Absorb();
+                homeWasBlocked = false;
+            }
+            Vec2 stick = stickInput.Poll(screenWidth, screenHeight, true, null, buttonsDeadHeight);
+            HomeAdvance(stick, dt);
+        }
+
+        // One frame of the prison: Update calls it with the real stick and time, a test or the editor capture with scripted ones.
+        public void HomeAdvance(Vec2 stick, float dt)
+        {
+            dt = Math.Min(dt, config.stealth.move.maxTick);
+            home.Tick(stick, dt);
+            stickView.Refresh(stickInput.Stick, screenWidth);
+        }
+
+        // The camera that puts the prison's block where the home screen leaves room for it; only when the screen changed.
+        void FitHome()
+        {
+            if (screenHeight <= 0) return;
+            Rect safe = fixedScreen ? new Rect(0f, 0f, screenWidth, screenHeight) : Screen.safeArea;
+            var size = new Vector2Int(screenWidth, screenHeight);
+            if (size == homeFitted && safe == homeFittedSafe) return;
+            homeFitted = size;
+            homeFittedSafe = safe;
+            var layout = new HomeLayout(safe.width, safe.height);
+            CameraFrame fit = layout.Camera(screenWidth, screenHeight, safe.x, safe.y);
+            boardCamera.orthographicSize = fit.OrthographicSize;
+            boardCamera.transform.position = new Vector3(fit.CenterX, fit.CenterY, CameraDepth);
+            buttonsDeadHeight = safe.y + layout.ButtonsHeight;
+        }
+
+        void ShowMoney()
+        {
+            hud.ShowMoney(Save.Money);
+            escaped.ShowMoney(Save.Money);
+            home.ShowMoney(Save.Money);
+        }
 
         void UseItems()
         {
@@ -230,12 +439,24 @@ namespace Hidden.Game
             kitInput.Cancel();
         }
 
-        void WearWhatIsWorn() => actors.Wear(ShopModel.Worn);
+        void WearWhatIsWorn()
+        {
+            actors.Wear(ShopModel.Worn);
+            escaped.Wear(ShopModel.Worn);
+            home.Wear(ShopModel.Worn);
+        }
 
         // A key press can still reach the panel's button while a screen covers it.
         void RestartFromPanel()
         {
-            if (!Covered) Restart();
+            if (Covered) return;
+            if (levelList.CanPlay(current))
+            {
+                Restart();
+                return;
+            }
+            GoHome();
+            home.OpenLevels();
         }
 
         // One frame of the game: Update calls it with the real stick and time, the editor capture with scripted ones.
@@ -245,10 +466,14 @@ namespace Hidden.Game
             bool wasOver = Run.Over;
             StealthSim before = Sim;
             bool wasPlaying = before.Outcome == Outcome.Playing;
+            Loot loot = Run.Loot;
+            int thefts = loot.Thefts;
+            bool envelopeTaken = loot.EnvelopeTaken;
+            bool thingTaken = loot.ThingTaken;
             Run.Tick(stick, dt);
             if (Sim != before)
             {
-                actors.Bind(Sim, Level, Run.Weapon);
+                actors.Bind(Sim, Level, Run.Weapon, loot);
                 LetGo();
                 hud.ShowLives(Run.Lives);
             }
@@ -258,6 +483,8 @@ namespace Hidden.Game
                 hud.ShowLives(Run.Lives);
             }
 
+            ShowLoot(loot, thefts, envelopeTaken, thingTaken);
+
             if (wasOver)
             {
                 panelTimer += dt;
@@ -265,7 +492,8 @@ namespace Hidden.Game
                 if (!panelShown && panelTimer >= delay)
                 {
                     panelShown = true;
-                    hud.Show(Sim.Outcome);
+                    if (Sim.Outcome == Outcome.Won) escaped.Show(Run.Reward, ThingLine(loot));
+                    else hud.Show(Sim.Outcome);
                 }
             }
 
@@ -286,6 +514,27 @@ namespace Hidden.Game
                 actors.StopAiming();
             }
             kitHud.Refresh(Run, actors.Thrown, frame, screenWidth, screenHeight, dt);
+        }
+
+        // The win's extra line, for a thing he escaped with; null when there is none.
+        string ThingLine(Loot loot) =>
+            loot.ThingTaken ? Strings.Get(Strings.Key.EscapedThing, ThingCatalogue.Name(loot.Thing), Roster.Name(Save.Help.Room)) : null;
+
+        // A theft shows over an envelope taken on the same tick, since it is the rarer.
+        void ShowLoot(Loot loot, int thefts, bool envelopeTaken, bool thingTaken)
+        {
+            KitViewConfig look = config.view.kit;
+            if (loot.Thefts != thefts)
+            {
+                BillPath path = actors.Rob(loot.LastGuard);
+                kitHud.ShowGain(loot.LastAmount, path.Chip);
+            }
+            else if (loot.EnvelopeTaken && !envelopeTaken)
+            {
+                actors.TakeEnvelope();
+                kitHud.ShowGain(loot.EnvelopeWorth, Level.Envelope.Value.Center + new Vec2(0f, look.chipRise));
+            }
+            if (loot.ThingTaken && !thingTaken) kitHud.Teach(Strings.Get(Strings.Key.GotThing, ThingCatalogue.Name(loot.Thing)));
         }
 
         public void FitCamera()

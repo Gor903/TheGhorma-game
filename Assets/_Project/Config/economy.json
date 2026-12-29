@@ -6,6 +6,7 @@
     "gift": [
         { "id": "bottle", "count": 1 }
     ],
+    "dailyGift": [20, 20, 20, 20, 20, 20, 60],
     "items": [
         { "id": "bottle", "price": 20 },
         { "id": "smoke", "price": 50 },
@@ -22,20 +23,35 @@
     "gun": { "rangeCells": 20, "hearCells": 40 },
     "jobs": [
         { "id": "laundry", "pay": 20 },
-        { "id": "kitchen", "pay": 20 },
-        { "id": "workshop", "pay": 30 }
+        { "id": "dishes", "pay": 20 },
+        { "id": "workshop", "pay": 30 },
+        { "id": "cooking", "pay": 25 },
+        { "id": "mail_room", "pay": 25 },
+        { "id": "library", "pay": 20 },
+        { "id": "garden", "pay": 20 },
+        { "id": "cleaning", "pay": 15 }
     ],
     "jobsAtFullPayPerDay": 3,
     "laterJobShare": 0.5,
-    "sideTasks": [
-        { "id": "envelope", "pay": 25 },
-        { "id": "ghost", "pay": 30 },
-        { "id": "fast", "pay": 15 }
-    ],
+    "steal": { "rangeCells": 1, "min": 10, "max": 50 },
+    "rewards": { "unseen": 30, "hearts": 20, "fast": 15, "envelope": 25, "wonLevelShare": 0.5 },
+    "help": { "min": 30, "max": 50 },
+    "loan": {
+        "amounts": [20, 50, 100],
+        "finishes": 2,
+        "borrowers": [
+            { "id": "tom", "percent": 10, "paysShare": 0.95 },
+            { "id": "nico", "percent": 25, "paysShare": 0.75 },
+            { "id": "slick", "percent": 50, "paysShare": 0.35 }
+        ],
+        "oneBadShare": 0.4,
+        "allBadShare": 0.35
+    },
+    "letters": { "job": 2, "help": 3, "loan": 5 },
     "packs": [
         { "id": "money_small", "money": 200, "editorPrice": "$0.99" },
-        { "id": "money_medium", "money": 500, "editorPrice": "$1.99" },
-        { "id": "money_large", "money": 1500, "editorPrice": "$4.99" },
-        { "id": "money_huge", "money": 4000, "editorPrice": "$9.99" }
+        { "id": "money_medium", "money": 700, "editorPrice": "$2.99" },
+        { "id": "money_large", "money": 2800, "editorPrice": "$9.99" },
+        { "id": "money_huge", "money": 6500, "editorPrice": "$19.99" }
     ]
 }

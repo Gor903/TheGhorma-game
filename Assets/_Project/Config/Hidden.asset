@@ -72,6 +72,7 @@ MonoBehaviour:
       startDistance: 5
       unseenStartSeconds: 3
       maxAttempts: 50
+      envelopeStartSteps: 5
     solver:
       horizonSeconds: 60
       samplesPerCell: 4
@@ -182,6 +183,9 @@ MonoBehaviour:
       beam: {r: 1, g: 0.961, b: 0.69, a: 0.039}
       spot: {r: 0.765, g: 0.424, b: 0.01, a: 0.384}
       footShadow: {r: 0.078431375, g: 0.101960786, b: 0.14901961, a: 1}
+      billDark: {r: 0.14117648, g: 0.5019608, b: 0.24705882, a: 1}
+      billLight: {r: 0.18431373, g: 0.61960787, b: 0.30980393, a: 1}
+      billBand: {r: 0.937, g: 0.902, b: 0.812, a: 0.9}
     kit:
       fullDragScreenWidth: 0.37
       hintSeconds: 2.5
@@ -218,6 +222,17 @@ MonoBehaviour:
       puffSeconds: 0.25
       puffTurnDegrees: 14
       shotNoiseWidth: 2.5
+      gainSeconds: 1.2
+      billOutShare: 0.25
+      billInShare: 0.3
+      billSide: 1.15
+      billRise: 0.25
+      chipRise: 1.15
+      billMargin: 0.7
+      billWidth: 0.93
+      billTilt: 14
+      envelopeWidth: 0.76
+      envelopeTilt: 8
       frozen: {r: 0.36078432, g: 0.79607844, b: 0.9607843, a: 1}
       held: {r: 1, g: 0.8509804, b: 0.5411765, a: 1}
       down: {r: 0.3372549, g: 0.38039216, b: 0.45882353, a: 1}
@@ -233,7 +248,40 @@ MonoBehaviour:
       button: {r: 0.1764706, g: 0.21176471, b: 0.27450982, a: 1}
       buttonRim: {r: 0.3372549, g: 0.38039216, b: 0.45882353, a: 1}
       cancel: {r: 0.8862745, g: 0.29411766, b: 0.2901961, a: 1}
+      moon: {r: 1, g: 0.8509804, b: 0.5411765, a: 1}
+      stage: {r: 0.14901961, g: 0.2, b: 0.3019608, a: 1}
+      grass: {r: 0.16862746, g: 0.23137255, b: 0.2, a: 1}
+      gate: {r: 0.3372549, g: 0.38039216, b: 0.45882353, a: 1}
+      gateOpen: {r: 0.5921569, g: 0.76862746, b: 0.34901962, a: 1}
       unlitAlpha: 0.35
+    prison:
+      figureHeight: 1.92
+      blobWidth: 0.72
+      ringDiameter: 1.1
+      beltSpeed: 900
+      dimAlpha: 0.72
+      ownRingAlpha: 0.6
+      breathStaggerSeconds: 0.37
+      smallestSpot: 0.45
+      stampedAlpha: 0.45
+      corridor: {r: 0.12156863, g: 0.15294118, b: 0.20784314, a: 1}
+      bars: {r: 0.22745098, g: 0.2627451, b: 0.32941177, a: 1}
+      ownCell: {r: 0.17254902, g: 0.22745098, b: 0.20392157, a: 1}
+      tag: {r: 0.0627451, g: 0.078431375, b: 0.11372549, a: 1}
+      dim: {r: 0.0627451, g: 0.078431375, b: 0.11372549, a: 1}
+      laundryWall: {r: 0.27450982, g: 0.3137255, b: 0.39607844, a: 1}
+      beltTop: {r: 0.5529412, g: 0.5882353, b: 0.65882355, a: 1}
+      barFill: {r: 1, g: 0.8509804, b: 0.5411765, a: 1}
+      bookcase: {r: 0.5411765, g: 0.36862746, b: 0.21176471, a: 1}
+      dishWater: {r: 0.30980393, g: 0.56078434, b: 0.72156864, a: 1}
+      giftBlanket: {r: 0.3647059, g: 0.47843137, b: 0.6, a: 1}
+      speaker: {r: 0.41960785, g: 0.2901961, b: 0.12156863, a: 1}
+      loss: {r: 1, g: 0.5568628, b: 0.5411765, a: 1}
+      liarWall: {r: 0.23137255, g: 0.20392157, b: 0.27450982, a: 1}
+      liarFloor: {r: 0.14117648, g: 0.12156863, b: 0.18039216, a: 1}
+      giftDimAlpha: 0.55
+      giftOkSeconds: 0.6
+      outcomeOkSeconds: 0.6
     frontFaceFraction: 0.22
     ringDiameter: 1.15
     cameraSize: 0.55
@@ -274,3 +322,68 @@ MonoBehaviour:
     panel: {r: 0.106, g: 0.133, b: 0.188, a: 0.94}
     button: {r: 0.5921569, g: 0.76862746, b: 0.34901962, a: 1}
     buttonText: {r: 0.078431375, g: 0.101960786, b: 0.0627451, a: 1}
+  prison:
+    map:
+    - '#############'
+    - '#C..C#.#C..C#'
+    - '#C...#.#...C#'
+    - '#C.P.....C.C#'
+    - '######.######'
+    - '#C..C#.#C..C#'
+    - '#C...#.#...C#'
+    - '#C.C.....C.C#'
+    - '######.######'
+    - '#C..C#.#C..C#'
+    - '#C...#.#...C#'
+    - '#C.C.....C.C#'
+    - '######.######'
+    - '#C..C#.#C..C#'
+    - '#C...#.#...C#'
+    - '#C.C.....C.C#'
+    - '######.######'
+    - '#C..C#.#C..C#'
+    - '#C...#.#...C#'
+    - '#C.C.....C.C#'
+    - '#############'
+    corridorHalfWidth: 0.88
+    patrolSpeed: 1.5
+    patrolWaitSeconds: 1.5
+    patrolStart: 0.5
+    reachDistance: 1.2
+    bedReach: 1
+    giftGraceSeconds: 3
+    firstLetterSeconds: 3
+    letterMinSeconds: 6
+    letterMaxSeconds: 14
+    lettersAtOnce: 5
+    laundryEach: 4
+    jobs:
+      mail:
+        letters: 12
+      cooking:
+        recipes: 3
+        steps: 4
+      dishes:
+        plates: 6
+        spots: 4
+        spotMin: 45
+        spotMax: 60
+        reach: 80
+        passes: 4
+        seconds: 35
+      cleaning:
+        spots: 12
+        spotMin: 50
+        spotMax: 80
+        reach: 80
+        passes: 8
+      workshop:
+        plates: 12
+      library:
+        shelves: 2
+        booksPerShelf: 6
+      garden:
+        plants: 9
+        firstSeconds: 6
+        stepSeconds: 3
+        waterSeconds: 1.6

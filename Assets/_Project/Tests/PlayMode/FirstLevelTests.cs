@@ -34,6 +34,7 @@ namespace Hidden.Tests.PlayMode
 
         public override void TearDown()
         {
+            ShopServices.Override = null;
             GameController.SeedOverride = null;
             Time.captureFramerate = 0;
             base.TearDown();
@@ -41,6 +42,9 @@ namespace Hidden.Tests.PlayMode
 
         IEnumerator Boot(ulong? seed)
         {
+            // Winning writes the save, and that must not be the one a person plays with in this editor.
+            var store = new MemoryWardrobeStore();
+            ShopServices.Override = () => new ShopServices(store, new NullPurchaseService());
             GameController.SeedOverride = seed;
             screen = InputSystem.AddDevice<Touchscreen>();
             Time.captureFramerate = CaptureFramerate;
@@ -49,6 +53,11 @@ namespace Hidden.Tests.PlayMode
             yield return null;
             game = Object.FindAnyObjectByType<GameController>();
             Assert.IsNotNull(game, "Game scene has no GameController.");
+            Assert.IsTrue(game.Home.IsOpen, "the game opens at the prison");
+            Assert.IsNull(game.Sim, "no level has started yet");
+            yield return Tap(game.Home.Screen.EscapeButton);
+            Assert.IsTrue(game.Home.Levels.IsOpen, "the level list opens first");
+            yield return Tap(game.Home.Levels.PlayButton(0));
             Assert.IsNotNull(game.Sim, "The attempt did not start.");
         }
 
@@ -63,7 +72,8 @@ namespace Hidden.Tests.PlayMode
         {
             Canvas.ForceUpdateCanvases();
             yield return null;
-            Vector2 centre = RectTransformUtility.WorldToScreenPoint(null, ((RectTransform)button.transform).position);
+            var rect = (RectTransform)button.transform;
+            Vector2 centre = RectTransformUtility.WorldToScreenPoint(null, rect.TransformPoint(rect.rect.center));
             BeginTouch(ButtonTouchId, centre);
             yield return null;
             Assert.IsFalse(game.Stick.Stick.Active, "a tap on the panel must not start the stick");
@@ -135,7 +145,7 @@ namespace Hidden.Tests.PlayMode
             for (int i = 0; i < SettleFrames; i++) yield return null;
 
             Assert.AreEqual(Outcome.Won, game.Sim.Outcome);
-            Assert.IsTrue(game.Hud.EscapedPanel.activeSelf, "the escaped panel should be showing");
+            Assert.IsTrue(game.Escaped.IsOpen, "the end screen should be showing");
             Assert.IsFalse(game.Hud.CaughtPanel.activeSelf);
             EndTouch(TouchId, origin);
         }

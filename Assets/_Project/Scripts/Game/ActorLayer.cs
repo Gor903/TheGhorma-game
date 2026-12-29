@@ -17,6 +17,7 @@ namespace Hidden.Game
         [SerializeField] HiddenConfig config;
         [SerializeField] FigureArtSet art;
         [SerializeField] ShopArtSet itemArt;
+        [SerializeField] PrisonArtSet prisonArt;
         [SerializeField] Sprite disc;
         [SerializeField] Material spriteMaterial;
         [SerializeField] Material coneMaterial;
@@ -32,14 +33,6 @@ namespace Hidden.Game
             public float AlertSeconds;
             public OfficerState LastState;
             public float DownSeconds;
-        }
-
-        // One enemy's drawn zones; the wings are the periphery either side of the focus, null when the enemy has none.
-        sealed class SightView
-        {
-            public ConeView Focus;
-            public ConeView LeftWing;
-            public ConeView RightWing;
         }
 
         Person player;
@@ -67,11 +60,14 @@ namespace Hidden.Game
         int usedOn = -1;
         float turnedTo;
         float mapHeight;
+        float mapWidth;
 
         // Read-only windows for the tests that check the sim's state reaches the picture.
         public FigureClip PlayerClip => player.Animator.Clip;
 
         public ThrowView Thrown { get; private set; }
+
+        public LootView Looted { get; private set; }
 
         public bool PieShown(int index) => pies[index].Shown;
 
@@ -88,11 +84,12 @@ namespace Hidden.Game
             player?.View.Dress(dressed);
         }
 
-        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon)
+        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon, Loot loot = null)
         {
             ViewUtil.DiscardChildren(transform);
             ViewConfig view = config.view;
             mapHeight = level.Map.Height;
+            mapWidth = level.Map.Width;
             this.weapon = weapon;
             shotSeconds = 0f;
             shotNoiseSeconds = float.MaxValue;
@@ -115,7 +112,7 @@ namespace Hidden.Game
                 EnemySpec enemy = level.Enemies[i];
                 if (enemy.Kind == EnemyKind.Patrol)
                 {
-                    officerSights[o] = NewSight("Officer", o, level.Map, enemy.View, sim.Smoke);
+                    officerSights[o] = SightView.Create(transform, "Officer", o, level.Map, enemy.View, sim.Smoke, view, coneMaterial);
                     Vec2 start = sim.Officers[o].Pose.Position;
                     officers[o] = NewPerson("Officer" + o, uniform, true, view.ringDiameter, start, sim.Officers[o].Pose.Facing);
                     officers[o].View.Carry(weapon);
@@ -125,7 +122,7 @@ namespace Hidden.Game
                 }
                 else
                 {
-                    cameraSights[c] = NewSight("Camera", c, level.Map, enemy.View, sim.Smoke);
+                    cameraSights[c] = SightView.Create(transform, "Camera", c, level.Map, enemy.View, sim.Smoke, view, coneMaterial);
                     cameraViews[c] = CameraView.Create(transform, "Camera" + c, art, disc, spriteMaterial, view);
                     cameraPies[c] = PieView.Create(transform, "CameraPie" + c, disc, spriteMaterial, coneMaterial, view, new Vector2(0f, view.kit.cameraPieY));
                     c++;
@@ -138,6 +135,8 @@ namespace Hidden.Game
             smoke = new SmokeView(transform, disc, spriteMaterial, view.kit);
             Thrown = new ThrowView(transform, disc, itemArt, spriteMaterial, view);
             shock = new ShockView(transform, art.lens, spriteMaterial, view);
+            Sprite thingSprite = loot?.Thing == null ? null : prisonArt.Thing(loot.Thing);
+            Looted = new LootView(transform, itemArt, spriteMaterial, view.kit, loot, level.Envelope, thingSprite, level.Thing);
             if (dressed == null) dressed = art.prisoner.Dress(Look.Default);
             player = NewPerson("Player", dressed, false, 2f * config.stealth.move.radius, sim.PlayerPosition, FaceUp);
             Refresh(sim, 0f);
@@ -155,46 +154,6 @@ namespace Hidden.Game
             };
             person.Animator.Reset(FacingPicker.Nearest(facing));
             return person;
-        }
-
-        // The zones meet edge to edge instead of overlapping, because green over orange blends to mud.
-        SightView NewSight(string who, int index, GridMap map, ViewField field, Smoke smoke)
-        {
-            var sight = new SightView { Focus = NewCone(who + "Cone" + index, map, field.Focus, SortOrder.Cone, 0f, smoke) };
-            if (!field.HasPeripheral) return sight;
-            float halfWing = (field.Peripheral.HalfAngle - field.Focus.HalfAngle) / 2f;
-            float turn = field.Focus.HalfAngle + halfWing;
-            var wing = new ViewCone(halfWing, field.Peripheral.Range);
-            sight.LeftWing = NewCone(who + "LeftWing" + index, map, wing, SortOrder.Periphery, turn, smoke);
-            sight.RightWing = NewCone(who + "RightWing" + index, map, wing, SortOrder.Periphery, -turn, smoke);
-            return sight;
-        }
-
-        ConeView NewCone(string name, GridMap map, ViewCone cone, int order, float turn, Smoke smoke)
-        {
-            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
-            go.transform.SetParent(transform, false);
-            var view = go.AddComponent<ConeView>();
-            view.Setup(map, cone, config.view.raysPerCone, coneMaterial, order, turn, smoke);
-            return view;
-        }
-
-        // A guard who sees nothing shows no zones.
-        static void HideSight(SightView sight)
-        {
-            sight.Focus.Hide();
-            if (sight.LeftWing == null) return;
-            sight.LeftWing.Hide();
-            sight.RightWing.Hide();
-        }
-
-        static void DrawSight(SightView sight, Pose pose, bool alarmed, ViewConfig view)
-        {
-            sight.Focus.Draw(pose, WithAlpha(alarmed ? view.alert : view.focusZone, view.coneAlpha));
-            if (sight.LeftWing == null) return;
-            Color wing = WithAlpha(alarmed ? view.alert : view.peripheryZone, view.peripheryAlpha);
-            sight.LeftWing.Draw(pose, wing);
-            sight.RightWing.Draw(pose, wing);
         }
 
         // The arm goes back with the item for as long as this is called every frame.
@@ -223,6 +182,23 @@ namespace Hidden.Game
             usedOn = guard;
             TurnTo(officers[guard].Last);
         }
+
+        // A guard robbed: the bill leaves him and he is reached for, unless another gesture is under way.
+        public BillPath Rob(int guard)
+        {
+            Vec2 from = officers[guard].Last;
+            var path = new BillPath(from, player.Last, mapWidth, config.view.kit);
+            Looted.Fly(path, player.Last);
+            if (player.Animator.Arm.Gesture == ItemGesture.None)
+            {
+                player.Animator.Arm.Start(ItemGesture.Reach);
+                TurnTo(from);
+            }
+            return path;
+        }
+
+        // The envelope is gone from the floor the moment it is taken.
+        public void TakeEnvelope() => Looted.Refresh(player.Last, 0f);
 
         void TurnTo(Vec2 to)
         {
@@ -271,6 +247,7 @@ namespace Hidden.Game
             smoke.Refresh(sim.Smoke.Clouds);
             Thrown.Refresh(sim.Flights, dt);
             RefreshPlayer(sim, anim, view, dt);
+            Looted.Refresh(sim.PlayerPosition, dt);
             ShowUse();
             shotNoise.Show(shotFrom, shotNoiseSeconds);
 
@@ -279,8 +256,8 @@ namespace Hidden.Game
                 Officer officer = sim.Officers[i];
                 Color state = OfficerColor(officer.State, view);
                 RefreshOfficer(officers[i], officer, sim, state, anim, view, dt);
-                if (officer.Stopped) HideSight(officerSights[i]);
-                else DrawSight(officerSights[i], officer.Pose, officer.State == OfficerState.Alert, view);
+                if (officer.Stopped) officerSights[i].Hide();
+                else officerSights[i].Draw(officer.Pose, officer.State == OfficerState.Alert, view);
                 pies[i].Show(officer.Pose.Position, officer.StopLeft, StoppedColor(officer.State, view.kit));
                 if (officerShocks[i] == null) continue;
                 if (officer.State == OfficerState.Frozen) officerShocks[i].Tick(dt);
@@ -292,8 +269,8 @@ namespace Hidden.Game
                 WallCamera camera = sim.Cameras[i];
                 CameraMood mood = sim.Jammed ? CameraMood.Off : MoodOf(camera);
                 cameraViews[i].Refresh(camera.Pose.Position, camera.Pose.Facing, mood, dt);
-                if (sim.Jammed) HideSight(cameraSights[i]);
-                else DrawSight(cameraSights[i], camera.Pose, camera.Alarmed, view);
+                if (sim.Jammed) cameraSights[i].Hide();
+                else cameraSights[i].Draw(camera.Pose, camera.Alarmed, view);
                 cameraPies[i].Show(camera.Pose.Position, sim.JamLeft, view.kit.frozen);
             }
         }
@@ -370,7 +347,7 @@ namespace Hidden.Game
             }
         }
 
-        static BadgeKind BadgeOf(OfficerState state)
+        internal static BadgeKind BadgeOf(OfficerState state)
         {
             switch (state)
             {
@@ -389,7 +366,7 @@ namespace Hidden.Game
         static Color StoppedColor(OfficerState state, KitViewConfig look) =>
             state == OfficerState.Held ? look.held : state == OfficerState.Down ? look.down : look.frozen;
 
-        static Color OfficerColor(OfficerState state, ViewConfig view)
+        internal static Color OfficerColor(OfficerState state, ViewConfig view)
         {
             switch (state)
             {

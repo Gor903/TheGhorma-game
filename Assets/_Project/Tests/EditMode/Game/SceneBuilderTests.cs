@@ -1,4 +1,5 @@
 using System.Linq;
+using Hidden.Core;
 using Hidden.Editor;
 using Hidden.Game;
 using NUnit.Framework;
@@ -28,8 +29,19 @@ namespace Hidden.Tests.Game
             AssertWired<Hud>();
             AssertWired<ShopScreen>();
             AssertWired<KitScreen>();
+            AssertWired<EscapedScreen>();
             AssertWired<KitHud>();
             AssertWired<KitInput>();
+            AssertWired<HomeController>();
+            AssertWired<PrisonView>();
+            AssertWired<HomeScreen>();
+            AssertWired<LevelsScreen>();
+            AssertWired<JobsScreen>();
+            AssertWired<LaundryScreen>();
+            AssertWired<GiftScreen>();
+            AssertWired<HelpScreen>();
+            AssertWired<LoanScreen>();
+            AssertWired<OutcomeScreen>();
         }
 
         [Test]
@@ -39,7 +51,11 @@ namespace Hidden.Tests.Game
             var serialized = new SerializedObject(controller);
 
             Assert.AreEqual(AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath), serialized.FindProperty("config").objectReferenceValue);
-            Assert.AreEqual(AssetDatabase.LoadAssetAtPath<TextAsset>(LevelBuilder.Level01Path), serialized.FindProperty("levelJson").objectReferenceValue);
+            SerializedProperty levels = serialized.FindProperty("levelFiles");
+            LevelDef[] all = LevelBuilder.All();
+            Assert.AreEqual(all.Length, levels.arraySize);
+            for (int i = 0; i < all.Length; i++)
+                Assert.AreEqual(AssetDatabase.LoadAssetAtPath<TextAsset>(LevelBuilder.PathOf(all[i])), levels.GetArrayElementAtIndex(i).objectReferenceValue, all[i].id);
             Assert.AreEqual(Camera.main, serialized.FindProperty("boardCamera").objectReferenceValue);
         }
 
@@ -66,16 +82,14 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
-        public void GameScene_HudSitsInsideTheSafeArea_AndPanelsStartHidden()
+        public void GameScene_HudSitsInsideTheSafeArea_AndThePanelStartsHidden()
         {
             var hud = AssertWired<Hud>();
             var fitter = Object.FindAnyObjectByType<SafeAreaFitter>();
 
             Assert.IsNotNull(fitter, "no SafeAreaFitter");
             Assert.IsTrue(hud.CaughtPanel.transform.IsChildOf(fitter.transform), "caught panel is outside the safe area");
-            Assert.IsTrue(hud.EscapedPanel.transform.IsChildOf(fitter.transform), "escaped panel is outside the safe area");
             Assert.IsFalse(hud.CaughtPanel.activeSelf);
-            Assert.IsFalse(hud.EscapedPanel.activeSelf);
         }
 
         [Test]
@@ -121,6 +135,113 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void GameScene_TheEndScreen_StartsClosed_UnderTheKitAndTheShop()
+        {
+            var escaped = AssertWired<EscapedScreen>();
+            var kitScreen = AssertWired<KitScreen>();
+            var shop = AssertWired<ShopScreen>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+            var controller = AssertWired<GameController>();
+
+            Assert.IsFalse(escaped.gameObject.activeSelf);
+            Assert.AreEqual(canvas.transform, escaped.transform.parent, "outside the safe area, so its header reaches the cutout");
+            Assert.Less(escaped.transform.GetSiblingIndex(), kitScreen.transform.GetSiblingIndex());
+            Assert.Less(kitScreen.transform.GetSiblingIndex(), shop.transform.GetSiblingIndex());
+            Assert.Greater(escaped.transform.GetSiblingIndex(), AssertWired<Hud>().CaughtPanel.transform.parent.GetSiblingIndex());
+            Assert.AreSame(escaped, controller.Escaped);
+        }
+
+        [Test]
+        public void GameScene_TheHomeJobsAndLaundryScreens_StartClosed_InTheirPlaceOnTheCanvas()
+        {
+            var home = AssertWired<HomeScreen>();
+            var jobs = AssertWired<JobsScreen>();
+            var laundry = AssertWired<LaundryScreen>();
+            var escaped = AssertWired<EscapedScreen>();
+            var kitScreen = AssertWired<KitScreen>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+
+            foreach (MonoBehaviour screen in new MonoBehaviour[] { home, jobs, laundry })
+            {
+                Assert.IsFalse(screen.gameObject.activeSelf, screen.name);
+                Assert.AreEqual(canvas.transform, screen.transform.parent, screen.name + " sits outside the safe area, so its header reaches the cutout");
+            }
+            Assert.Greater(home.transform.GetSiblingIndex(), AssertWired<Hud>().CaughtPanel.transform.parent.GetSiblingIndex(), "over the level's buttons, which it replaces");
+            Assert.Less(home.transform.GetSiblingIndex(), canvas.transform.Find("Stick").GetSiblingIndex(), "the stick and its drawing sit over the prison");
+            Assert.Less(escaped.transform.GetSiblingIndex(), jobs.transform.GetSiblingIndex());
+            Assert.Less(jobs.transform.GetSiblingIndex(), laundry.transform.GetSiblingIndex());
+            Assert.Less(laundry.transform.GetSiblingIndex(), kitScreen.transform.GetSiblingIndex());
+        }
+
+        [Test]
+        public void GameScene_EveryReadyJob_HasOneScreen_WiredClosed_BetweenTheListAndTheGift()
+        {
+            var home = AssertWired<HomeController>();
+            int list = AssertWired<JobsScreen>().transform.GetSiblingIndex();
+            int gift = AssertWired<GiftScreen>().transform.GetSiblingIndex();
+            JobScreen[] screens = Object.FindObjectsByType<JobScreen>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            CollectionAssert.AreEquivalent(JobCatalogue.Ready, System.Array.ConvertAll(screens, s => s.Job));
+            foreach (JobScreen screen in screens)
+            {
+                Assert.AreSame(screen, home.JobScreenOf(screen.Job));
+                Assert.IsFalse(screen.gameObject.activeSelf, screen.Job);
+                Assert.That(screen.transform.GetSiblingIndex(), Is.InRange(list + 1, gift - 1), screen.Job);
+                var serialized = new SerializedObject(screen);
+                for (SerializedProperty p = serialized.GetIterator(); p.NextVisible(true);)
+                    if (p.propertyType == SerializedPropertyType.ObjectReference && p.name != "m_Script") Assert.IsNotNull(p.objectReferenceValue, screen.Job + "." + p.name);
+            }
+        }
+
+        [Test]
+        public void GameScene_TheGiftScreen_IsWiredToTheHome_StartsClosed_BetweenTheLaundryAndTheKitScreen()
+        {
+            var gift = AssertWired<GiftScreen>();
+            var home = AssertWired<HomeController>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+
+            Assert.AreSame(gift, home.Gift);
+            Assert.IsFalse(gift.gameObject.activeSelf);
+            Assert.AreEqual(canvas.transform, gift.transform.parent, "outside the safe area, so its header reaches the cutout");
+            Assert.AreEqual(AssertWired<LaundryScreen>().transform.GetSiblingIndex() + 1, gift.transform.GetSiblingIndex());
+            Assert.Less(gift.transform.GetSiblingIndex(), AssertWired<KitScreen>().transform.GetSiblingIndex());
+        }
+
+        [Test]
+        public void GameScene_TheHelpLoanAndOutcomeScreens_AreWiredToTheHome_StartClosed_AfterTheGift()
+        {
+            var home = AssertWired<HomeController>();
+            var gift = AssertWired<GiftScreen>();
+            var help = AssertWired<HelpScreen>();
+            var loan = AssertWired<LoanScreen>();
+            var outcome = AssertWired<OutcomeScreen>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+
+            Assert.AreSame(help, home.Help);
+            Assert.AreSame(loan, home.Loan);
+            Assert.AreSame(outcome, home.Outcome);
+            foreach (MonoBehaviour screen in new MonoBehaviour[] { help, loan, outcome })
+            {
+                Assert.IsFalse(screen.gameObject.activeSelf, screen.name);
+                Assert.AreEqual(canvas.transform, screen.transform.parent, screen.name + " sits outside the safe area, so its header reaches the cutout");
+            }
+            Assert.AreEqual(gift.transform.GetSiblingIndex() + 1, help.transform.GetSiblingIndex());
+            Assert.AreEqual(help.transform.GetSiblingIndex() + 1, loan.transform.GetSiblingIndex());
+            Assert.AreEqual(loan.transform.GetSiblingIndex() + 1, outcome.transform.GetSiblingIndex());
+            Assert.Less(outcome.transform.GetSiblingIndex(), AssertWired<KitScreen>().transform.GetSiblingIndex());
+        }
+
+        [Test]
+        public void GameScene_ThePrisonSleepsUntilTheGameOpensIt()
+        {
+            var home = AssertWired<HomeController>();
+
+            Assert.IsFalse(home.IsOpen);
+            Assert.IsFalse(home.View.gameObject.activeSelf);
+            Assert.AreEqual(home, AssertWired<GameController>().Home);
+            Assert.AreEqual(0, home.View.transform.childCount, "nothing is drawn before the first visit");
+        }
+
+        [Test]
         public void GameScene_TheEconomyIsTheShippedFile()
         {
             var serialized = new SerializedObject(AssertWired<GameController>());
@@ -128,21 +249,61 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
-        public void GameScene_BothPanelsHaveAKitButton_ApartFromTheOthers()
+        public void GameScene_TheCaughtPanelHasAKitButton_ApartFromTheOthers()
         {
             var hud = AssertWired<Hud>();
             AssertShopButton(hud.CaughtPanel, hud.CaughtButton, hud.CaughtKitButton);
             AssertShopButton(hud.CaughtPanel, hud.CaughtShopButton, hud.CaughtKitButton);
-            AssertShopButton(hud.EscapedPanel, hud.EscapedButton, hud.EscapedKitButton);
-            AssertShopButton(hud.EscapedPanel, hud.EscapedShopButton, hud.EscapedKitButton);
         }
 
         [Test]
-        public void GameScene_BothPanelsHaveAShopButton_ApartFromTheMainOne()
+        public void GameScene_TheCaughtPanelHasABackButton_ApartFromTheOthers()
+        {
+            var hud = AssertWired<Hud>();
+            Button back = hud.CaughtBackButton;
+            AssertShopButton(hud.CaughtPanel, hud.CaughtButton, back);
+            AssertShopButton(hud.CaughtPanel, hud.CaughtKitButton, back);
+            AssertShopButton(hud.CaughtPanel, hud.CaughtShopButton, back);
+        }
+
+        [Test]
+        public void GameScene_TheBackLabel_FitsItsButton()
+        {
+            var hud = AssertWired<Hud>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+            canvas.GetComponent<CanvasScaler>().enabled = false;
+            canvas.renderMode = RenderMode.WorldSpace;
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1080f, 2400f);
+            hud.Bind(1, 3, AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view);
+            Text label = hud.CaughtBackButton.GetComponentInChildren<Text>();
+
+            Assert.AreEqual("Back to the prison", label.text);
+            Assert.IsTrue(label.resizeTextForBestFit, "a longer word shrinks instead of overflowing");
+            var drawn = new TextGenerator();
+            drawn.Populate(label.text, label.GetGenerationSettings(label.rectTransform.rect.size));
+            Assert.AreEqual(label.text.Length, drawn.characterCountVisible);
+        }
+
+        [Test]
+        public void GameScene_TheLevelsTopBarAndSafeArea_CanBeHiddenForTheHome()
+        {
+            var hud = AssertWired<Hud>();
+            var canvas = Object.FindAnyObjectByType<Canvas>();
+
+            hud.SetShown(false);
+            Assert.IsFalse(canvas.transform.Find("TopBar").gameObject.activeSelf);
+            Assert.IsFalse(canvas.transform.Find("SafeArea").gameObject.activeSelf);
+
+            hud.SetShown(true);
+            Assert.IsTrue(canvas.transform.Find("TopBar").gameObject.activeSelf);
+            Assert.IsTrue(canvas.transform.Find("SafeArea").gameObject.activeSelf);
+        }
+
+        [Test]
+        public void GameScene_TheCaughtPanelHasAShopButton_ApartFromTheMainOne()
         {
             var hud = AssertWired<Hud>();
             AssertShopButton(hud.CaughtPanel, hud.CaughtButton, hud.CaughtShopButton);
-            AssertShopButton(hud.EscapedPanel, hud.EscapedButton, hud.EscapedShopButton);
         }
 
         static void AssertShopButton(GameObject panel, Button main, Button shop)

@@ -44,12 +44,42 @@ namespace Hidden.Core
             return true;
         }
 
+        // What the level still lacks, in items of one kind.
+        public int Missing(NeedDef need) => Math.Max(0, need.count - Owned(need.Item));
+
+        public int MissingPrice(IReadOnlyList<NeedDef> needs)
+        {
+            int price = 0;
+            for (int i = 0; needs != null && i < needs.Count; i++) price += Missing(needs[i]) * economy.Price(needs[i].Item);
+            return price;
+        }
+
+        // All that is missing or nothing; the level takes them along by itself, so his own picks stay.
+        public bool BuyMissing(IReadOnlyList<NeedDef> needs)
+        {
+            int price = MissingPrice(needs);
+            if (price <= 0 || price > Money) return false;
+            Money -= price;
+            foreach (NeedDef need in needs) owned[(int)need.Item] += Missing(need);
+            return true;
+        }
+
         // Stops at the most anyone can hold; false when nothing was added.
         public bool Add(int amount)
         {
             long next = Math.Min((long)Money + Math.Max(0, amount), economy.maxMoney);
             if (next <= Money) return false;
             Money = (int)next;
+            return true;
+        }
+
+        // Paid with real money, so all of it arrives, even above the most that can be earned.
+        internal void AddBought(int amount) => Money = (int)Math.Min((long)Money + Math.Max(0, amount), int.MaxValue);
+
+        public bool Spend(int amount)
+        {
+            if (amount <= 0 || amount > Money) return false;
+            Money -= amount;
             return true;
         }
 

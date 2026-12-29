@@ -1,0 +1,872 @@
+fileFormatVersion: 2
+guid: eb4779e3d5b469aa2910a352986ae069
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 2396683994436020039
+    second: figures_jobs_0
+  - first:
+      213: 4851147911223475236
+    second: figures_jobs_1
+  - first:
+      213: 8774456762916779013
+    second: figures_jobs_2
+  - first:
+      213: 2418445376941454458
+    second: figures_jobs_3
+  - first:
+      213: 6110575602319953682
+    second: figures_jobs_4
+  - first:
+      213: 1401923821389997364
+    second: figures_jobs_5
+  - first:
+      213: 4123755435383201586
+    second: figures_jobs_6
+  - first:
+      213: 4955917532659897830
+    second: figures_jobs_7
+  - first:
+      213: 9067427176221214194
+    second: figures_jobs_8
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 6
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 2
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: sign_tick
+      rect:
+        serializedVersion: 2
+        x: 1218
+        y: 708
+        width: 108
+        height: 108
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8179dedffb679751ed964444065cf403
+      internalID: 1178495265
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: mail_letter
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 636
+        width: 252
+        height: 180
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 73d56b5e3661feabcdc3bd157e8effad
+      internalID: 626942499
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_carrot
+      rect:
+        serializedVersion: 2
+        x: 654
+        y: 1072
+        width: 120
+        height: 252
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 762bc36ca365d7c7a3a9106b243611aa
+      internalID: 838820105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_onion
+      rect:
+        serializedVersion: 2
+        x: 776
+        y: 1072
+        width: 192
+        height: 252
+      alignment: 9
+      pivot: {x: 0.5, y: 0.52380955}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b21fc56bd2b787339e96d19082cd320c
+      internalID: -486446465
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_fish
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 666
+        width: 258
+        height: 150
+      alignment: 9
+      pivot: {x: 0.4883721, y: 0.4}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5cc0669e88a4c90b56e98c9acff1b798
+      internalID: 463684268
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_mushroom
+      rect:
+        serializedVersion: 2
+        x: 334
+        y: 824
+        width: 240
+        height: 216
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ad4d68cd261cec91e7236fc08f9d2b14
+      internalID: -1696155506
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_cheese
+      rect:
+        serializedVersion: 2
+        x: 256
+        y: 636
+        width: 240
+        height: 180
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 19f11a991ee267ec7a9bf50598f0c03e
+      internalID: 1352229798
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: food_salt
+      rect:
+        serializedVersion: 2
+        x: 1278
+        y: 1084
+        width: 144
+        height: 240
+      alignment: 9
+      pivot: {x: 0.5, y: 0.475}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 01dd7c10d50ef9521a38922031153982
+      internalID: 1589772667
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: cook_pot
+      rect:
+        serializedVersion: 2
+        x: 958
+        y: 1698
+        width: 408
+        height: 348
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aaff29f14911e36386473d02d09a93d3
+      internalID: 913809619
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dish_plate
+      rect:
+        serializedVersion: 2
+        x: 476
+        y: 1566
+        width: 480
+        height: 480
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 06a2381b82ec0708056012f3b7ef61c5
+      internalID: 1275894883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dish_sponge
+      rect:
+        serializedVersion: 2
+        x: 498
+        y: 660
+        width: 216
+        height: 156
+      alignment: 9
+      pivot: {x: 0.5277778, y: 0.61538464}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c4fa89db46aeb153dea3ff17fc5aa444
+      internalID: -1216400258
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dish_sauce
+      rect:
+        serializedVersion: 2
+        x: 1592
+        y: 854
+        width: 216
+        height: 186
+      alignment: 9
+      pivot: {x: 0.5, y: 0.48387095}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5a15dcc4c27d09a5bec0bfd034c75279
+      internalID: 1587609433
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dish_crumbs
+      rect:
+        serializedVersion: 2
+        x: 576
+        y: 824
+        width: 216
+        height: 216
+      alignment: 9
+      pivot: {x: 0.4722222, y: 0.5277778}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ea9c53d06502c35c31202b784b179aa1
+      internalID: 1235766339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: dish_grease
+      rect:
+        serializedVersion: 2
+        x: 1000
+        y: 848
+        width: 228
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 89d9fd478cfb64693b4bd89809b63449
+      internalID: -213911753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_window
+      rect:
+        serializedVersion: 2
+        x: 1424
+        y: 1084
+        width: 288
+        height: 240
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4e9a2901b3ce31a8730c9a558ee57510
+      internalID: -366677588
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_bucket
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 1042
+        width: 240
+        height: 282
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8c82938f1c66b718c456514ea454bb5b
+      internalID: 2092605327
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_mop
+      rect:
+        serializedVersion: 2
+        x: 1368
+        y: 1716
+        width: 198
+        height: 330
+      alignment: 9
+      pivot: {x: 0.45454547, y: 0.16363636}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 74b71505647435df19598ad71227f12a
+      internalID: 1346162089
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_mud
+      rect:
+        serializedVersion: 2
+        x: 1810
+        y: 854
+        width: 222
+        height: 186
+      alignment: 9
+      pivot: {x: 0.4864865, y: 0.516129}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b4e67ee81e8a345fbfaccd4f92bfe99d
+      internalID: -151448096
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_puddle
+      rect:
+        serializedVersion: 2
+        x: 716
+        y: 660
+        width: 240
+        height: 156
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 3c7b257bad3c919c3798fe3edc4c45cf
+      internalID: 664170159
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: clean_prints
+      rect:
+        serializedVersion: 2
+        x: 794
+        y: 830
+        width: 204
+        height: 210
+      alignment: 9
+      pivot: {x: 0.5, y: 0.51428574}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b27aad94c17b3312047a45d133081fc2
+      internalID: 1713290584
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: work_plate
+      rect:
+        serializedVersion: 2
+        x: 1230
+        y: 848
+        width: 360
+        height: 192
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: abb55feaaa4078cb45f36a573a965d25
+      internalID: -713605857
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: work_press
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 1048
+        width: 408
+        height: 276
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: e30bc06a5264bb1c8becf5fc97b1af56
+      internalID: 528168810
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: book_bands
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 1326
+        width: 156
+        height: 720
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c8d12891eb48973fa4e9932ea7e62d3c
+      internalID: 1477715658
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: book_star
+      rect:
+        serializedVersion: 2
+        x: 318
+        y: 1398
+        width: 156
+        height: 648
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8655d515e4ca3927af54d90fb1aad57b
+      internalID: -1988480193
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: book_stripe
+      rect:
+        serializedVersion: 2
+        x: 160
+        y: 1362
+        width: 156
+        height: 684
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2d3413a45b2a5bfc448a74ecba1c8012
+      internalID: -2088026816
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_fresh
+      rect:
+        serializedVersion: 2
+        x: 1810
+        y: 1734
+        width: 228
+        height: 312
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 81f77f6d4243b2088b4ae2d5c0121a58
+      internalID: 299470536
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_thirsty
+      rect:
+        serializedVersion: 2
+        x: 1714
+        y: 1096
+        width: 270
+        height: 228
+      alignment: 9
+      pivot: {x: 0.4888889, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c09229e2e1bbe7f29f03bb032b720771
+      internalID: 2067037493
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_dry
+      rect:
+        serializedVersion: 2
+        x: 970
+        y: 1072
+        width: 306
+        height: 252
+      alignment: 9
+      pivot: {x: 0.49019608, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: feb3923fff58a620e05ab67c2c5cd041
+      internalID: 1366008824
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_bloom
+      rect:
+        serializedVersion: 2
+        x: 1568
+        y: 1722
+        width: 240
+        height: 324
+      alignment: 9
+      pivot: {x: 0.5, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 921c63a59d36d4e562b92d5fb18378a5
+      internalID: 31101609
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_can
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 818
+        width: 330
+        height: 222
+      alignment: 9
+      pivot: {x: 0.07272727, y: 0.054054055}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 59f304d8009fa3add52580230da82e95
+      internalID: 2057264592
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: garden_drops
+      rect:
+        serializedVersion: 2
+        x: 1328
+        y: 708
+        width: 84
+        height: 108
+      alignment: 9
+      pivot: {x: 0.5, y: 1.1111112}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 267a9f8356bf5d34bc200111ac6eaa9a
+      internalID: 631167922
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 561ea75294c34196ab69afc04c3a0ce7
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      book_bands: 1477715658
+      book_star: -1988480193
+      book_stripe: -2088026816
+      clean_bucket: 2092605327
+      clean_mop: 1346162089
+      clean_mud: -151448096
+      clean_prints: 1713290584
+      clean_puddle: 664170159
+      clean_window: -366677588
+      cook_pot: 913809619
+      dish_crumbs: 1235766339
+      dish_grease: -213911753
+      dish_plate: 1275894883
+      dish_sauce: 1587609433
+      dish_sponge: -1216400258
+      food_carrot: 838820105
+      food_cheese: 1352229798
+      food_fish: 463684268
+      food_mushroom: -1696155506
+      food_onion: -486446465
+      food_salt: 1589772667
+      garden_bloom: 31101609
+      garden_can: 2057264592
+      garden_drops: 631167922
+      garden_dry: 1366008824
+      garden_fresh: 299470536
+      garden_thirsty: 2067037493
+      mail_letter: 626942499
+      sign_tick: 1178495265
+      work_plate: -713605857
+      work_press: 528168810
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

@@ -6,6 +6,7 @@ namespace Hidden.Core
     public sealed class Run
     {
         readonly StealthConfig config;
+        readonly LevelPay pay;
         float pauseLeft;
 
         public GeneratedLevel Level { get; }
@@ -15,12 +16,21 @@ namespace Hidden.Core
         // Fixed per life, so a stun keeps the taser out.
         public Weapon Weapon { get; private set; }
         public bool Over { get; private set; }
+        public Loot Loot { get; }
+        // Playing time over all lives, without the pauses between them.
+        public float PlayedSeconds { get; private set; }
+        // Anyone showed a "?" or a "!" in any life; where a bottle must be thrown, its noise alone does not count.
+        public bool Noticed { get; private set; }
+        // Null until the run is won, and for good in one that pays nothing.
+        public LevelReward Reward { get; private set; }
 
-        public Run(GeneratedLevel level, StealthConfig config, int lives, Kit kit = null)
+        public Run(GeneratedLevel level, StealthConfig config, int lives, Kit kit = null, LevelPay pay = null)
         {
             Level = level;
             Kit = kit ?? new Kit();
             this.config = config;
+            this.pay = pay;
+            Loot = new Loot(level, pay);
             Lives = Math.Max(0, lives);
             Over = Lives == 0;
             StartLife();
@@ -32,6 +42,9 @@ namespace Hidden.Core
             if (Sim.Outcome == Outcome.Playing)
             {
                 Sim.Tick(stick, dt);
+                PlayedSeconds += dt;
+                Noticed |= Level.Plan != null ? Sim.Seen : Sim.Noticed;
+                Loot.Take(Sim);
                 if (Sim.Outcome != Outcome.Playing) EndLife();
                 return;
             }
@@ -89,6 +102,7 @@ namespace Hidden.Core
         void StartLife()
         {
             StealthSim earlier = Sim;
+            Kit.NewLife();
             Sim = new StealthSim(Level, config);
             if (earlier != null) Sim.KeepDown(earlier);
             Weapon = Lives > 1 ? Weapon.Taser : Weapon.Gun;
@@ -99,6 +113,7 @@ namespace Hidden.Core
             if (Sim.Outcome == Outcome.Won)
             {
                 Over = true;
+                Reward = pay?.Collect(this);
                 return;
             }
             bool shot = Sim.Outcome == Outcome.Shot;
