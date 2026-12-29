@@ -74,7 +74,7 @@ namespace Hidden.Tests.Game
             {
                 PressTab(i);
                 counts.Add(screen.CardCount);
-                foreach (ItemDef item in Catalogue.InSlot(ShopTab.All[i].Slot)) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
+                foreach (ItemDef item in model.Items(ShopTab.All[i])) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
             }
             CollectionAssert.AreEqual(new[] { 5, 5, 6, 5, 0 }, counts);
         }
@@ -170,7 +170,7 @@ namespace Hidden.Tests.Game
             for (int i = 0; i < screen.TabCount; i++)
             {
                 PressTab(i);
-                foreach (ItemDef item in Catalogue.InSlot(ShopTab.All[i].Slot).Where(item => !item.Free))
+                foreach (ItemDef item in model.Items(ShopTab.All[i]).Where(item => item.ProductId != null))
                 {
                     Tap(item.Id);
                     Assert.AreEqual("", screen.PriceText(item.Id));

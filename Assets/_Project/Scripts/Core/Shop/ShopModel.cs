@@ -9,6 +9,8 @@ namespace Hidden.Core
     {
         readonly PlayerSave save;
         readonly IPurchaseService purchases;
+        readonly IAdService ads;
+        readonly AdWatcher watcher;
         readonly Wardrobe wardrobe;
         PackDef chosenPack;
 
@@ -22,7 +24,15 @@ namespace Hidden.Core
         public string Message { get; private set; } = "";
         public IReadOnlyList<PackDef> Packs => save.Economy.packs;
         // Null on every tab but the money one.
-        public PackDef Pack => Tab == ShopTab.Money ? chosenPack : null;
+        public PackDef Pack => Tab == ShopTab.Money && !AdChosen ? chosenPack : null;
+        // False in a build without ads.
+        public bool AdOffered => ads.Offers;
+        // The ad card of the money tab is the one the button is about.
+        public bool AdChosen { get; private set; }
+        // Null while the day is unknown.
+        public int? AdsLeft => save.AdsLeft;
+        public int AdPay => save.Economy.ads.pay;
+        public int AdsPerDay => save.Economy.ads.perDay;
         public int Money => save.Money;
         // False without a store, so nothing should lead to the money tab.
         public bool SellsMoney => Packs.Any(p => purchases.Price(p.id).Length > 0);
@@ -31,17 +41,22 @@ namespace Hidden.Core
         public event Action WornChanged;
         public event Action<string> Said;
 
-        public ShopModel(PlayerSave save, IPurchaseService purchases, IReadOnlyList<ShopTab> tabs = null)
+        public ShopModel(PlayerSave save, IPurchaseService purchases, IReadOnlyList<ShopTab> tabs = null, IAdService ads = null)
         {
             Tabs = tabs ?? ShopTab.All;
             this.save = save;
             this.purchases = purchases;
+            this.ads = ads ?? new NullAdService();
             wardrobe = save.Wardrobe;
             Shown = wardrobe.Worn;
             Tab = Tabs[0];
             Selected = FirstShown(Tab.Slot);
             chosenPack = Packs[0];
             save.Changed += RaiseChanged;
+            watcher = new AdWatcher(save, this.ads);
+            watcher.Changed += RaiseChanged;
+            watcher.ItemGiven += OnAdItem;
+            watcher.Finished += OnAdFinished;
             purchases.Bought += OnBought;
             purchases.Restored += OnRestored;
             purchases.Stopped += OnStopped;
@@ -53,11 +68,24 @@ namespace Hidden.Core
         {
             get
             {
+                if (AdChosen) return AdButton;
                 if (Pack != null) return purchases.CanBuy(Pack.id) && Price(Pack.id).Length > 0 && save.Fits(Pack.money) ? ShopButton.Buy : ShopButton.Hidden;
                 if (Selected == null) return ShopButton.Hidden;
+                if (!Owns(Selected.Id) && Selected.ByAd) return watcher.IsReady(AdSpot.Item) ? ShopButton.Watch : ShopButton.NoAd;
                 if (!Owns(Selected.Id)) return purchases.CanBuy(Selected.ProductId) && Price(Selected.Id).Length > 0 ? ShopButton.Buy : ShopButton.Hidden;
                 if (!Worn.Wears(Selected.Id)) return ShopButton.Use;
                 return Selected.Slot == ItemSlot.Skin || Selected.Free ? ShopButton.InUse : ShopButton.TakeOff;
+            }
+        }
+
+        ShopButton AdButton
+        {
+            get
+            {
+                if (!save.Fits(AdPay)) return ShopButton.Hidden;
+                int? left = AdsLeft;
+                if (left == 0) return ShopButton.Tomorrow;
+                return left.HasValue && watcher.IsReady(AdSpot.Money) ? ShopButton.Watch : ShopButton.NoAd;
             }
         }
 
@@ -66,12 +94,16 @@ namespace Hidden.Core
         {
             get
             {
+                if (AdChosen) return AdNote;
                 if (Pack != null) return PackNote;
                 if (Selected == null) return null;
                 if (Owns(Selected.Id)) return Strings.Key.YouOwnThis;
+                if (Selected.ByAd) return Strings.Key.YoursToKeep;
                 return Button == ShopButton.Buy ? Strings.Key.OneTimePurchase : Strings.Key.NotAvailableYet;
             }
         }
+
+        string AdNote => !save.Fits(AdPay) ? Strings.Key.MoneyFull : AdsLeft.HasValue ? Strings.Key.PaidWhenAdEnds : Strings.Key.AdsConnect;
 
         string PackNote
         {
@@ -83,10 +115,15 @@ namespace Hidden.Core
             }
         }
 
+        // An item got with an ad is left out where no ad can be watched, unless he has it already.
+        public IEnumerable<ItemDef> Items(ShopTab tab) => Catalogue.InSlot(tab.Slot).Where(IsShown);
+
+        bool IsShown(ItemDef item) => !item.ByAd || ads.Offers || Owns(item.Id);
+
         public bool Owns(string id) => wardrobe.Owns(id);
 
         public string Price(string id) =>
-            Catalogue.TryGet(id, out ItemDef item) && !item.Free || PackOf(id) != null ? purchases.Price(id) : "";
+            Catalogue.TryGet(id, out ItemDef item) && item.ProductId != null || PackOf(id) != null ? purchases.Price(id) : "";
 
         public void Open(ShopTab tab = null)
         {
@@ -108,13 +145,15 @@ namespace Hidden.Core
             Tab = tab;
             Selected = FirstShown(tab.Slot);
             chosenPack = Packs[0];
+            AdChosen = tab == ShopTab.Money && ads.Offers;
             RaiseChanged();
         }
 
         // Trying on never saves; a second tap on a tried-on extra takes it back off the preview.
         public void Tap(string id)
         {
-            if (!Catalogue.TryGet(id, out ItemDef item)) return;
+            if (!Catalogue.TryGet(id, out ItemDef item) || !IsShown(item)) return;
+            AdChosen = false;
             if (Tab.Slot != item.Slot) Tab = TabOf(item.Slot);
             if (item.Slot == ItemSlot.Extra && Selected == item && Shown.Wears(id) && !Worn.Wears(id))
             {
@@ -136,6 +175,16 @@ namespace Hidden.Core
             Tab = ShopTab.Money;
             Selected = null;
             chosenPack = pack;
+            AdChosen = false;
+            RaiseChanged();
+        }
+
+        public void TapAd()
+        {
+            if (!ads.Offers) return;
+            Tab = ShopTab.Money;
+            Selected = null;
+            AdChosen = true;
             RaiseChanged();
         }
 
@@ -146,6 +195,9 @@ namespace Hidden.Core
             {
                 case ShopButton.Buy:
                     purchases.Buy(Pack != null ? Pack.id : item.ProductId);
+                    break;
+                case ShopButton.Watch:
+                    watcher.Start(AdChosen ? null : item);
                     break;
                 case ShopButton.Use:
                     wardrobe.Wear(item.Id);
@@ -172,7 +224,7 @@ namespace Hidden.Core
                 return;
             }
             // Left unfinished, so a build that knows the product can still give it.
-            if (!Catalogue.TryGet(purchase.ProductId, out ItemDef item) || item.Free) return;
+            if (!Catalogue.TryGet(purchase.ProductId, out ItemDef item) || item.ProductId == null) return;
             if (Owns(item.Id))
             {
                 // It was given before, but that write may have failed.
@@ -190,6 +242,17 @@ namespace Hidden.Core
             purchases.Finish(purchase);
         }
 
+        void OnAdItem(ItemDef item)
+        {
+            Shown = Shown.With(item);
+            if (item.Slot == Tab.Slot) Selected = item;
+            WornChanged?.Invoke();
+            RaiseChanged();
+        }
+
+        void OnAdFinished(ItemDef item, int money) =>
+            Say(item == null ? Strings.Get(Strings.Key.MoneyGot, MoneyText.Of(money)) : Strings.Get(Strings.Key.ItemIsYours, Strings.Get(item.NameKey)));
+
         void OnStopped(string productId, BuyEnd end)
         {
             if (end == BuyEnd.Failed) Say(Strings.Get(Strings.Key.PurchaseFailed));
@@ -200,7 +263,7 @@ namespace Hidden.Core
         // An earlier purchase is only given back: the player decides what to put on.
         void OnRestored(string productId)
         {
-            if (!Catalogue.TryGet(productId, out ItemDef item) || item.Free || !wardrobe.Grant(item.Id)) return;
+            if (!Catalogue.TryGet(productId, out ItemDef item) || item.ProductId == null || !wardrobe.Grant(item.Id)) return;
             save.Write();
             RaiseChanged();
         }

@@ -53,5 +53,6 @@
         { "id": "money_medium", "money": 700, "editorPrice": "$2.99" },
         { "id": "money_large", "money": 2800, "editorPrice": "$9.99" },
         { "id": "money_huge", "money": 6500, "editorPrice": "$19.99" }
-    ]
+    ],
+    "ads": { "pay": 20, "perDay": 5 }
 }

@@ -18,6 +18,10 @@ namespace Hidden.Game
         static readonly Box RoundIcon = new Box(-12f, -12f, 24f, 24f);
         static readonly Box BraceletIcon = new Box(-14f, -13f, 28f, 26f);
         static readonly Box BeadsIcon = new Box(-14f, -13f, 28f, 30f);
+        static readonly Box WideHatView = new Box(-18f, -57f, 36f, 27f);
+        static readonly Box ScarfView = new Box(-13f, -31f, 26f, 27f);
+        static readonly Box PlasterIcon = new Box(-9f, -7f, 18f, 14f);
+        static readonly Box WatchIcon = new Box(-12f, -13f, 24f, 26f);
         static readonly Box FootShadow = new Box(-17f, 27.4f, 34f, 7.2f);
         const float NeckY = -28f;
         const float SolesY = 31f;
@@ -87,11 +91,20 @@ namespace Hidden.Game
                     return art.icon_beads;
                 case "extra_gold_earring":
                     return art.icon_earring;
+                case "extra_plaster":
+                    box = PlasterIcon;
+                    return art.icon_plaster;
+                case "extra_watch":
+                    box = WatchIcon;
+                    return art.icon_watch;
+                case "extra_scarf":
+                    box = ScarfView;
+                    break;
                 case "extra_gold_chain":
                     box = ChainView;
                     break;
                 default:
-                    box = item.Slot == ItemSlot.Cap ? CapView : GlassesView;
+                    box = item.Slot != ItemSlot.Cap ? GlassesView : item.ByAd ? WideHatView : CapView;
                     y = NeckY;
                     break;
             }
@@ -120,10 +133,10 @@ namespace Hidden.Game
             Box card = layout.Card(index);
             ShopUi.Place(face.rectTransform, new Box(border, border, card.W - 2f * border, card.H - 2f * border));
             ShopUi.Place(window, layout.CardPicture);
-            ShopUi.Place(name, layout.CardName, ShopLayout.CardFont * layout.Unit);
-            ShopUi.Place(price, layout.CardPrice, ShopLayout.CardFont * layout.Unit);
+            ShopUi.Place(name, layout.CardName, layout.CardNameFont * layout.Unit);
+            ShopUi.Place(price, layout.CardPrice, layout.CardPriceFont * layout.Unit);
             ShopUi.Place(tag.rectTransform, layout.CardTag);
-            tagLabel.fontSize = Mathf.RoundToInt(ShopLayout.TagFont * layout.Unit);
+            tagLabel.fontSize = Mathf.RoundToInt(layout.CardTagFont * layout.Unit);
 
             float unit = Mathf.Min(layout.CardPicture.W / shown.W, layout.CardPicture.H / shown.H);
             float middleX = shown.X + shown.W / 2f;

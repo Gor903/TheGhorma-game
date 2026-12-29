@@ -283,7 +283,7 @@ namespace Hidden.Game
         {
             if (tab.Cards == null)
             {
-                tab.Cards = Catalogue.InSlot(tab.Tab.Slot).Select(item => new ShopCard(tab.Grid, item, art, square, font, view, shop.Tap)).ToArray();
+                tab.Cards = shop.Items(tab.Tab).Select(item => new ShopCard(tab.Grid, item, art, square, font, view, shop.Tap)).ToArray();
                 if (tab.Tab == ShopTab.Money)
                     tab.Packs = shop.Packs.Select((pack, i) => new PackCard(tab.Grid, pack, i, art, square, font, view, shop.TapPack)).ToArray();
                 if (layout != null) PlaceCards(tab);

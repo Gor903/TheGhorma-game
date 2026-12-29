@@ -52,6 +52,7 @@ namespace Hidden.Tests.Core
                 new PackDef { id = "money_small", money = 50, editorPrice = "$0.99" }, new PackDef { id = "money_medium", money = 80, editorPrice = "$2.99" },
                 new PackDef { id = "money_large", money = 300, editorPrice = "$9.99" }, new PackDef { id = "money_huge", money = 600, editorPrice = "$19.99" },
             },
+            ads = new AdsDef { pay = 3, perDay = 2 },
         };
     }
 }

@@ -36,11 +36,9 @@ namespace Hidden.Game
 
         public const float TitleFont = 68f;
         public const float TabFont = 42f;
-        public const float CardFont = 36f;
         public const float NameFont = 52f;
         public const float NoteFont = 36f;
         public const float ButtonFont = 60f;
-        public const float TagFont = 30f;
         public const float MessageFont = 42f;
         public const float TabLine = 8f;
         public const float MessageLine = 6f;
@@ -71,6 +69,22 @@ namespace Hidden.Game
         const float CardHeight = 374f;
         const int CardColumns = 3;
         const int CardRows = 2;
+        const float ManyTop = 18f;
+        const float ManyGap = 14f;
+        const float ManyHeight = 260f;
+        const float ManyPictureTop = 14f;
+        const float ManyPictureHeight = 142f;
+        const float ManyNameY = 158f;
+        const float ManyPriceY = 200f;
+        const float ManyLine = 40f;
+        const float ManyTagWidth = 63f;
+        const float ManyTagHeight = 40f;
+        const float CardNameSize = 36f;
+        const float CardPriceSize = 36f;
+        const float CardTagSize = 30f;
+        const float ManyNameSize = 35f;
+        const float ManyPriceSize = 33f;
+        const float ManyTagSize = 28f;
         // The strip left between the cards and the item name.
         const float GridBottom = 28f;
         const float PictureTop = 18f;
@@ -92,6 +106,18 @@ namespace Hidden.Game
         const int PackColumns = 2;
         const float AdTop = 28f;
         const float AdHeight = 180f;
+        const float AdPlayX = 40f;
+        const float AdPlayY = 44f;
+        const float AdPlayWidth = 129f;
+        const float AdPlayHeight = 92f;
+        const float AdTextX = 201f;
+        const float AdTitleY = 34f;
+        const float AdTitleHeight = 56f;
+        const float AdLeftY = 96f;
+        const float AdLeftHeight = 44f;
+        const float AdTextWidth = 480f;
+        const float AdAmountX = 700f;
+        const float AdAmountWidth = 260f;
         const float PackHeightUnderAd = 274f;
         const float PackTopUnderAd = 232f;
         const float PackPriceUp = 58f;
@@ -113,6 +139,7 @@ namespace Hidden.Game
         readonly float columnX;
         readonly int tabs;
         readonly bool adCard;
+        readonly bool many;
 
         public float Unit { get; }
         public float SmallestTap { get; }
@@ -123,9 +150,10 @@ namespace Hidden.Game
         public Box Grid { get; }
         public Box Bottom { get; }
 
-        // The ad card, when it is on, takes the top of the grid and the packs move down under it.
-        public ShopLayout(float width, float height, int tabs, bool adCard = false)
+        // Many cards means three rows of smaller ones in the same band. The ad card, when it is on, takes the top of the grid and the packs move down under it.
+        public ShopLayout(float width, float height, int tabs, bool adCard = false, bool many = false)
         {
+            this.many = many;
             this.tabs = tabs;
             this.adCard = adCard;
             Unit = Math.Min(width / ConceptWidth, height / ConceptHeight);
@@ -164,10 +192,17 @@ namespace Hidden.Game
         public Box Card(int i)
         {
             float width = (ConceptWidth - 2f * Side - (CardColumns - 1) * Gap) / CardColumns;
-            return Below(Grid, Side + i % CardColumns * (width + Gap), GridTop + i / CardColumns * (CardHeight + Gap), width, CardHeight);
+            return Below(Grid, Side + i % CardColumns * (width + Gap), (many ? ManyTop : GridTop) + i / CardColumns * (many ? ManyHeight + ManyGap : CardHeight + Gap), width, many ? ManyHeight : CardHeight);
         }
 
         public Box AdCard => Below(Grid, Side, AdTop, ConceptWidth - 2f * Side, AdHeight);
+
+        // The pieces of the ad card are measured from its corner.
+        public Box AdPlay => InAd(AdPlayX, AdPlayY, AdPlayWidth, AdPlayHeight);
+        public Box AdTitle => InAd(AdTextX, AdTitleY, AdTextWidth, AdTitleHeight);
+        public Box AdLeft => InAd(AdTextX, AdLeftY, AdTextWidth, AdLeftHeight);
+        // The amount ends here; the bill stands before it.
+        public Box AdAmount => InAd(AdAmountX, 0f, AdAmountWidth, AdHeight);
 
         public Box PackCard(int i)
         {
@@ -183,10 +218,13 @@ namespace Hidden.Game
         public Box PackPrice => InPack(CardBorder, PackCard(0).H / Unit - PackPriceUp, PackPriceHeight);
 
         // The pieces of a card are measured from the card's own corner.
-        public Box CardPicture => InCard(CardBorder, PictureTop, PictureHeight);
-        public Box CardName => InCard(CardBorder, CardNameY, CardLine);
-        public Box CardPrice => InCard(CardBorder, CardPriceY, CardLine);
-        public Box CardTag => new Box(Card(0).W - (CardBorder + TagWidth) * Unit, CardBorder * Unit, TagWidth * Unit, TagHeight * Unit);
+        public Box CardPicture => many ? InCard(CardBorder, ManyPictureTop, ManyPictureHeight) : InCard(CardBorder, PictureTop, PictureHeight);
+        public Box CardName => many ? InCard(CardBorder, ManyNameY, ManyLine) : InCard(CardBorder, CardNameY, CardLine);
+        public Box CardPrice => many ? InCard(CardBorder, ManyPriceY, ManyLine) : InCard(CardBorder, CardPriceY, CardLine);
+        public Box CardTag => many ? InCorner(ManyTagWidth, ManyTagHeight) : InCorner(TagWidth, TagHeight);
+        public float CardNameFont => many ? ManyNameSize : CardNameSize;
+        public float CardPriceFont => many ? ManyPriceSize : CardPriceSize;
+        public float CardTagFont => many ? ManyTagSize : CardTagSize;
 
         public Box ItemName => Below(Bottom, Side, NameTop, ConceptWidth - 2f * Side, NameHeight);
         // Lower than the name's box, so the two sizes of text share a baseline.
@@ -218,6 +256,10 @@ namespace Hidden.Game
         Box Column(float x, float y, float w, float h) => new Box(columnX + x * Unit, y * Unit, w * Unit, h * Unit);
 
         Box Below(Box band, float x, float y, float w, float h) => new Box(columnX + x * Unit, band.Y + y * Unit, w * Unit, h * Unit);
+
+        Box InAd(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
+
+        Box InCorner(float w, float h) => new Box(Card(0).W - (CardBorder + w) * Unit, CardBorder * Unit, w * Unit, h * Unit);
 
         Box InPack(float x, float y, float h) => new Box(x * Unit, y * Unit, PackCard(0).W - 2f * x * Unit, h * Unit);
 

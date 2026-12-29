@@ -13,6 +13,8 @@ namespace Hidden.Game
         public Sprite icon_bracelet;
         public Sprite icon_beads;
         public Sprite icon_earring;
+        public Sprite icon_plaster;
+        public Sprite icon_watch;
         public Sprite ui_back;
         public Sprite ui_turn;
         public Sprite ui_disc;
@@ -31,6 +33,8 @@ namespace Hidden.Game
         public Sprite ui_envelope;
         public Sprite ui_eye;
         public Sprite ui_clock;
+        public Sprite ui_play;
+        public Sprite ui_play_dark;
 
         public Sprite Of(KitItem item)
         {

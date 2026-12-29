@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Hidden.Core;
 using NUnit.Framework;
@@ -25,7 +26,7 @@ namespace Hidden.Tests.Core
         [Test]
         public void PaidItems_MatchThePublishingSheet()
         {
-            var paid = Catalogue.Items.Where(i => !i.Free).Select(i => (i.Id, i.EditorPrice)).ToArray();
+            var paid = Catalogue.Items.Where(i => i.ProductId != null).Select(i => (i.Id, i.EditorPrice)).ToArray();
 
             CollectionAssert.AreEquivalent(Paid, paid);
             CollectionAssert.AreEquivalent(Paid, Catalogue.Products.Select(p => (p.Id, p.EditorPrice)));
@@ -42,7 +43,7 @@ namespace Hidden.Tests.Core
         public void ProductId_IsTheItemId_OnlyWhenPaid()
         {
             foreach (ItemDef item in Catalogue.Items)
-                Assert.AreEqual(item.Free ? null : item.Id, item.ProductId, item.Id);
+                Assert.AreEqual(item.EditorPrice == null ? null : item.Id, item.ProductId, item.Id);
         }
 
         [Test]
@@ -73,10 +74,55 @@ namespace Hidden.Tests.Core
         public void SlotSizes_MatchTheShopTabs()
         {
             Assert.AreEqual(5, Catalogue.InSlot(ItemSlot.Skin).Count());
-            Assert.AreEqual(5, Catalogue.InSlot(ItemSlot.Outfit).Count());
-            Assert.AreEqual(6, Catalogue.InSlot(ItemSlot.Cap).Count());
-            Assert.AreEqual(5, Catalogue.InSlot(ItemSlot.Extra).Count());
+            Assert.AreEqual(7, Catalogue.InSlot(ItemSlot.Outfit).Count());
+            Assert.AreEqual(9, Catalogue.InSlot(ItemSlot.Cap).Count());
+            Assert.AreEqual(8, Catalogue.InSlot(ItemSlot.Extra).Count());
             Assert.IsEmpty(Catalogue.InSlot(null));
+        }
+
+        [Test]
+        public void AnItem_IsBoughtOrGotWithAnAd_NeverBoth()
+        {
+            foreach (ItemDef item in Catalogue.Items)
+            {
+                Assert.IsFalse(item.ByAd && item.EditorPrice != null, item.Id);
+                Assert.Throws<ArgumentException>(() => new ItemDef(item.Id, item.Slot, item.NameKey, "$0.99", byAd: true), item.Id);
+            }
+        }
+
+        [Test]
+        public void NoSkinColour_IsGotWithAnAd()
+        {
+            foreach (ItemDef item in Catalogue.InSlot(ItemSlot.Skin))
+            {
+                Assert.IsFalse(item.ByAd, item.Id);
+                Assert.Throws<ArgumentException>(() => new ItemDef(item.Id, ItemSlot.Skin, item.NameKey, null, byAd: true), item.Id);
+            }
+        }
+
+        [Test]
+        public void AdItems_ComeLastInTheirSlot()
+        {
+            foreach (ItemSlot slot in new[] { ItemSlot.Outfit, ItemSlot.Cap, ItemSlot.Extra })
+            {
+                bool[] byAd = Catalogue.InSlot(slot).Select(i => i.ByAd).ToArray();
+                Assert.IsTrue(byAd.Any(b => b), slot.ToString());
+                Assert.AreEqual(byAd.OrderBy(b => b).ToArray(), byAd, slot.ToString());
+            }
+        }
+
+        [Test]
+        public void AdItems_AreNoStoreProducts()
+        {
+            string[] ads = { "outfit_cook", "outfit_green", "cap_paper", "cap_headband", "cap_straw", "extra_scarf", "extra_plaster", "extra_watch" };
+            CollectionAssert.AreEquivalent(ads, Catalogue.Items.Where(i => i.ByAd).Select(i => i.Id));
+            foreach (string id in ads)
+            {
+                Assert.IsTrue(Catalogue.TryGet(id, out ItemDef item), id);
+                Assert.IsFalse(item.Free, id);
+                Assert.IsNull(item.ProductId, id);
+                CollectionAssert.DoesNotContain(Catalogue.Products.Select(p => p.Id), id);
+            }
         }
 
         [Test]

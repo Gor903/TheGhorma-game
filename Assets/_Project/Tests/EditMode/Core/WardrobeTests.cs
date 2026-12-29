@@ -250,6 +250,32 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void ASaveWithoutAds_ComesBackTheSame()
+        {
+            const string old = "3|owned=cap_red|worn=cap_red|money=250|gift=day:4,next:1|paid=money_small:85944171f73967e8";
+
+            Wardrobe wardrobe = Wardrobe.Load(old);
+
+            Assert.IsTrue(string.IsNullOrEmpty(wardrobe.Ads));
+            Assert.AreEqual(old, wardrobe.Save());
+            StringAssert.DoesNotContain("ads=", new Wardrobe().Save());
+        }
+
+        [Test]
+        public void Ads_AreCarried()
+        {
+            Wardrobe wardrobe = Wardrobe.Load("3|owned=cap_red|worn=cap_red|money=250|ads=day:5,watched:2|future=a:1");
+
+            Assert.AreEqual("day:5,watched:2", wardrobe.Ads);
+            StringAssert.Contains("|ads=day:5,watched:2", wardrobe.Save());
+            Assert.AreEqual("day:5,watched:2", Wardrobe.Load(wardrobe.Save()).Ads);
+            Assert.AreEqual("future=a:1", wardrobe.Save().Split('|').Last(), "an unknown section stays last");
+
+            wardrobe.Ads = "day:6,watched:1";
+            StringAssert.Contains("|ads=day:6,watched:1", wardrobe.Save());
+        }
+
+        [Test]
         public void Save_StartsWithTheFormatVersion_AndStaysAscii()
         {
             Wardrobe wardrobe = Owning("cap_red");

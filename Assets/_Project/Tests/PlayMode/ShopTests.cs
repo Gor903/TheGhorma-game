@@ -156,7 +156,7 @@ namespace Hidden.Tests.PlayMode
             for (int i = 0; i < game.ShopModel.Tabs.Count; i++)
             {
                 yield return Tap(game.Shop.TabButton(i));
-                foreach (ItemDef item in Catalogue.InSlot(game.ShopModel.Tabs[i].Slot).Where(item => !item.Free))
+                foreach (ItemDef item in Catalogue.InSlot(game.ShopModel.Tabs[i].Slot).Where(item => item.ProductId != null))
                 {
                     yield return Tap(game.Shop.CardButton(item.Id));
                     Assert.AreSame(item, game.ShopModel.Selected, item.Id + " should be tried on");
@@ -179,7 +179,7 @@ namespace Hidden.Tests.PlayMode
             yield return Tap(game.Shop.RestoreButton);
             Assert.AreEqual(Strings.Get(Strings.Key.StoreUnreachable), game.Shop.Message);
 
-            CollectionAssert.AreEquivalent(Catalogue.Items.Where(item => !item.Free).Select(item => item.Id), visited, "every paid item has to be looked at");
+            CollectionAssert.AreEquivalent(Catalogue.Items.Where(item => item.ProductId != null).Select(item => item.Id), visited, "every paid item has to be looked at");
             foreach (string id in visited) Assert.IsFalse(game.ShopModel.Owns(id), id + " was granted");
             Assert.AreEqual(Look.Default, game.ShopModel.Worn);
             Assert.AreEqual(0, store.Saves);

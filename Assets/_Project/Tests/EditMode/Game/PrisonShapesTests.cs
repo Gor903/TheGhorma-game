@@ -59,7 +59,7 @@ namespace Hidden.Tests.Game
                 FigureRaster.Bounds(p.Shapes, out int x0, out int y0, out int x1, out int y1);
                 return ((x1 - x0) * PrisonShapes.PixelsPerUnit, (y1 - y0) * PrisonShapes.PixelsPerUnit);
             }).ToList();
-            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, PrisonShapes.AtlasSize, 2));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, PrisonShapes.AtlasSize, PrisonShapes.AtlasSize, 2));
         }
 
         // In the concept's jobs list the yellow book stands and the green one leans to the right.

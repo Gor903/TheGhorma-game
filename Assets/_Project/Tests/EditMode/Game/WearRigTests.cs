@@ -27,8 +27,9 @@ namespace Hidden.Tests.Game
         static bool Shows(WearLayer layer, Facing4 f, int turn) => WearRig.TryView(layer, f, turn, out _);
 
         [Test]
-        public void Layers_AreNineAndTheEnumKnowsThem()
+        public void Layers_AreTwelveAndTheEnumKnowsThem()
         {
+            Assert.AreEqual(12, WearRig.LayerCount);
             Assert.AreEqual(WearRig.LayerCount, Enum.GetValues(typeof(WearLayer)).Length);
         }
 
@@ -45,15 +46,23 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheWatch_RidesTheArmOfTheBeads_InEveryFacing()
+        {
+            foreach (Facing4 f in Facings)
+                Assert.AreEqual(WearRig.PartOf(WearLayer.LeftHand, f), WearRig.PartOf(WearLayer.LeftWrist, f), f.ToString());
+        }
+
+        [Test]
         public void TheBodyLayers_RideTheirParts_InEveryFacing()
         {
             foreach (Facing4 f in Facings)
             {
                 Assert.AreEqual(FigurePart.Torso, WearRig.PartOf(WearLayer.Neck, f));
                 Assert.AreEqual(FigurePart.Torso, WearRig.PartOf(WearLayer.Chest, f));
+                Assert.AreEqual(FigurePart.Torso, WearRig.PartOf(WearLayer.Scarf, f));
                 Assert.AreEqual(FigurePart.NearArm, WearRig.PartOf(WearLayer.NearHand, f));
                 Assert.AreEqual(FigurePart.FarArm, WearRig.PartOf(WearLayer.FarHand, f));
-                foreach (WearLayer head in new[] { WearLayer.LeftEar, WearLayer.Face, WearLayer.Crown })
+                foreach (WearLayer head in new[] { WearLayer.LeftEar, WearLayer.Face, WearLayer.Crown, WearLayer.Cheek })
                     Assert.AreEqual(FigurePart.Head, WearRig.PartOf(head, f));
             }
         }
@@ -73,6 +82,16 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void ThePlaster_IsHidden_LikeTheEarring_WhenTheHeadLooksRight()
+        {
+            foreach (Facing4 f in Facings)
+                foreach (int turn in new[] { -1, 0, 1 })
+                    Assert.AreEqual(Shows(WearLayer.LeftEar, f, turn), Shows(WearLayer.Cheek, f, turn), f + " " + turn);
+            Assert.IsFalse(Shows(WearLayer.Cheek, Facing4.Right, 0));
+            Assert.IsTrue(Shows(WearLayer.Cheek, Facing4.Left, 0));
+        }
+
+        [Test]
         public void Earring_ShowsOnAHeadTurnedToTheViewer_FromTheSide()
         {
             foreach (int turn in new[] { -1, 1 })
@@ -87,7 +106,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void EveryOtherLayer_IsAlwaysInSight()
         {
-            foreach (WearLayer layer in Enum.GetValues(typeof(WearLayer)).Cast<WearLayer>().Where(l => l != WearLayer.LeftEar))
+            foreach (WearLayer layer in Enum.GetValues(typeof(WearLayer)).Cast<WearLayer>().Where(l => l != WearLayer.LeftEar && l != WearLayer.Cheek))
                 foreach (Facing4 f in Facings)
                     foreach (int turn in new[] { -1, 0, 1 })
                         Assert.IsTrue(Shows(layer, f, turn), layer + " " + f + " " + turn);
@@ -113,7 +132,8 @@ namespace Hidden.Tests.Game
             var expected = new Dictionary<WearLayer, int>
             {
                 [WearLayer.Neck] = -1, [WearLayer.NearHand] = 1, [WearLayer.FarHand] = 1, [WearLayer.Chest] = 1,
-                [WearLayer.RightWrist] = 2, [WearLayer.LeftHand] = 2, [WearLayer.LeftEar] = 1, [WearLayer.Face] = 2, [WearLayer.Crown] = 3,
+                [WearLayer.RightWrist] = 2, [WearLayer.LeftHand] = 2, [WearLayer.LeftEar] = 2, [WearLayer.Face] = 3, [WearLayer.Crown] = 4,
+                [WearLayer.Scarf] = 3, [WearLayer.LeftWrist] = 3, [WearLayer.Cheek] = 1,
             };
 
             foreach (KeyValuePair<WearLayer, int> pair in expected)
@@ -125,12 +145,13 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
-        public void SunglassesBackView_IsTheOnlyMissingDrawing()
+        public void SunglassesAndPlasterBackViews_AreTheOnlyMissingDrawings()
         {
             var drawn = new List<(WearLayer Layer, string Item)>
             {
                 (WearLayer.Chest, "extra_gold_chain"), (WearLayer.RightWrist, "extra_gold_bracelet"), (WearLayer.LeftHand, "extra_prayer_beads"),
                 (WearLayer.LeftEar, "extra_gold_earring"), (WearLayer.Face, "extra_sunglasses"),
+                (WearLayer.Scarf, "extra_scarf"), (WearLayer.LeftWrist, "extra_watch"), (WearLayer.Cheek, "extra_plaster"),
             };
             drawn.AddRange(Catalogue.InSlot(ItemSlot.Cap).Where(c => !c.Free).Select(c => (WearLayer.Crown, c.Id)));
             var names = new HashSet<string>(PrisonerShapes.All().Select(p => p.Name));
@@ -145,7 +166,7 @@ namespace Hidden.Tests.Game
                             missing.Add(item + " " + view);
                     }
 
-            CollectionAssert.AreEquivalent(new[] { "extra_sunglasses Back" }, missing.Distinct());
+            CollectionAssert.AreEquivalent(new[] { "extra_sunglasses Back", "extra_plaster Back" }, missing.Distinct());
         }
 
         [Test]
@@ -153,7 +174,7 @@ namespace Hidden.Tests.Game
         {
             PartPlacement[] body = Solve(FigurePose.Neutral.With(nearArm: 40), Facing4.Front);
 
-            foreach (WearLayer layer in new[] { WearLayer.Neck, WearLayer.Chest, WearLayer.NearHand, WearLayer.FarHand, WearLayer.RightWrist, WearLayer.Crown })
+            foreach (WearLayer layer in new[] { WearLayer.Neck, WearLayer.Chest, WearLayer.NearHand, WearLayer.FarHand, WearLayer.RightWrist, WearLayer.Crown, WearLayer.Scarf, WearLayer.Cheek })
             {
                 PartPlacement part = body[(int)WearRig.PartOf(layer, Facing4.Front)];
                 PartPlacement placed = WearRig.Place(layer, Facing4.Front, HeadKind.Front, body);
@@ -178,6 +199,22 @@ namespace Hidden.Tests.Game
 
             Assert.AreEqual(1f, ear.ScaleX);
             Assert.AreEqual(-1f, cap.ScaleX, "a cap is symmetric, so it may follow the head");
+        }
+
+        [Test]
+        public void ThePlaster_KeepsItsCheek_OnAMirroredHead()
+        {
+            foreach (Facing4 f in new[] { Facing4.Left, Facing4.Right })
+                foreach (int turn in new[] { -1, 1 })
+                {
+                    PartPlacement[] body = Solve(FigurePose.Neutral.With(headTurn: turn), f);
+                    HeadKind view = FigureRig.HeadSprite(f, turn, out _);
+                    if (view != HeadKind.Front || body[(int)FigurePart.Head].ScaleX != -1f) continue;
+                    Assert.AreEqual(1f, WearRig.Place(WearLayer.Cheek, f, view, body).ScaleX, f + " " + turn);
+                    Assert.AreEqual(1f, WearRig.Place(WearLayer.LeftEar, f, view, body).ScaleX, f + " " + turn);
+                    return;
+                }
+            Assert.Fail("no mirrored front head was found");
         }
 
         [Test]
