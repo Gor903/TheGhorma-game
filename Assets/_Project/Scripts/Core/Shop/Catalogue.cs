@@ -6,6 +6,9 @@ namespace Hidden.Core
     // Everything in the shop, in the order the cards show it; ids and prices follow the publishing sheet.
     public static class Catalogue
     {
+        // The one item that changes how he stands, so other code asks for it by name.
+        public const string Ghorma = "extra_the_ghorma";
+
         // One constant so the four paid tones cannot drift apart.
         const string TonePrice = "$1.99";
 
@@ -29,9 +32,10 @@ namespace Hidden.Core
             new ItemDef("cap_gold", ItemSlot.Cap, Strings.Key.ItemGoldenCap, "$1.99"),
             new ItemDef("extra_gold_chain", ItemSlot.Extra, Strings.Key.ItemGoldChain, "$1.99"),
             new ItemDef("extra_gold_bracelet", ItemSlot.Extra, Strings.Key.ItemGoldBracelet, "$0.99"),
-            new ItemDef("extra_prayer_beads", ItemSlot.Extra, Strings.Key.ItemPrayerBeads, "$0.99", plural: true),
+            new ItemDef("extra_prayer_beads", ItemSlot.Extra, Strings.Key.ItemPrayerBeads, "$0.99", plural: true, held: true),
             new ItemDef("extra_gold_earring", ItemSlot.Extra, Strings.Key.ItemGoldEarring, "$0.99"),
             new ItemDef("extra_sunglasses", ItemSlot.Extra, Strings.Key.ItemSunglasses, "$0.99", plural: true),
+            new ItemDef(Ghorma, ItemSlot.Extra, Strings.Key.ItemTheGhorma, "$7.77", held: true, special: true),
         };
 
         static readonly Dictionary<string, ItemDef> ById = All.ToDictionary(i => i.Id);

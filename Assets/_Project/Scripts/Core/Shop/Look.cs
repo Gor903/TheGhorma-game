@@ -49,7 +49,7 @@ namespace Hidden.Core
                 case ItemSlot.Cap: return new Look(Skin, Outfit, item, extras);
                 default:
                     if (Extras.Contains(item)) return this;
-                    return new Look(Skin, Outfit, Cap, extras.Append(item).OrderBy(IndexInCatalogue).ToArray());
+                    return new Look(Skin, Outfit, Cap, extras.Where(e => !(item.Held && e.Held)).Append(item).OrderBy(IndexInCatalogue).ToArray());
             }
         }
 

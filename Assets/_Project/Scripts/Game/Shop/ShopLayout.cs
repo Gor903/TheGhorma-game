@@ -80,6 +80,7 @@ namespace Hidden.Game
         const float CardLine = 42f;
         const float TagWidth = 68f;
         const float TagHeight = 46f;
+        const float SpecialWidth = 128f;
         const float NameTop = 22f;
         const float NameHeight = 60f;
         const float NoteDrop = 7f;
@@ -187,6 +188,8 @@ namespace Hidden.Game
         public Box CardName => InCard(CardBorder, CardNameY, CardLine);
         public Box CardPrice => InCard(CardBorder, CardPriceY, CardLine);
         public Box CardTag => new Box(Card(0).W - (CardBorder + TagWidth) * Unit, CardBorder * Unit, TagWidth * Unit, TagHeight * Unit);
+
+        public Box CardSpecial => new Box(CardBorder * Unit, CardBorder * Unit, SpecialWidth * Unit, TagHeight * Unit);
 
         public Box ItemName => Below(Bottom, Side, NameTop, ConceptWidth - 2f * Side, NameHeight);
         // Lower than the name's box, so the two sizes of text share a baseline.

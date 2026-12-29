@@ -74,6 +74,10 @@ namespace Hidden.Game
         public float armTowardDegrees = 55f;
         public float armPressDegrees = 110f;
 
+        // How long he stands before The Ghorma comes up, and how long the arm takes.
+        public float chainWaitSeconds = 0.25f;
+        public float chainRaiseSeconds = 0.3f;
+
         public float hideFadeSeconds = 0.25f;
         public float hiddenBrightness = 0.45f;
         public float hideOutlineAlpha = 0.9f;

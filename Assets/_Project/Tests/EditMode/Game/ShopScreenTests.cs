@@ -76,7 +76,7 @@ namespace Hidden.Tests.Game
                 counts.Add(screen.CardCount);
                 foreach (ItemDef item in Catalogue.InSlot(ShopTab.All[i].Slot)) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
             }
-            CollectionAssert.AreEqual(new[] { 5, 5, 6, 5, 0 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 5, 6, 6, 0 }, counts);
         }
 
         [Test]

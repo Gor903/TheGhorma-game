@@ -31,6 +31,7 @@ namespace Hidden.Core
             public const string TabClothes = "tab_clothes";
             public const string TabCaps = "tab_caps";
             public const string TabExtras = "tab_extras";
+            public const string Special = "special";
             public const string TabMoney = "tab_money";
             public const string Free = "free";
             public const string Yours = "yours";
@@ -253,6 +254,7 @@ namespace Hidden.Core
             public const string ItemPrayerBeads = "item_extra_prayer_beads";
             public const string ItemGoldEarring = "item_extra_gold_earring";
             public const string ItemSunglasses = "item_extra_sunglasses";
+            public const string ItemTheGhorma = "item_extra_the_ghorma";
         }
 
         static readonly Dictionary<string, string> English = new Dictionary<string, string>
@@ -280,6 +282,7 @@ namespace Hidden.Core
             [Key.TabClothes] = "Clothes",
             [Key.TabCaps] = "Caps",
             [Key.TabExtras] = "Extras",
+            [Key.Special] = "Special",
             [Key.TabMoney] = "Money",
             [Key.Free] = "Free",
             [Key.Yours] = "Yours",
@@ -502,6 +505,7 @@ namespace Hidden.Core
             [Key.ItemPrayerBeads] = "Prayer beads",
             [Key.ItemGoldEarring] = "Gold earring",
             [Key.ItemSunglasses] = "Sunglasses",
+            [Key.ItemTheGhorma] = "The Ghorma",
         };
 
         public static bool TryGet(string key, out string value) => English.TryGetValue(key, out value);

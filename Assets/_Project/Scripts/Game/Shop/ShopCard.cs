@@ -18,6 +18,7 @@ namespace Hidden.Game
         static readonly Box RoundIcon = new Box(-12f, -12f, 24f, 24f);
         static readonly Box BraceletIcon = new Box(-14f, -13f, 28f, 26f);
         static readonly Box BeadsIcon = new Box(-14f, -13f, 28f, 30f);
+        static readonly Box GhormaIcon = new Box(-15f, -9f, 30f, 18f);
         static readonly Box FootShadow = new Box(-17f, 27.4f, 34f, 7.2f);
         const float NeckY = -28f;
         const float SolesY = 31f;
@@ -31,6 +32,9 @@ namespace Hidden.Game
         readonly Text price;
         readonly Image tag;
         readonly Text tagLabel;
+        // Null on every ordinary card.
+        readonly Image special;
+        readonly Text specialLabel;
         readonly FigurePicture figure;
         readonly Image footShadow;
         readonly Image icon;
@@ -69,6 +73,11 @@ namespace Hidden.Game
             tagLabel = ShopUi.Label(tag.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter);
             tagLabel.text = Strings.Get(Strings.Key.On);
             ShopUi.Stretch(tagLabel.rectTransform);
+            if (!item.Special) return;
+            special = ShopUi.Picture(frame.transform, "Special", square, view.shop.special);
+            specialLabel = ShopUi.Label(special.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter);
+            specialLabel.text = Strings.Get(Strings.Key.Special);
+            ShopUi.Stretch(specialLabel.rectTransform);
         }
 
         // Things too small on the body get a drawing of their own; the rest are shown as worn.
@@ -85,6 +94,9 @@ namespace Hidden.Game
                 case "extra_prayer_beads":
                     box = BeadsIcon;
                     return art.icon_beads;
+                case Catalogue.Ghorma:
+                    box = GhormaIcon;
+                    return art.icon_ghorma;
                 case "extra_gold_earring":
                     return art.icon_earring;
                 case "extra_gold_chain":
@@ -100,7 +112,7 @@ namespace Hidden.Game
 
         public void Refresh(ShopModel shop)
         {
-            frame.color = shop.Selected == Item ? view.button : view.wallFront;
+            frame.color = shop.Selected == Item ? view.button : Item.Special ? view.shop.special : view.wallFront;
             tag.gameObject.SetActive(shop.Worn.Wears(Item.Id));
             bool owned = shop.Owns(Item.Id);
             price.text = Item.Free ? Strings.Get(Strings.Key.Free) : owned ? Strings.Get(Strings.Key.Yours) : shop.Price(Item.Id);
@@ -124,6 +136,11 @@ namespace Hidden.Game
             ShopUi.Place(price, layout.CardPrice, ShopLayout.CardFont * layout.Unit);
             ShopUi.Place(tag.rectTransform, layout.CardTag);
             tagLabel.fontSize = Mathf.RoundToInt(ShopLayout.TagFont * layout.Unit);
+            if (special != null)
+            {
+                ShopUi.Place(special.rectTransform, layout.CardSpecial);
+                specialLabel.fontSize = tagLabel.fontSize;
+            }
 
             float unit = Mathf.Min(layout.CardPicture.W / shown.W, layout.CardPicture.H / shown.H);
             float middleX = shown.X + shown.W / 2f;

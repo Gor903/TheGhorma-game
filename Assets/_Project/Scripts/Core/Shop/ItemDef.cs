@@ -10,18 +10,24 @@ namespace Hidden.Core
         public string EditorPrice { get; }
         // The name reads as plural, so "is yours" becomes "are yours".
         public bool Plural { get; }
+        // Hangs from the left hand, which has room for one such thing.
+        public bool Held { get; }
+        // Stands out among the cards.
+        public bool Special { get; }
 
         public bool Free => EditorPrice == null;
         // The store product is named like the item.
         public string ProductId => Free ? null : Id;
 
-        public ItemDef(string id, ItemSlot slot, string nameKey, string editorPrice, bool plural = false)
+        public ItemDef(string id, ItemSlot slot, string nameKey, string editorPrice, bool plural = false, bool held = false, bool special = false)
         {
             Id = id;
             Slot = slot;
             NameKey = nameKey;
             EditorPrice = editorPrice;
             Plural = plural;
+            Held = held;
+            Special = special;
         }
     }
 }

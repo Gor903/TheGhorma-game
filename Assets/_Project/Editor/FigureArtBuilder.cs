@@ -28,6 +28,13 @@ namespace Hidden.Editor
         public const string JobTexturePath = PlaceholderArt.Directory + "/figures_jobs.png";
         public const string JobSetPath = PlaceholderArt.Directory + "/figures_jobs.asset";
 
+        // The Ghorma is drawn in the level at about half of its sheet's size and in the shop at a little over the sharper one's.
+        public const string GhormaTexturePath = PlaceholderArt.Directory + "/figures_ghorma.png";
+        public const int GhormaAtlasSize = 512;
+        public const int GhormaPixelsPerUnit = 4;
+        public const string GhormaShopTexturePath = PlaceholderArt.Directory + "/figures_ghorma_shop.png";
+        public const int GhormaShopAtlasSize = 1024;
+
         const int GapPixels = 2;
         const int BleedPasses = 2;
 
@@ -35,6 +42,7 @@ namespace Hidden.Editor
         {
             Directory.CreateDirectory(PlaceholderArt.Directory);
             var level = BuildAtlas(FigureShapes.All(), TexturePath, AtlasSize, FigureRaster.PixelsPerUnit, TextureImporterCompression.Uncompressed);
+            AddTo(level, BuildAtlas(PrisonerShapes.Playing(), GhormaTexturePath, GhormaAtlasSize, GhormaPixelsPerUnit, TextureImporterCompression.Uncompressed));
             UpdateSet<FigureArtSet>(SetPath, set =>
             {
                 Fill(set.prisoner, level);
@@ -44,6 +52,7 @@ namespace Hidden.Editor
 
             var shop = BuildAtlas(PrisonerShapes.All().Concat(ShopShapes.All()).ToList(), ShopTexturePath, ShopAtlasSize, ShopPixelsPerUnit,
                 TextureImporterCompression.CompressedHQ);
+            AddTo(shop, BuildAtlas(PrisonerShapes.Playing(), GhormaShopTexturePath, GhormaShopAtlasSize, ShopPixelsPerUnit, TextureImporterCompression.CompressedHQ));
             UpdateSet<ShopArtSet>(ShopSetPath, set =>
             {
                 Fill(set.prisoner, shop);
@@ -65,6 +74,11 @@ namespace Hidden.Editor
 
             var jobs = BuildAtlas(JobShapes.All(), JobTexturePath, JobShapes.AtlasSize, JobShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
             UpdateSet<JobArtSet>(JobSetPath, set => Fill(set, string.Empty, jobs));
+        }
+
+        static void AddTo(Dictionary<string, Sprite> all, Dictionary<string, Sprite> more)
+        {
+            foreach (KeyValuePair<string, Sprite> sprite in more) all.Add(sprite.Key, sprite.Value);
         }
 
         static Dictionary<string, Sprite> BuildAtlas(IReadOnlyList<PartArt> parts, string path, int atlasSize, int pixelsPerUnit, TextureImporterCompression compression)
@@ -191,6 +205,13 @@ namespace Hidden.Editor
             }).ToArray();
             prisoner.wear = Catalogue.InSlot(ItemSlot.Cap).Concat(Catalogue.InSlot(ItemSlot.Extra)).Where(item => !item.Free)
                 .Select(item => Wear(item, sprites)).ToArray();
+            prisoner.hands = prisoner.tones.Select(t => t.id).Concat(prisoner.outfits.Where(o => o.coversSkin).Select(o => o.id)).Select(id =>
+            {
+                var hand = new HandArt { id = id };
+                Fill(hand, id + "_", sprites);
+                return hand;
+            }).ToArray();
+            Fill(prisoner.ghorma, "ghorma_", sprites);
         }
 
         // A view without a drawing of its own is a part that looks the same from everywhere, or one that is out of sight.
@@ -211,7 +232,8 @@ namespace Hidden.Editor
             {
                 case "extra_gold_chain": return WearLayer.Chest;
                 case "extra_gold_bracelet": return WearLayer.RightWrist;
-                case "extra_prayer_beads": return WearLayer.LeftHand;
+                case "extra_prayer_beads":
+                case Catalogue.Ghorma: return WearLayer.LeftHand;
                 case "extra_gold_earring": return WearLayer.LeftEar;
                 case "extra_sunglasses": return WearLayer.Face;
                 default: throw new InvalidOperationException("No layer is chosen for '" + item.Id + "'.");

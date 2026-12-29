@@ -5,7 +5,7 @@ using System.Linq;
 namespace Hidden.Editor
 {
     // Everything the prisoner can look like: skin per tone, clothes per outfit, caps and extras, each drawn in the frame of the body part it rides on.
-    public static class PrisonerShapes
+    public static partial class PrisonerShapes
     {
         const float NoClip = float.PositiveInfinity;
         const float CapShade = 0.55f;
