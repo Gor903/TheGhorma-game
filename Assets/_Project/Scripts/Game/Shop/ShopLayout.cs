@@ -51,6 +51,20 @@ namespace Hidden.Game
         public const float AmountBillWidth = 63f;
         public const float BillGap = 14f;
         public const float NameBillWidth = 76f;
+        // The play mark's drawing is this many art units high.
+        public const float PlayArtHeight = 15f;
+        public const float AdTitleFont = 46f;
+        public const float AdLeftFont = 36f;
+        public const float AdAmountFont = 60f;
+        // The ad button's group, in the concept's pixels: the play mark, the words, then for money the bill and the amount.
+        public const float ActionPlayHeight = 56f;
+        public const float ActionPlayWidth = 78f;
+        public const float ActionGap = 22f;
+        public const float ActionBillWidth = 79f;
+        public const float ActionBillGap = 14f;
+        // The play mark before "1 ad" on a card.
+        public const float PriceIconHeight = 26f;
+        public const float PriceIconGap = 10f;
 
         const float ConceptWidth = 1080f;
         const float ConceptHeight = 2400f;

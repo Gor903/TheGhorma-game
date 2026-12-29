@@ -38,6 +38,14 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheReset_ForgetsTheNextAdAndEveryOtherEditorPref()
+        {
+            string[] keys = { ShopServices.EditorSaveKey, EditorDays.Key, EditorStore.Key, EditorStore.AnswerKey, EditorAds.AnswerKey };
+
+            foreach (string key in keys) CollectionAssert.Contains(ShopTools.ResetKeys, key);
+        }
+
+        [Test]
         public void Approving_WithTheGameShut_LeavesAPaidPurchaseForTheNextStart()
         {
             Wait();

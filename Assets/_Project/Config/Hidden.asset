@@ -186,6 +186,8 @@ MonoBehaviour:
       billDark: {r: 0.14117648, g: 0.5019608, b: 0.24705882, a: 1}
       billLight: {r: 0.18431373, g: 0.61960787, b: 0.30980393, a: 1}
       billBand: {r: 0.937, g: 0.902, b: 0.812, a: 0.9}
+      adFace: {r: 0.54901963, g: 0.79607844, b: 0.9607843, a: 1}
+      adText: {r: 0.0627451, g: 0.1254902, b: 0.18039216, a: 1}
     kit:
       fullDragScreenWidth: 0.37
       hintSeconds: 2.5
