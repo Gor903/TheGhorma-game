@@ -74,6 +74,7 @@ namespace Hidden.Tests.Game
         {
             ShopTools.TestGame = null;
             ShopServices.Override = null;
+            GameController.SeedOverride = null;
         }
 
         static GameController AtHome()
@@ -116,6 +117,24 @@ namespace Hidden.Tests.Game
         [Test]
         public void EveryItem_IsStillInTheMenu() => CollectionAssert.AreEquivalent(Effects.Keys, Items.ToArray());
 
+        [Test]
+        public void BigSamAsks_EvenWhenAsManyAsMayAskAlready()
+        {
+            GameController game = AtHome();
+            ShopTools.TestGame = game;
+            Letters letters = game.Home.Sim.Letters;
+            MenuMethods(false)["Make Nico Angry"].Invoke(null, null);
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+                if (room != Sam) letters.Ask(room, LetterKind.Job, job: JobCatalogue.Laundry);
+            int before = letters.Count;
+            Assert.IsFalse(letters.Ask(Sam, LetterKind.Protection), "there is no room for him");
+
+            MenuMethods(false)["Big Sam Asks"].Invoke(null, null);
+
+            Assert.IsTrue(letters.Open(Sam));
+            Assert.AreEqual(before, letters.Count, "one other gave way");
+        }
+
         // The save of somebody who played before the prisoners told on him, helped or came along, tried in the order of the menu.
         [Test]
         public void AnOlderSave_CanTryEverything_InOneGo()
@@ -125,6 +144,7 @@ namespace Hidden.Tests.Game
                 Text = "1|money=cash:654|levels=level01.unseen.hearts.fast,level02.unseen.hearts.fast,level03|jobs=day:1,laundry:3|gift=day:1,next:1"
                     + "|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3",
             }, new EditorPurchaseService());
+            GameController.SeedOverride = 1;
             GameController game = Open();
             ShopTools.TestGame = game;
             Dictionary<string, MethodInfo> menu = MenuMethods(false);

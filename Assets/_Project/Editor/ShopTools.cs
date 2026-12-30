@@ -240,10 +240,19 @@ namespace Hidden.Editor
             int sam = save.ProtectorRoom;
             save.Befriend(sam, 1);
             if (!SomebodyIsAngry(save)) Anger(save, Nico);
-            bool asks = game.Home.Sim.Letters.Ask(sam, LetterKind.Protection);
+            Letters letters = game.Home.Sim.Letters;
+            bool asks = letters.Ask(sam, LetterKind.Protection);
+            // Only so many may ask at once, so another one gives way.
+            for (int room = 1; !asks && save.NeedsProtection && room < PrisonMap.Rooms; room++)
+            {
+                if (room == sam || !letters.Open(room)) continue;
+                letters.Remove(room);
+                asks = letters.Ask(sam, LetterKind.Protection);
+                break;
+            }
             game.Home.ShowChange();
             if (asks) Debug.Log("[Hidden] " + Roster.Name(sam) + " offers to keep the others quiet; go to his cell");
-            else Debug.LogWarning("[Hidden] " + Roster.Name(sam) + " cannot ask now: he heard a no since the last win, keeps them quiet already, or too many others ask");
+            else Debug.LogWarning("[Hidden] " + Roster.Name(sam) + " cannot ask now: he heard a no since the last win or keeps them quiet already");
         }
 
         static bool SomebodyIsAngry(PlayerSave save)
