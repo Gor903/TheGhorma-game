@@ -8,7 +8,7 @@ LOG_DIR="$PROJECT_ROOT/.logs"
 RESULTS_DIR="$PROJECT_ROOT/.artifacts/tests"
 
 # Outputs live outside the repo, in the one artifacts path for this game.
-ARTIFACTS="${HIDDEN_ARTIFACTS:-$HOME/Desktop/games/game-artifacts/Hidden}"
+ARTIFACTS="${HIDDEN_ARTIFACTS:-$HOME/Desktop/games/game-artifacts/TheGhorma}"
 mkdir -p "$LOG_DIR"
 
 UNITY_VERSION="${UNITY_VERSION:-6000.6.4f1}"
