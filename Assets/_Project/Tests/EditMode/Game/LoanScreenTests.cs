@@ -29,6 +29,7 @@ namespace Hidden.Tests.Game
         PrisonSim sim;
         int lent;
         int refused;
+        string trusts = "";
         int left;
 
         void Open(int room, int money, bool pays = true, float width = 1080f, float height = 2400f)
@@ -41,7 +42,7 @@ namespace Hidden.Tests.Game
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
             view = UnityEditor.AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + money }, TestEconomy.Def());
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + money + trusts }, TestEconomy.Def());
             // The offer was raised while the wallet was full, and the screen opens on whatever the wallet holds now.
             var asker = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Rich }, TestEconomy.Def());
             sim = new PrisonSim(new PrisonConfig { firstLetterSeconds = 100000f }, new StealthConfig(), Seed, new OfferMaker(asker, Levels, Seed));
@@ -146,6 +147,28 @@ namespace Hidden.Tests.Game
             screen.BackButton.onClick.Invoke();
 
             Assert.AreEqual((1, 0, 0), (left, refused, lent));
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        [TestCase(3, 3)]
+        [TestCase(5, 5)]
+        public void TheMarks_AndTheFace_MatchTheTrust(int trust, int lit)
+        {
+            trusts = "|trust=nico:" + trust;
+            Open(Nico, 95);
+            Assert.AreEqual(lit, screen.Marks.Lit);
+            Assert.IsTrue(TalkChecks.HasMood(screen));
+            Assert.AreEqual(trust == 0 ? MoodPlay.SteamCount : 0, TalkChecks.SteamShown(screen));
+        }
+
+        [Test]
+        public void TrustTwo_DrawsHimAsBefore_WithNoMood()
+        {
+            trusts = "|trust=nico:2";
+            Open(Nico, 95);
+            Assert.AreEqual(2, screen.Marks.Lit);
+            Assert.IsFalse(TalkChecks.HasMood(screen));
         }
 
         [TestCase(1080f, 2400f, 95)]

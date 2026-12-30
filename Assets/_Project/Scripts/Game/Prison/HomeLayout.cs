@@ -26,12 +26,19 @@ namespace Hidden.Game
         public const float PopupGuardFarTurn = 62f;
         public const float PopupPlayerNearTurn = -20f;
         public const float PopupPlayerFarTurn = 20f;
+        public const float BadgeNameFont = 40f;
+        public const float BadgePayFont = 28f;
+        public const float PopFont = 44f;
+        // The five marks of a cell: each one's size, the step between them and the gap to the name tag.
+        public const float MarkWidth = 26f;
+        public const float MarkHeight = 17f;
+        public const float MarkPitch = 32f;
 
         const float ConceptWidth = 1080f;
         const float ConceptHeight = 2400f;
         const float HeaderHeight = 192f;
         const float HeaderInset = 48f;
-        const float TitleWidth = 560f;
+        const float TitleWidth = 230f;
         const float BalanceWidth = 380f;
         const float Side = 40f;
         const float FooterHeight = 498f;
@@ -44,6 +51,14 @@ namespace Hidden.Game
         const float TagHeight = 46f;
         const float TagPadding = 17f;
         const float YouAboveFeet = 228f;
+        const float MarkTop = 14.5f;
+        const float MarkGap = 18f;
+        const float PopWidth = 300f;
+        const float PopHeight = 60f;
+        const float PopStart = 74f;
+        const float PopRise = 80f;
+        // The rise is done before the pop's life is, so it hangs there while it fades.
+        const float PopRiseSpeed = 1.3f;
         const float PopupX = 70f;
         const float PopupY = 640f;
         const float PopupWidth = 940f;
@@ -70,6 +85,11 @@ namespace Hidden.Game
         public Box Header => new Box(0f, 0f, width, HeaderHeight * Unit);
         public Box Title => At(HeaderInset, 0f, TitleWidth, HeaderHeight);
         public Box Balance => At(ConceptWidth - HeaderInset - BalanceWidth, 0f, BalanceWidth, HeaderHeight);
+
+        // Rank star, rank name and what it pays, between the title and the balance.
+        public Box BadgeStar => At(296f, 68f, 56f, 56f);
+        public Box BadgeName => At(366f, 46f, 274f, 54f);
+        public Box BadgePay => At(366f, 102f, 274f, 42f);
 
         // The prison itself; a tall screen's spare height is split above and below it.
         public Box Block
@@ -99,6 +119,25 @@ namespace Hidden.Game
             float x = Block.X + PrisonPlan.CellX(room) * Unit;
             if (!PrisonPlan.OnTheLeft(room)) x += PrisonPlan.CellWidth * Unit - w;
             return new Box(x, InBlock(PrisonPlan.CellY(room)), w, TagHeight * Unit);
+        }
+
+        // A cell's five marks beside its name tag, on the tag's inner side; the player's own cell has none.
+        public Box Marks(int room, float tagTextWidth)
+        {
+            if (room == 0) return new Box(0f, 0f, 0f, 0f);
+            Box tag = Tag(room, tagTextWidth);
+            float w = ((TrustMarks.Count - 1) * MarkPitch + MarkWidth) * Unit;
+            float x = PrisonPlan.OnTheLeft(room) ? tag.Right + MarkGap * Unit : tag.X - MarkGap * Unit - w;
+            return new Box(x, InBlock(PrisonPlan.CellY(room) + MarkTop), w, MarkHeight * Unit);
+        }
+
+        // A +1 or -1 over a prisoner's feet, u from 0 to 1 over its life.
+        public Box Pop(int room, float u)
+        {
+            float rise = Math.Min(1f, u * PopRiseSpeed);
+            float lift = rise * rise * (3f - 2f * rise);
+            float x = Block.X + PrisonPlan.FeetX(room) * Unit - PopWidth * Unit / 2f;
+            return new Box(x, InBlock(PrisonPlan.CellY(room) + PopStart - PopRise * lift) - PopHeight * Unit / 2f, PopWidth * Unit, PopHeight * Unit);
         }
 
         // Over the head of a player whose feet are at this place on the map.

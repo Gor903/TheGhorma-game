@@ -32,6 +32,11 @@ namespace Hidden.Game
 
         Vector2 laidOut;
         FigurePicture figure;
+        TrustMarks marks;
+        readonly Image[] steam = new Image[MoodPlay.SteamCount];
+        // Seconds since he came into view, which his moods are played from.
+        float seconds;
+        int trust;
         Image header, backIcon, balanceBill, wall, skirting, floor, spot, footShadow, speech, pointer;
         Text title, balance, speechName, speechWords;
 
@@ -45,6 +50,7 @@ namespace Hidden.Game
         public string NameText => speechName.text;
         public string BalanceText => balance.text;
         public Color WallColor => wall.color;
+        public TrustMarks Marks => marks;
 
         protected abstract TalkLayout NewLayout(float width, float height);
 
@@ -81,10 +87,21 @@ namespace Hidden.Game
             Step(Time.unscaledDeltaTime);
         }
 
-        // Time passing while the screen is open.
+        // Time passing while the screen is open; a screen with a step of its own calls this first.
         public virtual void Step(float dt)
         {
+            seconds += dt;
+            if (layout == null) return;
+            if (MoodPlay.Moves(trust))
+            {
+                MoodPose? pose = Mood(trust);
+                if (pose.HasValue) figure.Feel(pose);
+            }
+            PlaceSteam();
         }
+
+        // How he looks at his trust, or null for the plain figure; at the middle step he is drawn as he always was.
+        protected virtual MoodPose? Mood(int level) => MoodPlay.Shown(level) ? MoodPlay.Of(level, seconds, view.prison) : (MoodPose?)null;
 
         protected void Leave() => Left?.Invoke();
 
@@ -112,9 +129,15 @@ namespace Hidden.Game
             spot = ShopUi.Picture(content, "Spot", art.ui_disc, view.shop.spot);
             footShadow = ShopUi.Picture(content, "FootShadow", art.ui_disc, view.shop.footShadow);
             figure = new FigurePicture(content, "Figure", view.anim);
+            for (int i = 0; i < steam.Length; i++)
+            {
+                steam[i] = ShopUi.Picture(content, "Steam" + i, art.ui_disc, view.prison.steam);
+                steam[i].enabled = false;
+            }
 
             speech = ShopUi.Picture(content, "Speech", square, view.text);
             pointer = ShopUi.Picture(speech.transform, "Pointer", prisonArt.sign_pointer, Color.white);
+            marks = new TrustMarks(speech.transform, "Marks", prisonArt.sign_mark, square, view, view.text);
             speechName = Words(speech.transform, "SpeechName", view.prison.speaker, TextAnchor.MiddleLeft);
             speechWords = Words(speech.transform, "SpeechWords", view.background, TextAnchor.UpperLeft);
             BuildOwn();
@@ -131,8 +154,12 @@ namespace Hidden.Game
         protected void OpenFor(int prisoner)
         {
             room = prisoner;
+            seconds = 0f;
+            trust = save.Trust.Of(room);
+            marks.Show(trust);
             DressedArt plain = art.prisoner.Dress(Look.Default);
-            figure.Show(prisonArt.inmates[room - 1].Dress(plain), Facing4.Front, null, Arms);
+            figure.Show(prisonArt.inmates[room - 1].Dress(plain, prisonArt.mood), Facing4.Front, null, Arms);
+            figure.Feel(Mood(trust));
             title.text = Strings.Get(Strings.Key.CellOf, Roster.Name(room));
             speechName.text = Roster.Name(room);
             balance.text = MoneyText.Of(save.Money);
@@ -179,11 +206,33 @@ namespace Hidden.Game
 
             Box words = layout.Speech;
             ShopUi.Place(speech.rectTransform, words);
+            Box row = layout.Marks;
+            marks.Place(row.X, row.Y + row.H / 2f, TalkLayout.MarkWidth * unit, row.H, TalkLayout.MarkPitch * unit, unit);
+            PlaceSteam();
             Box tip = layout.SpeechPointer;
             ShopUi.Fit(pointer, TalkLayout.PointerUnit * unit, tip.X - words.W / 2f, words.H / 2f - tip.Y);
             ShopUi.Place(speechName, layout.SpeechName, TalkLayout.NameFont * unit);
             ShopUi.Place(speechWords, layout.SpeechWords, TalkLayout.SpeechFont * unit);
             PlaceOwn();
+        }
+
+        // An angry man puffs steam beside his head; the puffs are measured in his art units from the soles.
+        void PlaceSteam()
+        {
+            bool angry = layout != null && trust == 0 && Mood(trust).HasValue;
+            Box feet = angry ? layout.Feet : default;
+            float unit = layout == null ? 0f : layout.FigureUnit;
+            for (int i = 0; i < steam.Length; i++)
+            {
+                steam[i].enabled = angry;
+                if (!angry) continue;
+                MoodPlay.Steam(i, seconds, out float x, out float y, out float rx, out float ry, out float alpha);
+                float centreY = feet.Y - (y + FigureRig.SoleHeight) * unit;
+                ShopUi.Place(steam[i].rectTransform, new Box(feet.X + (x - rx) * unit, centreY - ry * unit, 2f * rx * unit, 2f * ry * unit));
+                Color c = view.prison.steam;
+                c.a *= alpha;
+                steam[i].color = c;
+            }
         }
 
         // Puts a drawing's own pivot on a point of the layout, which is measured from the corner.

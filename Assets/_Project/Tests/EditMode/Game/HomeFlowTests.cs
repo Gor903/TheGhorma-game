@@ -271,6 +271,74 @@ namespace Hidden.Tests.Game
         static string Untrusted(string text) => Regex.Replace(text, @"\|trust=[^|]*|\|owned=(?=\|)|\|worn=(?=\|)", "");
 
         [Test]
+        public void BeingSeen_NamesHim_AndPopsAfterOk()
+        {
+            AskQuickly(1);
+            Rest(0.5f);
+            BeSeen();
+            int room = home.Sim.LetDownRoom;
+            Assert.Greater(room, 0, "a request was lost");
+
+            StringAssert.Contains(Strings.Get(Strings.Key.SeenLetDown, Roster.Name(room)), home.Screen.SeenText);
+            Assert.AreEqual(1, home.Screen.Marks(room).Lit, "the mark is gone at once");
+            Assert.IsTrue(home.Screen.PopShown(room));
+            Assert.AreEqual("-1 trust", home.Screen.PopText(room));
+            float before = home.Screen.PopPosition(room).y;
+            for (int i = 0; i < Frames; i++) controller.Frame(Tick);
+            Assert.AreEqual(before, home.Screen.PopPosition(room).y, Eps, "it waits behind the popup");
+
+            home.Screen.OkButton.onClick.Invoke();
+            for (int i = 0; i < 20; i++) controller.Frame(Tick);
+
+            Assert.Greater(home.Screen.PopPosition(room).y, before, "now it floats up");
+        }
+
+        [Test]
+        public void AJobForAPrisoner_PopsPlusOne_AndFillsAMark()
+        {
+            Assert.IsTrue(GoToAPrisoner(out int room));
+            int before = home.Screen.Marks(room).Lit;
+
+            JobHands.PlayAll(home.Job);
+
+            Assert.AreEqual(before + 1, home.Screen.Marks(room).Lit);
+            Assert.IsTrue(home.Screen.PopShown(room));
+            Assert.AreEqual("+1 trust", home.Screen.PopText(room));
+            home.Job.OkButton.onClick.Invoke();
+            Rest(0.5f);
+            Assert.IsTrue(home.Screen.PopShown(room));
+            Rest(2f);
+            Assert.IsFalse(home.Screen.PopShown(room), "it is gone after its time");
+        }
+
+        [Test]
+        public void TrustAtFive_DoesNotPop()
+        {
+            Boot("1|money=cash:40|trust=nico:5");
+            Assert.IsTrue(GoToAPrisoner(out int room));
+            Assert.AreEqual(1, room);
+
+            JobHands.PlayAll(home.Job);
+
+            Assert.AreEqual(5, home.Screen.Marks(room).Lit);
+            Assert.IsFalse(home.Screen.PopShown(room));
+        }
+
+        [Test]
+        public void TheMarks_ShowTheSavedTrust_FromTheFirstFrame()
+        {
+            Boot("1|money=cash:95|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
+            AskQuickly(1);
+            Assert.AreEqual(0, home.Screen.Marks(1).Lit);
+            Assert.IsTrue(home.Screen.Marks(1).FrameShown);
+            Assert.AreEqual(1, home.Screen.Marks(2).Lit);
+            Assert.AreEqual(3, home.Screen.Marks(4).Lit);
+            Assert.AreEqual(5, home.Screen.Marks(6).Lit);
+            Assert.IsFalse(home.Screen.PopShown(1), "what was saved before is not news");
+            Assert.AreEqual("Respected", home.Screen.BadgeText);
+        }
+
+        [Test]
         public void Buttons_DoNothingBehindThePopup()
         {
             AskQuickly(1);
@@ -625,6 +693,24 @@ namespace Hidden.Tests.Game
         {
             AskQuickly(1);
             Rest(0.5f);
+            for (int i = 0; i < 5; i++) controller.Frame(Tick);
+
+            long bytes = Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++) controller.HomeAdvance(new Vec2(i % 20 < 10 ? 0.5f : -0.5f, 0f), Tick);
+            });
+
+            Assert.AreEqual(0L, bytes);
+        }
+
+        [Test]
+        public void AHomeFrame_WithPopsAndMixedTrust_DoesNotAllocate()
+        {
+            Boot("1|money=cash:95|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
+            AskQuickly(1);
+            Rest(0.5f);
+            home.Screen.Pop(2, 1);
+            home.Screen.Pop(3, -1);
             for (int i = 0; i < 5; i++) controller.Frame(Tick);
 
             long bytes = Allocations.During(() =>

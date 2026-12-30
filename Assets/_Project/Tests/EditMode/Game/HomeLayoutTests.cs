@@ -22,6 +22,14 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(70f, layout.Popup.X, Eps);
             Assert.AreEqual(640f, layout.Popup.Y, Eps);
             Assert.AreEqual(940f, layout.Popup.W, Eps);
+            Assert.AreEqual(230f, layout.Title.W, Eps);
+            Assert.AreEqual(new Box(296f, 68f, 56f, 56f).X, layout.BadgeStar.X, Eps);
+            Assert.AreEqual(366f, layout.BadgeName.X, Eps);
+            Assert.AreEqual(102f, layout.BadgePay.Y, Eps);
+            Assert.AreEqual(154f, layout.Marks(2, 133f).W, Eps);
+            Assert.AreEqual(566f + 14.5f, layout.Marks(2, 133f).Y, Eps);
+            Assert.AreEqual(40f + 133f + 34f + 18f, layout.Marks(2, 133f).X, Eps, "right of the tag in a left cell");
+            Assert.AreEqual(1040f - (133f + 34f) - 18f, layout.Marks(3, 133f).Right, Eps, "left of the tag in a right cell");
         }
 
         [Test]
@@ -50,6 +58,38 @@ namespace Hidden.Tests.Game
             }
             Assert.IsTrue(screen.Contains(layout.Popup));
             Assert.LessOrEqual(layout.Title.Right, layout.Balance.X + Eps);
+
+            Assert.IsTrue(layout.Header.Contains(layout.BadgeStar) && layout.Header.Contains(layout.BadgeName) && layout.Header.Contains(layout.BadgePay), "the badge is in the header");
+            Assert.LessOrEqual(layout.Title.Right, layout.BadgeStar.X + Eps, "clear of the title");
+            Assert.LessOrEqual(layout.BadgeName.Right, layout.Balance.X + Eps, "clear of the balance");
+            Assert.LessOrEqual(layout.BadgePay.Right, layout.Balance.X + Eps);
+            Assert.IsFalse(layout.BadgeName.Overlaps(layout.BadgePay));
+            Assert.IsFalse(layout.BadgeStar.Overlaps(layout.BadgeName));
+
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+            {
+                const float tagText = 120f;
+                Box tag = layout.Tag(room, tagText);
+                Box row = layout.Marks(room, tagText);
+                float pad = TrustMarks.FramePad * layout.Unit;
+                var framed = new Box(row.X - pad, row.Y - pad, row.W + 2f * pad, row.H + 2f * pad);
+                var cell = new Box(layout.Block.X + PrisonPlan.CellX(room) * layout.Unit, layout.Block.Y + (PrisonPlan.CellY(room) - PrisonPlan.BlockY) * layout.Unit,
+                    PrisonPlan.CellWidth * layout.Unit, PrisonPlan.CellHeight * layout.Unit);
+                Assert.IsTrue(cell.Contains(framed), "marks inside cell " + room);
+                Assert.IsFalse(framed.Overlaps(tag), "marks clear of the tag " + room);
+                float bubbleTop = layout.Block.Y + (PrisonPlan.LetterY(room) - 60f - PrisonPlan.BlockY) * layout.Unit;
+                Assert.Less(framed.Bottom, bubbleTop, "marks above the letter bubble " + room);
+                Assert.IsFalse(framed.Overlaps(new Box(layout.Block.X + (PrisonPlan.BarsX(room) - PrisonPlan.BarsWidth / 2f) * layout.Unit, cell.Y, PrisonPlan.BarsWidth * layout.Unit, cell.H)), "marks clear of the bars " + room);
+                for (float u = 0f; u <= 1f; u += 0.25f)
+                {
+                    Box pop = layout.Pop(room, u);
+                    Assert.IsTrue(screen.Contains(pop), "pop on screen " + room);
+                    Assert.GreaterOrEqual(pop.Y, layout.Header.Bottom - Eps, "pop under the header " + room);
+                }
+                Assert.AreEqual(layout.Block.X + PrisonPlan.FeetX(room) * layout.Unit, layout.Pop(room, 0.3f).X + layout.Pop(room, 0.3f).W / 2f, Eps, "centred on his feet");
+                Assert.Less(layout.Pop(room, 1f).Y, layout.Pop(room, 0f).Y, "it rises");
+            }
+            Assert.AreEqual(0f, layout.Marks(0, 100f).W, "none in his own cell");
             Assert.LessOrEqual(height - layout.ButtonsHeight, layout.Button(0).Y + Eps, "every button is below the stick's reach");
         }
 

@@ -33,6 +33,11 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(832f, outcome.Floor.Y, Eps);
             Assert.AreEqual(1012f, outcome.Speech.Y, Eps);
             Assert.AreEqual(1032f, outcome.Gain.Right, Eps);
+
+            Assert.AreEqual(984f - 88f - 303f, help.SpeechName.W, Eps);
+            Assert.AreEqual(279f, help.Marks.W, Eps);
+            Assert.AreEqual(31f, help.Marks.H, Eps);
+            Assert.AreEqual(540f - 46f, help.SpeechPointer.X, Eps, "the pointer stays under his head");
         }
 
         [TestCase(1080f, 2400f)]
@@ -71,6 +76,13 @@ namespace Hidden.Tests.Game
                 for (int j = 0; j < i; j++) Assert.IsFalse(boxes[i].Overlaps(boxes[j]), layout + ": " + i + " over " + j);
             }
             AssertInside(layout.Speech, layout.SpeechName, layout.SpeechWords);
+            float pad = TrustMarks.FramePad * layout.Unit;
+            Box row = layout.Marks;
+            var framed = new Box(row.X - pad, row.Y - pad, row.W + 2f * pad, row.H + 2f * pad);
+            AssertInside(layout.Speech, framed);
+            Assert.IsFalse(framed.Overlaps(layout.SpeechName), layout + ": the marks lie on his name");
+            Assert.LessOrEqual(framed.Bottom, layout.SpeechWords.Y + Eps, layout + ": the marks lie on his words");
+            Assert.AreEqual(row.Right, layout.Speech.W - 44f * layout.Unit, Eps, layout + ": the marks end at the name row's right inset");
             Assert.LessOrEqual(layout.Title.Right, layout.Balance.X + Eps);
             Assert.LessOrEqual(layout.BackTap.X, layout.BackIcon.X);
         }

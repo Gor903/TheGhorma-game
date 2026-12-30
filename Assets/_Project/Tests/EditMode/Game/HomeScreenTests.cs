@@ -113,6 +113,116 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheMarks_FollowTheTrust_AndHisOwnCellHasNone()
+        {
+            Open();
+            screen.ShowTrust(3, 3);
+            screen.ShowTrust(4, 0);
+
+            Assert.AreEqual(3, screen.Marks(3).Lit);
+            Assert.IsFalse(screen.Marks(3).FrameShown);
+            Assert.AreEqual(0, screen.Marks(4).Lit);
+            Assert.IsTrue(screen.Marks(4).FrameShown, "an angry one has the red frame");
+            Assert.IsNull(screen.Marks(0), "the player's own cell has none");
+        }
+
+        [Test]
+        public void APop_RisesAndGoes_AndSaysWhichWay()
+        {
+            Open();
+            ViewConfig view = UnityEditor.AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
+            Assert.IsFalse(screen.PopShown(2));
+
+            screen.Pop(2, -1);
+            Assert.IsTrue(screen.PopShown(2));
+            Assert.AreEqual("-1 trust", screen.PopText(2));
+            Assert.AreEqual(view.prison.trustDown, screen.PopColor(2));
+            float start = screen.PopPosition(2).y;
+
+            screen.StepPops(view.prison.popSeconds / 2f);
+            Assert.Greater(screen.PopPosition(2).y, start, "it floats up");
+
+            screen.StepPops(view.prison.popSeconds);
+            Assert.IsFalse(screen.PopShown(2));
+
+            screen.Pop(3, 1);
+            Assert.AreEqual("+1 trust", screen.PopText(3));
+            Assert.AreEqual(view.prison.trustUp, screen.PopColor(3));
+        }
+
+        [Test]
+        public void ALongStep_EndsThePop()
+        {
+            Open();
+            screen.Pop(2, 1);
+            screen.StepPops(1000f);
+            Assert.IsFalse(screen.PopShown(2));
+        }
+
+        [Test]
+        public void APopAgain_StartsOver_AndARelayoutDoesNot()
+        {
+            Open();
+            screen.Pop(2, 1);
+            float start = screen.PopPosition(2).y;
+            screen.StepPops(0.5f);
+            float later = screen.PopPosition(2).y;
+
+            screen.Relayout();
+            Assert.AreEqual(later, screen.PopPosition(2).y, Eps, "a new layout keeps the time");
+
+            screen.Pop(2, -1);
+            Assert.AreEqual(start, screen.PopPosition(2).y, Eps, "a new change starts over");
+        }
+
+        [Test]
+        public void ThePops_TakeNoTouch_AndSitBehindThePopup()
+        {
+            Open();
+            screen.Pop(2, 1);
+            foreach (Graphic graphic in screen.GetComponentsInChildren<Graphic>(true).Where(g => g.name.StartsWith("Pop") || g.name.StartsWith("Marks")))
+                Assert.IsFalse(graphic.raycastTarget, graphic.name);
+            int pop = screen.GetComponentsInChildren<Transform>(true).First(t => t.name == "Pop2").GetSiblingIndex();
+            Assert.Less(pop, screen.SeenCover.parent.GetSiblingIndex(), "the seen popup comes last, so it covers the pops");
+        }
+
+        [Test]
+        public void ThePopup_SaysWhoseTrustFell()
+        {
+            Open();
+            screen.ShowSeen(true, 3);
+            StringAssert.Contains(Strings.Get(Strings.Key.SeenLetDown, Roster.Name(3)), screen.SeenText);
+            StringAssert.Contains("This request is gone", screen.SeenText);
+        }
+
+        [Test]
+        public void ThePopup_WithoutAFall_NamesNobody()
+        {
+            Open();
+            screen.ShowSeen(true);
+            StringAssert.DoesNotContain("trusts you less", screen.SeenText);
+            screen.ShowSeen(false, -1);
+            StringAssert.DoesNotContain("trusts you less", screen.SeenText);
+        }
+
+        [Test]
+        public void TheBadge_NamesEveryRank_AndWhatItPays()
+        {
+            Open();
+            ViewConfig view = UnityEditor.AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
+            string[] names = { "New guy", "Helper", "Respected", "Legend" };
+            for (int rank = 0; rank < names.Length; rank++)
+            {
+                screen.ShowRank(rank, rank == 0 ? 0 : rank * 10);
+                Assert.AreEqual(names[rank], screen.BadgeText, "rank " + rank);
+                Assert.AreEqual(rank == 0 ? "Normal pay" : "They pay you +" + rank * 10 + "%", screen.BadgePayText);
+                Assert.AreEqual(view.prison.rankStars[rank], screen.BadgeStarColor);
+            }
+            screen.ShowRank(99, 50);
+            Assert.AreEqual("Legend", screen.BadgeText, "a rank past the last is the last");
+        }
+
+        [Test]
         public void ThePopup_CoversTheButtons()
         {
             Open();
@@ -214,7 +324,12 @@ namespace Hidden.Tests.Game
         public void EveryText_FitsItsPlace(float width, float height)
         {
             Open(width, height);
-            screen.ShowSeen(true);
+            screen.ShowSeen(true, 3);
+            screen.ShowRank(3, 50);
+            for (int room = 1; room < PrisonMap.Rooms; room++) screen.ShowTrust(room, room % 6);
+            screen.Pop(2, 1);
+            screen.Pop(3, -1);
+            screen.StepPops(0.3f);
             Canvas.ForceUpdateCanvases();
             foreach (Text text in screen.GetComponentsInChildren<Text>())
             {

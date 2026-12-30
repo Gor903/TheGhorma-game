@@ -37,6 +37,8 @@ namespace Hidden.Game
         JobScreen job;
         // How long home has gone without a known day, which the bed waits out before it says there is no internet.
         float unknownFor;
+        // The trust the screen and the prison show for each room, or -1 before the first look.
+        readonly int[] shownTrust = new int[PrisonMap.Rooms];
 
         // The place in the list of the level he starts, from 0.
         public event Action<int> LevelRequested;
@@ -98,6 +100,8 @@ namespace Hidden.Game
             fromPrisoner = listWaits = levelsWait = false;
             unknownFor = 0f;
             screen.Bind();
+            for (int room = 0; room < shownTrust.Length; room++) shownTrust[room] = -1;
+            RefreshTrust(true);
             levels.Bind(save, list);
             jobs.Bind(save, days);
             foreach (JobScreen one in jobScreens) one.Bind();
@@ -187,6 +191,7 @@ namespace Hidden.Game
                 Sim = new PrisonSim(config.prison, config.stealth, prison, new OfferMaker(save, ThingLevelIds, prison));
                 prisonView.Wear(look);
                 prisonView.Bind(Sim);
+                RefreshTrust(true);
             }
             else Sim.ReturnHome();
             list?.Refresh();
@@ -233,6 +238,8 @@ namespace Hidden.Game
         public void Tick(Vec2 stick, float dt)
         {
             if (!open) return;
+            // A +1 or -1 waits behind the popup and the screens, so it is seen when it floats.
+            if (!Blocked && !screen.SeenOpen) screen.StepPops(dt);
             if (Free && Settle()) return;
             PrisonState before = Sim.State;
             RefreshGift(dt);
@@ -242,8 +249,11 @@ namespace Hidden.Game
             if (before == Sim.State) return;
             if (Sim.State == PrisonState.Seen)
             {
-                save.Disappoint(Sim.LetDownRoom);
-                screen.ShowSeen(Sim.LostRoom >= 0);
+                int letDown = Sim.LetDownRoom;
+                int was = letDown > 0 ? save.Trust.Of(letDown) : 0;
+                save.Disappoint(letDown);
+                screen.ShowSeen(Sim.LostRoom >= 0, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
+                RefreshTrust(false);
             }
             else if (Sim.State == PrisonState.Unwelcome) Sim.ThrowOut();
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
@@ -302,7 +312,24 @@ namespace Hidden.Game
             int pay = save.GiveThing();
             Sim.EndJob(true);
             ShowAsks();
+            RefreshTrust(false);
             outcome.ShowThanks(room, thing, pay);
+        }
+
+        // Moves the marks and the faces to what the save says now; a change shows as a +1 or -1 unless it is quiet. It makes strings, so never per frame.
+        void RefreshTrust(bool quiet)
+        {
+            for (int room = 1; room < shownTrust.Length; room++)
+            {
+                int trust = save.Trust.Of(room);
+                if (trust == shownTrust[room]) continue;
+                int was = shownTrust[room];
+                shownTrust[room] = trust;
+                screen.ShowTrust(room, trust);
+                prisonView.ShowTrust(room, trust);
+                if (!quiet) screen.Pop(room, trust - was);
+            }
+            screen.ShowRank(save.Economy.relations.RankOf(save.Trust.Done), save.Bonus);
         }
 
         // The hint line and the thing in his bubble follow what was promised; they make strings, so never per frame.
@@ -449,6 +476,7 @@ namespace Hidden.Game
             job.ShowPaid(save.FinishJob(job.Job, PayerRoom));
             if (fromPrisoner) Sim.EndJob(true);
             ShowAsks();
+            RefreshTrust(false);
         }
 
         void Leave(bool finished)
