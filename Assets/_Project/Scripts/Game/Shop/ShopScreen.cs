@@ -58,6 +58,8 @@ namespace Hidden.Game
         Vector2 laidOut;
         int turn;
         float messageLeft;
+        float playSeconds;
+        bool chainShown;
         bool adsLeftDrawn;
         int? adsLeftDrawnValue;
 
@@ -112,6 +114,7 @@ namespace Hidden.Game
             ViewUtil.DiscardChildren(transform);
             shop = model;
             view = config.view;
+            chainShown = false;
             Build();
             shop.Changed += Refresh;
             shop.Said += Say;
@@ -166,6 +169,7 @@ namespace Hidden.Game
 
         public void Tick(float seconds)
         {
+            if (figure.Plays) figure.Play(playSeconds += seconds);
             if (messageLeft <= 0f) return;
             messageLeft -= seconds;
             if (messageLeft <= 0f) HideMessage();
@@ -190,7 +194,14 @@ namespace Hidden.Game
             ShowFigure();
         }
 
-        void ShowFigure() => figure.Show(art.prisoner.Dress(shop.Shown), Facing);
+        void ShowFigure()
+        {
+            // Tried on, it starts from the beginning; any other change leaves the trick going.
+            bool chain = shop.Shown.Wears(Catalogue.Ghorma);
+            if (chain != chainShown) figure.Play(playSeconds = chain ? 0f : -1f);
+            chainShown = chain;
+            figure.Show(art.prisoner.Dress(shop.Shown), Facing);
+        }
 
         void Build()
         {

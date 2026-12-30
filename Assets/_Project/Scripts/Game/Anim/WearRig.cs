@@ -32,6 +32,9 @@ namespace Hidden.Game
             }
         }
 
+        // What the straight arm wears is put away while the bent one plays, all but a watch.
+        public static bool HiddenByPlay(WearLayer layer, Facing4 f) => layer != WearLayer.LeftWrist && PartOf(layer, f) == FigurePart.FarArm;
+
         public static int OrderOffset(WearLayer layer)
         {
             switch (layer)

@@ -78,6 +78,9 @@ namespace Hidden.Game
         int shownHeadTurn = int.MinValue;
         BadgeKind shownBadge = (BadgeKind)(-1);
         float shownBrightness = -1f;
+        // Null on the officer, who has none.
+        readonly ChainView chain;
+        bool plays;
 
         FigureView(Transform parent, string name, FigureArtSet set, DressedArt dressed, bool torch, Sprite disc, Material material,
             ViewConfig view, float ringDiameter)
@@ -137,6 +140,7 @@ namespace Hidden.Game
                 pool.enabled = false;
                 held = ViewUtil.Quad(figure.transform, "Held", null, material, Color.white, Vector2.zero, Vector2.one, 0);
                 held.enabled = false;
+                chain = new ChainView(figure.transform, material);
                 return;
             }
 
@@ -170,6 +174,8 @@ namespace Hidden.Game
 
         public bool Holding => held.enabled;
 
+        public bool HasChain => dressed.chain != null;
+
         // What his hand holds the next time it is raised.
         public void Hold(KitItem item, Sprite sprite)
         {
@@ -190,6 +196,9 @@ namespace Hidden.Game
         public void Dress(DressedArt next)
         {
             dressed = next;
+            // The next frame starts the trick again if he still has it.
+            plays = false;
+            chain?.Hide();
             if (shownFacing == NeverShown) return;
             Facing4 facing = shownFacing;
             shownFacing = NeverShown;
@@ -242,6 +251,7 @@ namespace Hidden.Game
             FigurePose pose = animator.Pose;
             Facing4 facing = animator.Facing;
             FigureRig.Solve(pose, facing, anim, placements);
+            Play(animator);
             Rebuild(facing, pose.HeadTurn);
 
             for (int i = 0; i < parts.Length; i++)
@@ -262,6 +272,25 @@ namespace Hidden.Game
             ShowBadge(badgeState);
         }
 
+        void Play(FigureAnimator animator)
+        {
+            if (torch) return;
+            bool now = HasChain && animator.Plays;
+            if (now != plays)
+            {
+                plays = now;
+                shownFacing = NeverShown;
+            }
+            if (!now)
+            {
+                chain.Hide();
+                return;
+            }
+            float brightness = Mathf.Lerp(1f, anim.hiddenBrightness, animator.HideAmount);
+            chain.Show(dressed.chain, animator.ChainSeconds, animator.ChainSeconds / anim.chainRaiseSeconds, placements,
+                new Color(brightness, brightness, brightness, 1f));
+        }
+
         void Rebuild(Facing4 facing, int headTurn)
         {
             if (facing == shownFacing && headTurn == shownHeadTurn) return;
@@ -271,6 +300,10 @@ namespace Hidden.Game
             HeadKind head = FigureRig.HeadSprite(facing, headTurn, out _);
             for (int i = 0; i < parts.Length; i++)
                 parts[i].sprite = i == (int)FigurePart.Lens ? set.lens : dressed.body.Part((FigurePart)i, facing, head);
+
+            // The bent arm stands in for the straight one and all it wears.
+            if (!torch) parts[(int)FigurePart.FarArm].enabled = !plays;
+            if (plays) parts[(int)FigurePart.Head].sprite = dressed.chain.head;
 
             FigurePart[] order = FigureRig.DrawOrder(facing);
             for (int rank = 0; rank < order.Length; rank++) parts[(int)order[rank]].sortingOrder = rank * WearRig.OrdersPerPart;
@@ -289,10 +322,11 @@ namespace Hidden.Game
             for (int i = 0; i < worn.Length; i++)
             {
                 var layer = (WearLayer)i;
-                Sprite sprite = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) ? dressed.layers[i].In(wornViews[i]) : null;
+                bool seen = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) && !(plays && WearRig.HiddenByPlay(layer, facing));
+                Sprite sprite = seen ? dressed.layers[i].In(wornViews[i]) : null;
                 worn[i].sprite = sprite;
                 worn[i].enabled = sprite != null;
-                worn[i].sortingOrder = parts[(int)WearRig.PartOf(layer, facing)].sortingOrder + WearRig.OrderOffset(layer);
+                worn[i].sortingOrder = plays && layer == WearLayer.LeftWrist ? ChainRig.WristOrder : parts[(int)WearRig.PartOf(layer, facing)].sortingOrder + WearRig.OrderOffset(layer);
             }
 
             float shift = facing == Facing4.Left ? -OutlineShiftUnits : facing == Facing4.Right ? OutlineShiftUnits : 0f;
@@ -315,7 +349,7 @@ namespace Hidden.Game
         {
             for (int i = 0; i < worn.Length; i++)
             {
-                PartPlacement p = WearRig.Place((WearLayer)i, facing, wornViews[i], placements);
+                PartPlacement p = plays && i == (int)WearLayer.LeftWrist ? chain.Wrist : WearRig.Place((WearLayer)i, facing, wornViews[i], placements);
                 wornTransforms[i].localPosition = new Vector3(p.X, p.Y, 0f);
                 wornTransforms[i].localRotation = Quaternion.Euler(0f, 0f, p.Rotation);
                 wornTransforms[i].localScale = new Vector3(p.ScaleX, p.ScaleY, 1f);

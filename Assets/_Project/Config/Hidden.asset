@@ -153,6 +153,8 @@ MonoBehaviour:
       armAwayDegrees: 125
       armTowardDegrees: 55
       armPressDegrees: 110
+      chainWaitSeconds: 0.25
+      chainRaiseSeconds: 0.3
       hideFadeSeconds: 0.25
       hiddenBrightness: 0.45
       hideOutlineAlpha: 0.9
@@ -178,6 +180,7 @@ MonoBehaviour:
       messageSeconds: 2.5
       muted: {r: 0.7647059, g: 0.7882353, b: 0.83137256, a: 1}
       price: {r: 1, g: 0.8509804, b: 0.5411765, a: 1}
+      special: {r: 0.8901961, g: 0.7019608, b: 0.25490198, a: 1}
       stageWall: {r: 0.27450982, g: 0.3137255, b: 0.39607844, a: 1}
       stageFloor: {r: 0.13333334, g: 0.16862746, b: 0.23137255, a: 1}
       beam: {r: 1, g: 0.961, b: 0.69, a: 0.039}

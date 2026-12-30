@@ -154,6 +154,20 @@ namespace Hidden.Tests.Core
             Assert.Greater(changes, 0);
         }
 
+        [TestCase("extra_prayer_beads", Catalogue.Ghorma)]
+        [TestCase(Catalogue.Ghorma, "extra_prayer_beads")]
+        public void TakingBackATriedOnHeldThing_ReturnsTheWornOne(string worn, string tried)
+        {
+            store.Text = Saved(worn, worn);
+            shop = Make(editor);
+
+            shop.Tap(tried);
+            CollectionAssert.AreEqual(new[] { tried }, Ids(shop.Shown));
+            shop.Tap(tried);
+
+            CollectionAssert.AreEqual(new[] { worn }, Ids(shop.Shown));
+        }
+
         [Test]
         public void Tap_UnknownId_ChangesNothing()
         {

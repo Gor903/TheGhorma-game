@@ -10,6 +10,7 @@ namespace Hidden.Game
         public float messageSeconds = 2.5f;
         public Color muted = new Color32(0xC3, 0xC9, 0xD4, 255);
         public Color price = new Color32(0xFF, 0xD9, 0x8A, 255);
+        public Color special = new Color32(0xE3, 0xB3, 0x41, 255);
         public Color stageWall = new Color32(0x46, 0x50, 0x65, 255);
         public Color stageFloor = new Color32(0x22, 0x2B, 0x3B, 255);
         // Fainter than in the design picture, because the game blends light in linear colour.

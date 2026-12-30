@@ -174,6 +174,22 @@ namespace Hidden.Tests.Game
         }
 
         [TestCaseSource(nameof(Screens))]
+        public void ASpecialCard_KeepsItsPictureClearOfBothTags(float width, float height, int tabs)
+        {
+            foreach (bool many in new[] { false, true })
+            {
+                var l = new ShopLayout(width, height, tabs, false, many);
+                Box picture = l.CardPictureUnderSpecial;
+
+                Assert.IsTrue(l.CardPicture.Contains(picture));
+                Assert.IsFalse(picture.Overlaps(l.CardSpecial));
+                Assert.IsFalse(picture.Overlaps(l.CardTag));
+                Assert.IsFalse(l.CardSpecial.Overlaps(l.CardTag));
+                Assert.Greater(picture.H, l.CardPicture.H / 2f, "enough is left for the drawing");
+            }
+        }
+
+        [TestCaseSource(nameof(Screens))]
         public void TheGrid_KeepsItsHeight_WhateverTheCardRows(float width, float height, int tabs)
         {
             var few = new ShopLayout(width, height, tabs);

@@ -13,6 +13,7 @@ namespace Hidden.Game
         public Sprite icon_bracelet;
         public Sprite icon_beads;
         public Sprite icon_earring;
+        public Sprite icon_ghorma;
         public Sprite icon_plaster;
         public Sprite icon_watch;
         public Sprite ui_back;

@@ -102,6 +102,11 @@ namespace Hidden.Editor
         const int StampedForPicture = 5;
         const int ShelvedForPicture = 4;
         const int WateredForPicture = 3;
+        const string GhormaSave = "1|owned=" + Catalogue.Ghorma + ",skin_tone_3,cap_red|worn=" + Catalogue.Ghorma + "|money=cash:95|gift=day:1,next:2";
+        static readonly float[] GhormaMoments = { 1.05f, 3.4f, 6.3f, 8.2f };
+        const int GhormaEvery = 4;
+        // Long enough for the whole trick from the wait to the next start.
+        const int GhormaTicks = 600;
         const string MoneySave = "1|money=cash:95";
         // The day of the ad pictures, and a save whose five ads of that day are all watched.
         const int AdDay = 5;
@@ -228,6 +233,7 @@ namespace Hidden.Editor
             CaptureLoot(directory, controller, canvas, camera);
             CaptureEnds(directory, controller, canvas, camera);
             CaptureHome(directory, controller, canvas, camera);
+            CaptureGhorma(directory, controller, canvas, camera);
             // Last, because the sheets switch the game and its canvas off.
             CaptureSheets(directory, controller, canvas, camera);
         }
@@ -624,6 +630,64 @@ namespace Hidden.Editor
             Save(directory, "108-shop-money-no-store-9x16", Width, Height, canvas, camera, shop);
 
             shop.Close();
+        }
+
+        // The Ghorma tried on in the shop at four moments of the trick, in the level under other clothes, and the whole trick in the shop and in his cell as sequences.
+        static void CaptureGhorma(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            string sequence = Path.Combine(directory, SequenceFolder);
+            Directory.CreateDirectory(sequence);
+            ShopScreen shop = controller.Shop;
+            ShopModel model = OpenShop(controller, null, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            model.Tap(Catalogue.Ghorma);
+            float at = 0f;
+            for (int i = 0; i < GhormaMoments.Length; i++)
+            {
+                shop.Tick(GhormaMoments[i] - at);
+                at = GhormaMoments[i];
+                Save(directory, "160-ghorma-shop-" + (i + 1), Width, TallHeight, canvas, camera, shop);
+            }
+            Save(directory, "161-ghorma-shop-9x16", Width, Height, canvas, camera, shop);
+
+            model = OpenShop(controller, null, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            model.Tap(Catalogue.Ghorma);
+            for (int tick = 0; tick < GhormaTicks; tick++)
+            {
+                if (tick % GhormaEvery == 0) Save(sequence, "20-ghorma-shop-" + (tick / GhormaEvery).ToString("D3"), Width / 2, TallHeight / 2, canvas, camera, shop);
+                shop.Tick(Tick);
+            }
+            shop.Close();
+
+            model = OpenShop(controller, GhormaSave, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            shop.Tick(GhormaMoments[0]);
+            Save(directory, "165-ghorma-shop-worn", Width, TallHeight, canvas, camera, shop);
+            shop.Close();
+
+            var actors = Object.FindAnyObjectByType<ActorLayer>();
+            actors.Wear(Dressed("skin_tone_3", "outfit_ninja", "extra_watch", Catalogue.Ghorma));
+            SetScreen(controller, canvas, Width, Height);
+            controller.StartAttempt(Seed);
+            Ticks(controller, WarmUpTicks * 2);
+            SaveWithZoom(directory, "162-ghorma-level", actors, canvas, camera);
+            FaceByWalking(controller, new Vec2(1f, 0f));
+            SaveWithZoom(directory, "163-ghorma-walking", actors, canvas, camera);
+            actors.Wear(Look.Default);
+
+            HomeController home = BindHome(controller, canvas, GhormaSave, out PlayerSave save);
+            home.Wear(save.Wardrobe.Worn);
+            SetScreen(controller, canvas, Width, Height);
+            // Puts the level just played to sleep and points the camera at the prison.
+            controller.GoHome();
+            for (int tick = 0; tick < GhormaTicks; tick++)
+            {
+                if (tick % GhormaEvery == 0) Save(sequence, "21-ghorma-home-" + (tick / GhormaEvery).ToString("D3"), Width, Height, canvas, camera, home: home);
+                controller.HomeAdvance(Vec2.Zero, Tick);
+            }
+            Save(directory, "164-ghorma-home", Width, Height, canvas, camera, home: home);
+            home.Wear(Look.Default);
         }
 
         // The ad card in four states, then the ad items of each tab and one worn after its ad; tall first, 9:16 second.

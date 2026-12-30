@@ -175,6 +175,17 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void WithTheGhorma_ThePlayerPlaysInHisCell()
+        {
+            Assert.IsTrue(Catalogue.TryGet(Catalogue.Ghorma, out ItemDef item));
+            view.Wear(Look.Default.With(item));
+            for (int i = 0; i < Frames; i++) view.Refresh(sim, Tick);
+
+            Assert.IsTrue(host.transform.Find("Player/Figure/Chain" + (int)ChainPiece.Palm).GetComponent<SpriteRenderer>().enabled);
+            Assert.IsFalse(host.transform.Find("Player/Figure/FarArm").GetComponent<SpriteRenderer>().enabled, "the bent arm stands in for it");
+        }
+
+        [Test]
         public void ForPrison_LeavesTheLevelsFiguresAlone()
         {
             ViewConfig level = new ViewConfig();

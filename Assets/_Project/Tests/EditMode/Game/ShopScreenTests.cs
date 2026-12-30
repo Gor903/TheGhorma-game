@@ -114,7 +114,7 @@ namespace Hidden.Tests.Game
                 counts.Add(screen.CardCount);
                 foreach (ItemDef item in model.Items(ShopTab.All[i])) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
             }
-            CollectionAssert.AreEqual(new[] { 5, 5, 6, 5, 0 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 5, 6, 6, 0 }, counts);
         }
 
         [Test]
@@ -570,7 +570,7 @@ namespace Hidden.Tests.Game
                 PressTab(i);
                 counts.Add(screen.CardCount);
             }
-            CollectionAssert.AreEqual(new[] { 5, 5, 6, 5, 0 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 5, 6, 6, 0 }, counts);
             foreach (string id in new[] { "outfit_cook", "outfit_green", "cap_paper", "cap_headband", "cap_straw", "extra_scarf", "extra_plaster", "extra_watch" })
             {
                 Assert.IsTrue(Catalogue.TryGet(id, out ItemDef item), id);
@@ -605,6 +605,41 @@ namespace Hidden.Tests.Game
             Assert.AreEqual("Use", screen.ActionText);
         }
 
+        bool Plays => Preview("FarArm").enabled == false && Preview("Chain/Piece0").gameObject.activeInHierarchy;
+
+        [Test]
+        public void TheGhorma_PlaysInThePreview_WhileHeIsSeenFromTheFront()
+        {
+            model.SelectTab(ItemSlot.Extra);
+            Tap(Catalogue.Ghorma);
+            screen.Tick(1f);
+            Assert.IsTrue(Plays);
+            string finger = "Chain/Piece" + (int)ChainPiece.Palm;
+            Vector2 before = Preview(finger).rectTransform.anchoredPosition;
+            screen.Tick(0.1f);
+            Assert.AreNotEqual(before, Preview(finger).rectTransform.anchoredPosition, "it moves");
+
+            screen.TurnRightButton.onClick.Invoke();
+            Assert.IsFalse(Plays, "from the side it only hangs");
+            screen.TurnLeftButton.onClick.Invoke();
+            Assert.IsTrue(Plays);
+
+            Tap(Catalogue.Ghorma);
+            Assert.IsFalse(Plays);
+            Assert.IsTrue(Preview("FarArm").enabled, "his own arm is back");
+        }
+
+        [Test]
+        public void AWornGhorma_PlaysAgain_AfterANewModelIsBound()
+        {
+            const string saved = "1|owned=" + Catalogue.Ghorma + "|worn=" + Catalogue.Ghorma;
+            for (int i = 0; i < 2; i++)
+            {
+                Use(new EditorPurchaseService(), saved);
+                Assert.IsTrue(Plays, "bound " + (i + 1) + " times");
+            }
+        }
+
         [TestCase(1080f, 2400f)]
         [TestCase(1080f, 1920f)]
         [TestCase(1600f, 2560f)]
@@ -621,7 +656,7 @@ namespace Hidden.Tests.Game
                 counts.Add(screen.CardCount);
                 AssertCardsFit();
             }
-            CollectionAssert.AreEqual(new[] { 5, 7, 9, 8 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 7, 9, 9 }, counts);
         }
 
         void AssertCardsFit()

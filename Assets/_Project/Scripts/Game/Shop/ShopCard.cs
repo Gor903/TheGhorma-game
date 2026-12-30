@@ -18,6 +18,7 @@ namespace Hidden.Game
         static readonly Box RoundIcon = new Box(-12f, -12f, 24f, 24f);
         static readonly Box BraceletIcon = new Box(-14f, -13f, 28f, 26f);
         static readonly Box BeadsIcon = new Box(-14f, -13f, 28f, 30f);
+        static readonly Box GhormaIcon = new Box(-15f, -7.5f, 30f, 15f);
         static readonly Box WideHatView = new Box(-18f, -57f, 36f, 27f);
         static readonly Box ScarfView = new Box(-13f, -31f, 26f, 27f);
         static readonly Box PlasterIcon = new Box(-11f, -8.5f, 22f, 17f);
@@ -35,6 +36,9 @@ namespace Hidden.Game
         readonly Text price;
         readonly Image tag;
         readonly Text tagLabel;
+        // Null on every ordinary card.
+        readonly Image special;
+        readonly Text specialLabel;
         readonly FigurePicture figure;
         readonly Image footShadow;
         readonly Image icon;
@@ -77,6 +81,11 @@ namespace Hidden.Game
             tagLabel = ShopUi.Label(tag.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter);
             tagLabel.text = Strings.Get(Strings.Key.On);
             ShopUi.Stretch(tagLabel.rectTransform);
+            if (!item.Special) return;
+            special = ShopUi.Picture(frame.transform, "Special", square, view.shop.special);
+            specialLabel = ShopUi.Label(special.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter);
+            specialLabel.text = Strings.Get(Strings.Key.Special);
+            ShopUi.Stretch(specialLabel.rectTransform);
         }
 
         // Things too small on the body get a drawing of their own; the rest are shown as worn.
@@ -93,6 +102,9 @@ namespace Hidden.Game
                 case "extra_prayer_beads":
                     box = BeadsIcon;
                     return art.icon_beads;
+                case Catalogue.Ghorma:
+                    box = GhormaIcon;
+                    return art.icon_ghorma;
                 case "extra_gold_earring":
                     return art.icon_earring;
                 case "extra_plaster":
@@ -117,7 +129,7 @@ namespace Hidden.Game
 
         public void Refresh(ShopModel shop)
         {
-            frame.color = shop.Selected == Item ? view.button : view.wallFront;
+            frame.color = shop.Selected == Item ? view.button : Item.Special ? view.shop.special : view.wallFront;
             tag.gameObject.SetActive(shop.Worn.Wears(Item.Id));
             bool owned = shop.Owns(Item.Id);
             showsAd = Item.ByAd && !owned;
@@ -162,13 +174,19 @@ namespace Hidden.Game
             float border = ShopLayout.CardBorder * layout.Unit;
             Box card = layout.Card(index);
             ShopUi.Place(face.rectTransform, new Box(border, border, card.W - 2f * border, card.H - 2f * border));
-            ShopUi.Place(window, layout.CardPicture);
+            Box picture = special != null ? layout.CardPictureUnderSpecial : layout.CardPicture;
+            ShopUi.Place(window, picture);
             ShopUi.Place(name, layout.CardName, layout.CardNameFont * layout.Unit);
             PlacePrice();
             ShopUi.Place(tag.rectTransform, layout.CardTag);
             tagLabel.fontSize = Mathf.RoundToInt(layout.CardTagFont * layout.Unit);
+            if (special != null)
+            {
+                ShopUi.Place(special.rectTransform, layout.CardSpecial);
+                specialLabel.fontSize = tagLabel.fontSize;
+            }
 
-            float unit = Mathf.Min(layout.CardPicture.W / shown.W, layout.CardPicture.H / shown.H);
+            float unit = Mathf.Min(picture.W / shown.W, picture.H / shown.H);
             float middleX = shown.X + shown.W / 2f;
             float middleY = shown.Y + shown.H / 2f;
             if (icon != null)

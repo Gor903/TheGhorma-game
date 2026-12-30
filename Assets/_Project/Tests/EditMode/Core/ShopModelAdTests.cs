@@ -279,7 +279,7 @@ namespace Hidden.Tests.Core
         {
             Assert.AreEqual("", shop.Price("cap_straw"));
             Assert.AreNotEqual("", shop.Price("cap_red"));
-            Assert.AreEqual(18, Catalogue.Products.Count);
+            Assert.AreEqual(19, Catalogue.Products.Count);
         }
 
         [Test]
