@@ -68,7 +68,7 @@ namespace Hidden.Game
         public void OpenProtection(int prisoner)
         {
             Begin(prisoner, Scene.Asking);
-            Show(Strings.Get(Strings.Key.ProtectionAsk), Strings.Get(Strings.Key.ProtectionAskNote), null, "");
+            Show(Strings.Get(Strings.Key.ProtectionAsk), save.MindsANo ? Strings.Get(Strings.Key.ProtectionAskNote) : "", null, "");
             OpenFor(prisoner);
         }
 
@@ -78,7 +78,7 @@ namespace Hidden.Game
             Paid = true;
             scene = Scene.Done;
             ShowBalance();
-            Show(Strings.Get(Strings.Key.ProtectionYes), Strings.Get(Strings.Key.ProtectionNote), null, "");
+            Show(Strings.Get(Strings.Key.ProtectionYes), Strings.Get(save.ProtectedUntilWin ? Strings.Key.ProtectionNoteWin : Strings.Key.ProtectionNote), null, "");
             PlaceOwn();
         }
 

@@ -36,6 +36,8 @@ namespace Hidden.Game
         }
 
         Person player;
+        // Null when the player is alone.
+        Person friend;
         Person[] officers;
         SightView[] officerSights;
         CameraView[] cameraViews;
@@ -65,6 +67,10 @@ namespace Hidden.Game
         // Read-only windows for the tests that check the sim's state reaches the picture.
         public FigureClip PlayerClip => player.Animator.Clip;
 
+        public bool HasFriend => friend != null;
+
+        public FigureClip FriendClip => friend.Animator.Clip;
+
         public ThrowView Thrown { get; private set; }
 
         public LootView Looted { get; private set; }
@@ -84,7 +90,11 @@ namespace Hidden.Game
             player?.View.Dress(dressed);
         }
 
-        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon, Loot loot = null, bool showsWay = false)
+        // Another prisoner in his own clothes, never in the player's.
+        public DressedArt FriendArt(int room) => prisonArt.inmates[room - 1].Dress(art.prisoner.Dress(Look.Default));
+
+        // The friend is the room of the prisoner who comes along, or 0.
+        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon, Loot loot = null, bool showsWay = false, int friend = 0)
         {
             ViewUtil.DiscardChildren(transform);
             ViewConfig view = config.view;
@@ -139,6 +149,8 @@ namespace Hidden.Game
             Sprite thingSprite = loot?.Thing == null ? null : prisonArt.Thing(loot.Thing);
             Looted = new LootView(transform, itemArt, spriteMaterial, view.kit, loot, level.Envelope, thingSprite, level.Thing);
             if (dressed == null) dressed = art.prisoner.Dress(Look.Default);
+            this.friend = sim.Friend == null ? null
+                : NewPerson("Friend", FriendArt(friend), false, 2f * config.stealth.move.radius, sim.Friend.Position, FaceUp);
             player = NewPerson("Player", dressed, false, 2f * config.stealth.move.radius, sim.PlayerPosition, FaceUp);
             Refresh(sim, 0f);
         }
@@ -247,7 +259,11 @@ namespace Hidden.Game
             shock.Tick(dt);
             smoke.Refresh(sim.Smoke.Clouds);
             Thrown.Refresh(sim.Flights, dt);
+            if (sim.Outcome == Outcome.Shot && weapon == Weapon.Gun) shotSeconds += dt;
             RefreshPlayer(sim, anim, view, dt);
+            if (friend != null)
+                RefreshPrisoner(friend, sim.Friend.Position, EndOf(sim.Outcome, sim.FriendHit), sim.Friend.Stance, sim.Friend.Hidden,
+                    view.prison.trustUp, Heading(friend, sim.Friend.Position), anim, view, dt);
             Looted.Refresh(sim.PlayerPosition, dt);
             ShowUse();
             shotNoise.Show(shotFrom, shotNoiseSeconds);
@@ -278,30 +294,36 @@ namespace Hidden.Game
 
         void RefreshPlayer(StealthSim sim, AnimConfig anim, ViewConfig view, float dt)
         {
-            Person p = player;
-            Vec2 at = sim.PlayerPosition;
-            float distance = Vec2.Distance(at, p.Last);
-            float facing = p.LastFacing;
-            if (distance > MovedEpsilon) facing = (at - p.Last).AngleDegrees;
-            if (sim.Outcome != Outcome.Playing) p.Animator.Arm.Start(ItemGesture.None);
-            if (p.Animator.Arm.Turns) facing = turnedTo;
+            ItemArm arm = player.Animator.Arm;
+            if (sim.Outcome != Outcome.Playing) arm.Start(ItemGesture.None);
+            float facing = arm.Turns ? turnedTo : Heading(player, sim.PlayerPosition);
+            RefreshPrisoner(player, sim.PlayerPosition, EndOf(sim.Outcome, !sim.FriendHit), sim.Stance, sim.Hidden, view.player, facing, anim, view, dt);
+        }
+
+        // The one who was not hit gives himself up.
+        static Outcome EndOf(Outcome outcome, bool hit) => outcome == Outcome.Shot && !hit ? Outcome.Caught : outcome;
+
+        static float Heading(Person p, Vec2 at) => Vec2.Distance(at, p.Last) > MovedEpsilon ? (at - p.Last).AngleDegrees : p.LastFacing;
+
+        // Either of the two who escape; `end` is how it ended for him.
+        void RefreshPrisoner(Person p, Vec2 at, Outcome end, Stance stance, bool hidden, Color ringColour, float facing, AnimConfig anim, ViewConfig view, float dt)
+        {
+            bool bleeding = end == Outcome.Shot && weapon == Weapon.Gun;
             // Once the attempt ends the figure turns to the viewer, whom the panel is about to address.
-            if (sim.Outcome != Outcome.Playing) facing = FaceDown;
+            if (end != Outcome.Playing) facing = FaceDown;
             // A shock keeps him on his feet.
-            if (sim.Outcome == Outcome.Shot && weapon == Weapon.Gun) facing = SideOf(p.LastFacing);
+            if (bleeding) facing = SideOf(p.LastFacing);
+            float distance = Vec2.Distance(at, p.Last);
             float speed = dt > 0f ? distance / dt : 0f;
 
-            FigureClip clip = ClipPicker.Player(sim.Outcome, weapon, sim.Stance, sim.Hidden, speed, anim);
+            FigureClip clip = ClipPicker.Player(end, weapon, stance, hidden, speed, anim);
             p.Animator.HasChain = p.View.HasChain;
             p.Animator.Tick(clip, facing, distance, 0f, dt);
             p.Badge.Tick(BadgeKind.None, dt);
             p.Last = at;
             p.LastFacing = facing;
 
-            bool bleeding = sim.Outcome == Outcome.Shot && weapon == Weapon.Gun;
-            if (bleeding) shotSeconds += dt;
-
-            Color ring = Color.Lerp(view.player, view.hideOutline, p.Animator.HideAmount);
+            Color ring = Color.Lerp(ringColour, view.hideOutline, p.Animator.HideAmount);
             p.View.Place(at, mapHeight);
             p.View.Apply(p.Animator, p.Badge, facing, WithAlpha(ring, anim.playerRingAlpha), Color.white);
             p.View.Bleed(bleeding ? shotSeconds : -1f);
@@ -310,9 +332,10 @@ namespace Hidden.Game
         void RefreshOfficer(Person p, Officer officer, StealthSim sim, Color state, AnimConfig anim, ViewConfig view, float dt)
         {
             Vec2 at = officer.Pose.Position;
-            bool catching = sim.Outcome == Outcome.Caught && officer.Catches(sim.PlayerPosition);
+            Vec2 target = sim.FriendHit ? sim.Friend.Position : sim.PlayerPosition;
+            bool catching = sim.Outcome == Outcome.Caught && officer.Catches(target);
             bool fired = sim.Outcome == Outcome.Shot && officer.Fired;
-            float facing = catching || fired ? (sim.PlayerPosition - at).AngleDegrees : officer.Pose.Facing;
+            float facing = catching || fired ? (target - at).AngleDegrees : officer.Pose.Facing;
             if (officer.State == OfficerState.Down) facing = SideOf(facing);
             float distance = Vec2.Distance(at, p.Last);
             float speed = dt > 0f ? distance / dt : 0f;
@@ -339,13 +362,14 @@ namespace Hidden.Game
             Color ring = officer.Stopped ? StoppedColor(officer.State, view.kit) : state;
             p.View.Apply(p.Animator, p.Badge, facing, WithAlpha(ring, view.ringAlpha), state);
             if (!fired) return;
+            Vector2 chest = (sim.FriendHit ? friend : player).View.Chest;
             if (weapon == Weapon.Taser)
             {
-                if (!shock.Fired) shock.Fire(p.View.Muzzle, player.View.Chest);
+                if (!shock.Fired) shock.Fire(p.View.Muzzle, chest);
             }
             else if (!shot.Fired)
             {
-                shot.Fire(p.View.Muzzle, player.View.Chest);
+                shot.Fire(p.View.Muzzle, chest);
             }
         }
 

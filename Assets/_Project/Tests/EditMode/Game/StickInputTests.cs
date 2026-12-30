@@ -145,6 +145,39 @@ namespace Hidden.Tests.Game
             Assert.Greater(input.Poll(Width, Height, true, pad).Y, 0f);
         }
 
+        static KitPad PadWithACall()
+        {
+            var pad = new KitPad();
+            pad.Bind(new Kit(), true);
+            pad.LayCall(new Vec2(LowAside.x - 100f, LowAside.y - 50f), new Vec2(200f, 100f));
+            return pad;
+        }
+
+        [Test]
+        public void ATouchOnTheCallButton_NeverStartsTheStick()
+        {
+            KitPad pad = PadWithACall();
+            BeginTouch(Other, LowAside);
+            input.Poll(Width, Height, true, pad);
+            MoveTouch(Other, Low);
+            Assert.AreEqual(0f, input.Poll(Width, Height, true, pad).Length);
+            Assert.IsFalse(input.Stick.Active);
+        }
+
+        [Test]
+        public void AHeldStick_KeepsItsValue_WhileTheCallButtonIsPressed()
+        {
+            KitPad pad = PadWithACall();
+            BeginTouch(Thumb, Low);
+            input.Poll(Width, Height, true, pad);
+            MoveTouch(Thumb, Low + Push);
+            Vec2 before = input.Poll(Width, Height, true, pad);
+            BeginTouch(Other, LowAside);
+            Assert.AreEqual((before.X, before.Y), (input.Poll(Width, Height, true, pad).X, input.Stick.Value.Y));
+            EndTouch(Other, LowAside);
+            Assert.AreEqual(before.Y, input.Poll(Width, Height, true, pad).Y);
+        }
+
         [Test]
         public void APressOnTheBottomButtons_NeverStartsTheStick()
         {

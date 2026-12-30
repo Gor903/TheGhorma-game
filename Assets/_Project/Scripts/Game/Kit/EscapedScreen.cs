@@ -41,7 +41,8 @@ namespace Hidden.Game
         int rowCount;
         Row[] rows = new Row[0];
         FigurePicture figure;
-        Image header, balanceBill, totalBill, stage, grass, gate, opening, moon, spot, spotCore;
+        FigurePicture friend;
+        Image header, balanceBill, totalBill, stage, grass, gate, opening, moon, spot, spotCore, friendSpot, friendSpotCore;
         Text title, balance, heading, nothing, totalLabel, totalAmount, also;
 
         public event Action BackRequested;
@@ -53,6 +54,7 @@ namespace Hidden.Game
         public string TotalText => totalLabel.gameObject.activeSelf ? totalLabel.text + " " + totalAmount.text : "";
         public string NothingText => nothing.gameObject.activeSelf ? nothing.text : "";
         public string AlsoText => also.gameObject.activeSelf ? also.text : "";
+        public bool FriendShown => friend.Root.gameObject.activeSelf;
         public int RowCount => rowCount;
 
         public string RowText(int i) => rows[i].Label.text;
@@ -66,6 +68,15 @@ namespace Hidden.Game
             shown = null;
             rowCount = 0;
             Build();
+        }
+
+        public void ShowTitle(string words) => title.text = words;
+
+        // The one who came along, in his own clothes; null when the player was alone.
+        public void ShowFriend(DressedArt dressed)
+        {
+            foreach (GameObject part in new[] { friend.Root.gameObject, friendSpot.gameObject, friendSpotCore.gameObject }) part.SetActive(dressed != null);
+            if (dressed != null) friend.Show(dressed, Facing4.Front, ClipLibrary.Cheer);
         }
 
         public void ShowLevel(int number)
@@ -125,8 +136,12 @@ namespace Hidden.Game
             moon = ShopUi.Picture(content, "Moon", art.ui_disc, view.kit.moon);
             spot = ShopUi.Picture(content, "Spot", art.ui_disc, WithAlpha(view.player, SpotAlpha));
             spotCore = ShopUi.Picture(content, "SpotCore", art.ui_disc, view.background);
+            friendSpot = ShopUi.Picture(content, "FriendSpot", art.ui_disc, WithAlpha(view.prison.trustUp, SpotAlpha));
+            friendSpotCore = ShopUi.Picture(content, "FriendSpotCore", art.ui_disc, view.background);
             figure = new FigurePicture(content, "Figure", view.anim);
             Wear(look);
+            friend = new FigurePicture(content, "Friend", view.anim);
+            ShowFriend(null);
 
             heading = Words(content, "Heading", view.text, TextAnchor.MiddleLeft, Strings.Get(Strings.Key.YourRewards));
             rows = new Row[MaxRows];
@@ -177,7 +192,7 @@ namespace Hidden.Game
         public void Relayout()
         {
             laidOut = content.rect.size;
-            layout = new EscapedLayout(laidOut.x, laidOut.y);
+            layout = new EscapedLayout(laidOut.x, laidOut.y, FriendShown);
             float unit = layout.Unit;
 
             // The header's colour goes on above the safe area, up behind a cutout.
@@ -193,15 +208,22 @@ namespace Hidden.Game
             ShopUi.Place(moon.rectTransform, layout.Moon);
             ShopUi.Place(spot.rectTransform, layout.Spot);
             ShopUi.Place(spotCore.rectTransform, layout.SpotCore);
-            Box feet = layout.FigureFeet;
-            figure.Root.anchorMin = figure.Root.anchorMax = figure.Root.pivot = new Vector2(0f, 1f);
-            figure.Root.anchoredPosition = new Vector2(feet.X, -feet.Y);
-            figure.Resize(layout.FigureUnit);
+            ShopUi.Place(friendSpot.rectTransform, layout.FriendSpot);
+            ShopUi.Place(friendSpotCore.rectTransform, layout.FriendSpotCore);
+            PlaceFigure(figure, layout.FigureFeet);
+            PlaceFigure(friend, layout.FriendFeet);
 
             ShopUi.Place(heading, layout.Heading, EscapedLayout.HeadingFont * unit);
             ShopUi.Place(nothing, layout.Nothing, EscapedLayout.NothingFont * unit);
             PlaceButton(BackButton, layout.Back, EscapedLayout.BackFont);
             Refresh();
+        }
+
+        void PlaceFigure(FigurePicture picture, Box feet)
+        {
+            picture.Root.anchorMin = picture.Root.anchorMax = picture.Root.pivot = new Vector2(0f, 1f);
+            picture.Root.anchoredPosition = new Vector2(feet.X, -feet.Y);
+            picture.Resize(layout.FigureUnit);
         }
 
         void PlaceButton(Button button, Box box, float fontSize)

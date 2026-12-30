@@ -33,10 +33,14 @@ namespace Hidden.Game
         [SerializeField] Camera boardCamera;
 
         LevelDef[] levels;
-        // Made when a level is first played; the later ones need the item numbers and a bigger solver.
-        LevelGenerator[] generators;
+        // In no list: it is only played with a friend.
+        LevelDef together;
+        // By level, the one for two last, and by whether the heavy doors are open; made when first played, since the later ones need the item numbers and a bigger solver.
+        LevelGenerator[,] generators;
         LevelList levelList;
         int current;
+        // The room of the prisoner who comes along, or 0.
+        int friend;
         Rng seedSource;
         ulong lastSeed;
         bool booted;
@@ -56,11 +60,12 @@ namespace Hidden.Game
         float coverDeadHeight;
         bool homeWasBlocked;
 
-        LevelDef Def => levels[current];
+        LevelDef Def => friend > 0 ? together : levels[current];
 
         public GeneratedLevel Level { get; private set; }
         // The place in the list of the level that is or was played last, from 0.
         public int LevelIndex => current;
+        public int Friend => friend;
         public Run Run { get; private set; }
         public StealthSim Sim => Run?.Sim;
         public StickInput Stick => stickInput;
@@ -98,7 +103,8 @@ namespace Hidden.Game
             if (booted) return;
             booted = true;
             levels = Array.ConvertAll(levelFiles, file => JsonUtility.FromJson<LevelDef>(file.text));
-            generators = new LevelGenerator[levels.Length];
+            together = JsonUtility.FromJson<LevelDef>(config.togetherLevel.text);
+            generators = new LevelGenerator[levels.Length + 1, 2];
             seedSource = new Rng((ulong)DateTime.UtcNow.Ticks);
             hud.Bind(current + 1, config.stealth.lives.count, config.view);
             hud.RestartRequested += RestartFromPanel;
@@ -164,9 +170,29 @@ namespace Hidden.Game
         public void Choose(int index)
         {
             Boot();
+            friend = 0;
             current = index;
             hud.ShowLevel(index + 1);
             escaped.ShowLevel(index + 1);
+        }
+
+        // The level for two, with a prisoner who trusts the player enough.
+        public void PlayTogether(int room)
+        {
+            Boot();
+            if (!Save.EscapesWith(room)) return;
+            friend = room;
+            hud.ShowTitle(Strings.Get(Strings.Key.TogetherTitle, Roster.Name(room)));
+            escaped.ShowTitle(Strings.Get(Strings.Key.TogetherEscaped));
+            Restart();
+        }
+
+        LevelGenerator Generator()
+        {
+            bool open = Save.OpensDoors;
+            int level = friend > 0 ? levels.Length : current;
+            int door = open ? 1 : 0;
+            return generators[level, door] ?? (generators[level, door] = new LevelGenerator(Def, config.stealth, Save.Economy, open));
         }
 
         public void Restart() => StartAttempt(NextSeed());
@@ -195,7 +221,7 @@ namespace Hidden.Game
             ShowLevel(true);
             fittedAspect = 0f;
             long started = Stopwatch.GetTimestamp();
-            LevelGenerator generator = generators[current] ?? (generators[current] = new LevelGenerator(Def, config.stealth, Save.Economy));
+            LevelGenerator generator = Generator();
             UsedFallbackSeed = false;
             if (!generator.TryGenerate(seed, out GeneratedLevel level))
             {
@@ -208,12 +234,12 @@ namespace Hidden.Game
 
             lastSeed = seed;
             Level = level;
-            Run = new Run(level, config.stealth, lives, new Kit(Save, Def.needs), new LevelPay(Save, Def, config.stealth.lives.count));
-            kitInput.Pad.Bind(Run.Kit);
-            kitHud.Bind(Run.Kit, kitInput.Pad);
+            Run = new Run(level, config.stealth, lives, new Kit(Save, Def.needs), new LevelPay(Save, Def, config.stealth.lives.count, friend), friend > 0);
+            kitInput.Pad.Bind(Run.Kit, friend > 0);
+            kitHud.Bind(Run.Kit, kitInput.Pad, friend > 0 ? Roster.Name(friend) : null);
             TeachTheStart();
             levelView.Build(level.Map);
-            actors.Bind(Sim, level, Run.Weapon, Run.Loot, Save.Ties.Ways > 0);
+            actors.Bind(Sim, level, Run.Weapon, Run.Loot, Save.Ties.Ways > 0, friend);
             LetGo();
             hud.StartLives(Run.Lives);
             hud.Hide();
@@ -226,14 +252,23 @@ namespace Hidden.Game
             DevLog(UsedFallbackSeed, level, GenerationMilliseconds);
         }
 
-        // What the level hides comes first, then what a friend's steps are, then while the level is new what its items are for, or how stealing works.
+        // What the level hides comes first, then what a friend's steps are, then how to go with a friend, what the items are for or how stealing works.
         void TeachTheStart()
         {
             var lines = new List<string>();
             Loot loot = Run.Loot;
             if (loot.ThingWaits) lines.Add(Strings.Get(Strings.Key.HintThing, Roster.Name(Save.Help.Room), ThingCatalogue.Name(loot.Thing)));
-            if (Save.Ties.Ways > 0) lines.Add(Strings.Get(Strings.Key.HintWay));
-            if (!Save.HasWon(Def.id) && Def.NeedsItems)
+            bool steps = Save.Ties.Ways > 0;
+            if (steps) lines.Add(Strings.Get(Def.NeedsItems ? Strings.Key.HintWayItems : Strings.Key.HintWay));
+            if (friend > 0)
+            {
+                if (!Save.Ties.EscapedBefore)
+                {
+                    lines.Add(Strings.Get(Strings.Key.TogetherPress, Roster.Name(friend)));
+                    lines.Add(Strings.Get(Save.OpensDoors ? Strings.Key.HintDoorOpen : Strings.Key.HintDoorShut));
+                }
+            }
+            else if (Def.NeedsItems && (steps || !Save.HasWon(Def.id)))
             {
                 foreach (NeedDef need in Def.needs) lines.Add(Strings.Get(need.Item == KitItem.Jammer ? Strings.Key.HintNeedJammer : Strings.Key.HintNeedBottle));
             }
@@ -333,6 +368,8 @@ namespace Hidden.Game
             Boot();
             Run = null;
             Level = null;
+            // Puts the titles back too.
+            if (friend > 0) Choose(current);
             panelShown = false;
             hud.Hide();
             escaped.Hide();
@@ -421,11 +458,14 @@ namespace Hidden.Game
 
         void UseItems()
         {
+            if (kitInput.Pad.TryTakeCall()) CallFriend();
             if (kitInput.Pad.TryTakeThrow(out int thrown, out Vec2 aim)) Throw(thrown, aim);
             if (kitInput.Pad.TryTakeTap(out int tapped)) Tap(tapped);
         }
 
-        // Both are public so a test and the editor capture can use an item without a finger.
+        // This and the next two are public so a test and the editor capture need no finger.
+        public void CallFriend() => Sim.ToggleFriend();
+
         public void Throw(int slot, Vec2 aim)
         {
             if (Run.Kit.Left(slot) <= 0) return;
@@ -469,7 +509,7 @@ namespace Hidden.Game
         void RestartFromPanel()
         {
             if (Covered) return;
-            if (levelList.CanPlay(current))
+            if (friend > 0 || levelList.CanPlay(current))
             {
                 Restart();
                 return;
@@ -492,7 +532,7 @@ namespace Hidden.Game
             Run.Tick(stick, dt);
             if (Sim != before)
             {
-                actors.Bind(Sim, Level, Run.Weapon, loot, Save.Ties.Ways > 0);
+                actors.Bind(Sim, Level, Run.Weapon, loot, Save.Ties.Ways > 0, friend);
                 LetGo();
                 hud.ShowLives(Run.Lives);
             }
@@ -511,8 +551,12 @@ namespace Hidden.Game
                 if (!panelShown && panelTimer >= delay)
                 {
                     panelShown = true;
-                    if (Sim.Outcome == Outcome.Won) escaped.Show(Run.Reward, ThingLine(loot));
-                    else hud.Show(Sim.Outcome);
+                    if (Sim.Outcome == Outcome.Won)
+                    {
+                        escaped.ShowFriend(friend > 0 ? actors.FriendArt(friend) : null);
+                        escaped.Show(Run.Reward, ThingLine(loot));
+                    }
+                    else hud.Show(Sim.Outcome, Sim.FriendHit ? Roster.Name(friend) : null);
                 }
             }
 

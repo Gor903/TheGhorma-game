@@ -78,6 +78,21 @@ namespace Hidden.Tests.Game
             Assert.IsTrue(layout.Nothing.Y >= layout.Heading.Bottom - Eps && layout.Nothing.Bottom <= layout.Back.Y + Eps);
         }
 
+        // With both arms up a figure reaches 28 of its own units to each side, a head 13.
+        [Test]
+        public void TwoFigures_StandApart_AndInsideTheScreen()
+        {
+            var layout = new EscapedLayout(1080f, 2400f, true);
+            float reach = 28f * layout.FigureUnit;
+            float head = 13f * layout.FigureUnit;
+            Assert.GreaterOrEqual(layout.FigureFeet.X - reach, 0f);
+            Assert.LessOrEqual(layout.FriendFeet.X + reach, 1080f);
+            Assert.GreaterOrEqual(layout.FriendFeet.X - reach, layout.FigureFeet.X + head, "his hand stays off the player's face");
+            Assert.LessOrEqual(layout.Moon.Right, layout.FigureFeet.X - head);
+            Assert.AreEqual(layout.FigureFeet.X, layout.Spot.X + layout.Spot.W / 2f, Eps);
+            Assert.AreEqual(layout.FriendFeet.X, layout.FriendSpot.X + layout.FriendSpot.W / 2f, Eps);
+        }
+
         [Test]
         public void ThePiecesOfARow_StayInside_AndTheIconIsSquare()
         {

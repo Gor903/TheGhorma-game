@@ -17,6 +17,12 @@ namespace Hidden.Tests.Game
         const int Sam = 5;
         const int Ed = 9;
         const float Later = 10f;
+        const int Today = 100;
+
+        sealed class SettableDay : IDaySource
+        {
+            public int? Today { get; set; }
+        }
 
         FriendScreen screen;
         PlayerSave save;
@@ -24,7 +30,7 @@ namespace Hidden.Tests.Game
         int stories;
         int left;
 
-        void Open(int room, string trust, float width = 1080f, float height = 2400f, string money = "95")
+        void Open(int room, string trust, float width = 1080f, float height = 2400f, string money = "95", int? today = Today)
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             screen = TalkScreen.Beside<FriendScreen>(Outcome);
@@ -32,7 +38,7 @@ namespace Hidden.Tests.Game
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + money + "|trust=" + trust }, TestEconomy.Def());
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + money + "|trust=" + trust }, TestEconomy.Def(), new SettableDay { Today = today });
             favors = stories = left = 0;
             screen.FavorPressed += () => favors++;
             screen.StoryPressed += () => stories++;
@@ -132,9 +138,9 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(1, left, "the arrow always works");
         }
 
-        void OpenProtection(string money = "95", float width = 1080f, float height = 2400f)
+        void OpenProtection(string money = "95", float width = 1080f, float height = 2400f, int? today = Today, int trust = 3)
         {
-            Open(Sam, "nico:0,sam:3", width, height, money);
+            Open(Sam, "nico:0,sam:" + trust, width, height, money, today);
             screen.Hide();
             screen.OpenProtection(Sam);
         }
@@ -195,11 +201,31 @@ namespace Hidden.Tests.Game
             Assert.AreEqual((false, false, true), (screen.Paid, Shown(screen.PayButton), Shown(screen.StoryButton)), "a talk after it is a talk");
         }
 
-        [TestCase(1080f, 2400f)]
-        [TestCase(1080f, 1920f)]
-        public void EveryTextOfTheProtection_Fits(float width, float height)
+        [Test]
+        public void WithoutADay_HeKeepsThemQuiet_UntilTheNextWin()
         {
-            OpenProtection("1000", width, height);
+            OpenProtection(today: null);
+            Assert.IsTrue(save.PayProtection());
+            screen.ShowProtected();
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionNoteWin), screen.NoteText);
+        }
+
+        [Test]
+        public void WhereANoCostsNothing_NothingIsSaidOfIt()
+        {
+            OpenProtection(trust: 1);
+            Assert.AreEqual("", screen.NoteText);
+            OpenProtection(trust: 2);
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionAskNote), screen.NoteText);
+        }
+
+        [TestCase(1080f, 2400f, Today)]
+        [TestCase(1080f, 1920f, Today)]
+        [TestCase(1080f, 2400f, null)]
+        [TestCase(1080f, 1920f, null)]
+        public void EveryTextOfTheProtection_Fits(float width, float height, int? today)
+        {
+            OpenProtection("1000", width, height, today);
             TalkChecks.EveryTextFits(screen);
             Assert.IsTrue(save.PayProtection());
             screen.ShowProtected();

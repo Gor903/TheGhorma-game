@@ -33,6 +33,11 @@ namespace Hidden.Game
         const float GrassHeight = 152f;
         const float FeetX = 560f;
         const float FeetY = 880f;
+        // Two raise their arms side by side, so neither hand crosses the other's face, and the moon leaves the place of the second head.
+        const float PairFeetX = 440f;
+        const float FriendFeetX = 820f;
+        const float MoonX = 800f;
+        const float PairMoonX = 100f;
         const float SpotWidth = 398f;
         const float SpotHeight = 96f;
         const float CoreWidth = 208f;
@@ -57,11 +62,13 @@ namespace Hidden.Game
         readonly float columnX;
         readonly float width;
         readonly float height;
+        readonly bool pair;
 
         public float Unit { get; }
 
-        public EscapedLayout(float width, float height)
+        public EscapedLayout(float width, float height, bool pair = false)
         {
+            this.pair = pair;
             this.width = width;
             this.height = height;
             Unit = Math.Min(width / ConceptWidth, height / ConceptHeight);
@@ -74,15 +81,19 @@ namespace Hidden.Game
 
         public Box Stage => new Box(0f, HeaderHeight * Unit, width, StageHeight * Unit);
         public Box Grass => new Box(0f, GrassY * Unit, width, GrassHeight * Unit);
-        public Box Moon => At(800f, 280f, 120f, 120f);
+        public Box Moon => At(pair ? PairMoonX : MoonX, 280f, 120f, 120f);
         public Box Gate => At(90f, 420f, 220f, 380f);
         public Box Opening => At(130f, 470f, 140f, 330f);
         // The middle of his feet.
-        public Box FigureFeet => At(FeetX, FeetY, 0f, 0f);
+        public Box FigureFeet => At(HisX, FeetY, 0f, 0f);
+        // The friend he escaped with stands beside him.
+        public Box FriendFeet => At(FriendFeetX, FeetY, 0f, 0f);
         public float FigureUnit => FigureArtUnit * Unit;
         // The floor marks under his feet: the lit ring and the dark middle.
-        public Box Spot => At(FeetX - SpotWidth / 2f, FeetY - SpotHeight / 2f, SpotWidth, SpotHeight);
-        public Box SpotCore => At(FeetX - CoreWidth / 2f, FeetY - CoreHeight / 2f, CoreWidth, CoreHeight);
+        public Box Spot => Mark(HisX, SpotWidth, SpotHeight);
+        public Box SpotCore => Mark(HisX, CoreWidth, CoreHeight);
+        public Box FriendSpot => Mark(FriendFeetX, SpotWidth, SpotHeight);
+        public Box FriendSpotCore => Mark(FriendFeetX, CoreWidth, CoreHeight);
 
         public Box Heading => At(Side, HeadingY, ConceptWidth - 2f * Side, HeadingHeight);
         public Box Row(int i) => At(Side, RowsY + RowPitch * i, ConceptWidth - 2f * Side, RowHeight);
@@ -102,6 +113,10 @@ namespace Hidden.Game
 
         // Measured from the real bottom edge, so a tall screen keeps it under the thumb.
         public Box Back => Bottom(Side, ConceptWidth - 2f * Side, BackAboveBottom + BackHeight, BackHeight);
+
+        float HisX => pair ? PairFeetX : FeetX;
+
+        Box Mark(float x, float w, float h) => At(x - w / 2f, FeetY - h / 2f, w, h);
 
         Box Amount(float w) => new Box((ConceptWidth - 2f * Side - AmountInset - w) * Unit, 0f, w * Unit, RowHeight * Unit);
 

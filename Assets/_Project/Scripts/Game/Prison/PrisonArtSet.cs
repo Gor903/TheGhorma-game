@@ -106,7 +106,10 @@ namespace Hidden.Game
             layers[(int)WearLayer.Neck] = new WearSprites(neck, neck, neck);
             layers[(int)WearLayer.NearHand] = new WearSprites(nearHand, nearHand, nearHand);
             layers[(int)WearLayer.FarHand] = new WearSprites(farHand, farHand, farHand);
-            return new DressedArt(plain.body.WithHead(head), layers, null, moods == null ? null : new MoodSprites(this, moods));
+            CharacterArt body = plain.body.WithHead(head);
+            // There is no drawing of him from behind, and a face on his back would look the wrong way.
+            body.headBack = bare;
+            return new DressedArt(body, layers, null, moods == null ? null : new MoodSprites(this, moods));
         }
     }
 }

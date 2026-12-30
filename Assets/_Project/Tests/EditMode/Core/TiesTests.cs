@@ -232,6 +232,15 @@ namespace Hidden.Tests.Core
             Assert.AreEqual((5, 2, true), (Again().Money, Again().Trust.Of(Sam), Again().Protected));
         }
 
+        // He was told that his next job for him pays nothing, and this one was it.
+        [Test]
+        public void TheJobForProtection_AlsoPaysAFavorBack()
+        {
+            PlayerSave save = Load("1|trust=nico:0,sam:3|ties=owe_sam:1,owe_ed:1");
+            save.WorkForProtection();
+            Assert.AreEqual((false, true, true), (Again().Ties.Owes(Sam), Again().Ties.Owes(Ed), Again().Protected));
+        }
+
         [Test]
         public void ProtectionOfAnUnknownDay_LastsThroughTheDayThatBecomesKnown()
         {

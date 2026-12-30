@@ -350,7 +350,7 @@ namespace Hidden.Core
 
         public bool HasStory(int room) => room > NoRoom && Trust.Of(room) >= Economy.relations.storyTrust && !Ties.KnowsStory(room);
 
-        // His story comes with the safe way through a level, shown until that level is won.
+        // His story comes with the way out of a level, shown until that level is won.
         public bool HearStory(int room)
         {
             if (!HasStory(room)) return false;
@@ -373,6 +373,9 @@ namespace Hidden.Core
                 return until.HasValue && (!days.Today.HasValue || until == days.Today);
             }
         }
+
+        // The day it was bought on is unknown, so a win ends it.
+        public bool ProtectedUntilWin => Ties.GuardDay == 0;
 
         // He offers it only while somebody else could tell on the player.
         public bool NeedsProtection
@@ -408,21 +411,24 @@ namespace Hidden.Core
             return Saved(true);
         }
 
-        // The other way to pay: a job for nothing, in the same write as what it brings.
+        // The other way to pay: a job for nothing, in the same write as what it brings; it is also the free job a favor of his costs.
         public void WorkForProtection()
         {
             Ties.Guard(days.Today);
             Loan.CountDown();
+            Ties.Owe(ProtectorRoom, false);
             Please(ProtectorRoom);
             Write();
         }
 
         // He takes a no badly, but not so badly that he throws the player out.
+        public bool MindsANo => Trust.Of(ProtectorRoom) > 1;
+
         public void RefuseProtection()
         {
             int protector = ProtectorRoom;
             refused = true;
-            if (Trust.Of(protector) > 1) Trust.Lower(protector);
+            if (MindsANo) Trust.Lower(protector);
             Write();
         }
 

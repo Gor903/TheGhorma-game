@@ -130,6 +130,55 @@ namespace Hidden.Tests.Game
             Assert.IsFalse(input.Pad.TryTakeTap(out _));
         }
 
+        static void AddCall(KitPad pad)
+        {
+            pad.Bind(new Kit(), true);
+            pad.LayCall(new Vec2(50f, 50f), new Vec2(280f, 110f));
+        }
+
+        static readonly Vector2 OnCall = new Vector2(100f, 100f);
+
+        [Test]
+        public void TheCallButton_WorksWithASecondFinger_AndAQuickTap()
+        {
+            AddCall(input.Pad);
+            BeginTouch(Thumb, new Vector2(400f, 600f));
+            input.Poll(true);
+            Assert.IsFalse(input.Pad.TryTakeCall());
+            BeginTouch(2, OnCall);
+            input.Poll(true);
+            Assert.IsTrue(input.Pad.TryTakeCall());
+            Assert.IsFalse(input.Pad.TryTakeCall(), "one press is one call");
+            EndTouch(2, OnCall);
+            input.Poll(true);
+            Assert.IsFalse(input.Pad.TryTakeCall());
+
+            BeginTouch(3, OnCall);
+            EndTouch(3, OnCall);
+            input.Poll(true);
+            Assert.IsTrue(input.Pad.TryTakeCall(), "down and up between two frames");
+        }
+
+        [Test]
+        public void AFingerHeldThroughALostLife_CallsNobody()
+        {
+            AddCall(input.Pad);
+            BeginTouch(Thumb, OnCall);
+            input.Poll(true);
+            input.Cancel();
+            input.Poll(true);
+            EndTouch(Thumb, OnCall);
+            input.Poll(true);
+            Assert.IsFalse(input.Pad.TryTakeCall());
+        }
+
+        [Test]
+        public void WithoutAFriend_ThatPlaceIsNoButton()
+        {
+            input.Pad.LayCall(new Vec2(50f, 50f), new Vec2(280f, 110f));
+            Assert.IsFalse(input.Pad.Calls || input.Pad.Covers(new Vec2(OnCall.x, OnCall.y)));
+        }
+
         [Test]
         public void TheMouse_AimsToo_WhenThereIsNoTouchscreen()
         {

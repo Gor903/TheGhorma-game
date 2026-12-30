@@ -219,7 +219,7 @@ namespace Hidden.Editor
             Befriend(game, "slick", trust);
         }
 
-        // Trust enough for the noise, the favors, the stories and the safe ways.
+        // Trust enough for the noise, the favors, the stories and the ways out.
         [MenuItem(RelationsMenu + "Everybody Trusts You (4)")]
         public static void EverybodyTrustsYou() => BefriendAll(4);
 
@@ -260,15 +260,15 @@ namespace Hidden.Editor
         }
 
         // Ed's story, heard without the walk to his cell.
-        [MenuItem(RelationsMenu + "A Safe Way in the Next Level")]
-        public static void ASafeWay()
+        [MenuItem(RelationsMenu + "A Way Out in the Next Level")]
+        public static void AWayOut()
         {
             GameController game = AtHome();
             game.Save.Befriend(Ed, game.Save.Economy.relations.storyTrust);
             bool told = game.Save.HearStory(Ed);
             game.Home.ShowChange();
-            if (told) Debug.Log("[Hidden] the next level shows a safe way until it is won");
-            else Debug.LogWarning("[Hidden] " + Roster.Name(Ed) + " told his story already; safe ways left: " + game.Save.Ties.Ways);
+            if (told) Debug.Log("[Hidden] the next level shows a way out until it is won");
+            else Debug.LogWarning("[Hidden] " + Roster.Name(Ed) + " told his story already; ways out left: " + game.Save.Ties.Ways);
         }
 
         [MenuItem(RelationsMenu + "Start Relations Over")]
@@ -287,7 +287,7 @@ namespace Hidden.Editor
         [MenuItem(RelationsMenu + "Everybody Is a Best Friend (5)", true)]
         [MenuItem(RelationsMenu + "Big Sam Asks", true)]
         [MenuItem(RelationsMenu + "A Favor and a Story From Nico", true)]
-        [MenuItem(RelationsMenu + "A Safe Way in the Next Level", true)]
+        [MenuItem(RelationsMenu + "A Way Out in the Next Level", true)]
         [MenuItem(RelationsMenu + "Start Relations Over", true)]
         static bool CanChangeRelations() => AtHome() != null;
 

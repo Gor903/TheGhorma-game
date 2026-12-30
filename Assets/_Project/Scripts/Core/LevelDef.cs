@@ -33,6 +33,7 @@ namespace Hidden.Core
             if (!(fastSeconds >= 0f)) problems.Add("fastSeconds must not be negative");
             ValidateNeeds(grid, problems);
             if (together && NeedsItems) problems.Add("a level for two cannot need items, which its check does not use");
+            if (NeedsItems && grid != null && Array.Exists(map, row => row.IndexOf('D') >= 0)) problems.Add("a level that needs items cannot have a heavy door, which a friend may open");
             if (slots == null) return problems;
             for (int i = 0; i < slots.Length; i++)
             {

@@ -59,12 +59,17 @@ namespace Hidden.Core
                 Cell? envelope = EnvelopeSpots.Pick(envelopeSpots, seed);
                 level = new GeneratedLevel(seed, map, enemies, solution, attempt, envelope, EnvelopeSpots.PickThing(envelopeSpots, seed, envelope), plan);
                 if (planner != null && !planner.Works(level)) continue;
-                if (together && !WorksForTwo(level)) continue;
+                if (together && !FairForTwo(level)) continue;
                 return true;
             }
             level = null;
             return false;
         }
+
+        bool FairForTwo(GeneratedLevel level) =>
+            level.Solution.Seconds <= config.friend.mostSeconds
+            && solver.StaysUnseen(level.Enemies, Companion.StartOf(map), config.generation.unseenStartSeconds)
+            && WorksForTwo(level);
 
         // Walks the way out with the friend behind; he comes a moment later, so an unseen way for one is not always one for two.
         bool WorksForTwo(GeneratedLevel level)
@@ -80,7 +85,7 @@ namespace Hidden.Core
                 for (int tick = 0; tick < ticksPerStep; tick++)
                 {
                     sim.Tick(stick, dt);
-                    if (sim.Seen) return false;
+                    if (sim.HighestSuspicion > config.friend.mostSuspicion) return false;
                 }
             }
             for (int tick = 0; tick < ticksPerStep && sim.Outcome == Outcome.Playing; tick++) sim.Tick(Vec2.Zero, dt);

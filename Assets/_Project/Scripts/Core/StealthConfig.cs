@@ -16,5 +16,6 @@ namespace Hidden.Core
         public SolverConfig solver = new SolverConfig();
         public StickConfig stick = new StickConfig();
         public LivesConfig lives = new LivesConfig();
+        public FriendConfig friend = new FriendConfig();
     }
 }

@@ -16,7 +16,7 @@ namespace Hidden.Editor
         const ulong FallbackSeed = 7;
         const float Level01FastSeconds = 30f;
 
-        // Rows are listed top first; P start, E exit, # wall, C crate, s shadow.
+        // Rows are listed top first; P start, E exit, # wall, C crate, s shadow, D heavy door.
         static readonly string[] Level01Map =
         {
             "########EE##",
@@ -161,6 +161,41 @@ namespace Hidden.Editor
             },
         };
 
+        const float TogetherFastSeconds = 40f;
+
+        // Outside All, so it is in no list, no count and no request.
+        public static LevelDef Together() => new LevelDef
+        {
+            id = "together01",
+            fallbackSeed = FallbackSeed,
+            fastSeconds = TogetherFastSeconds,
+            together = true,
+            map = new[]
+            {
+                "#EE#########",
+                "#..........#",
+                "#....C..ss.#",
+                "#..........#",
+                "###D####..##",
+                "#...##.....#",
+                "#.s.##..C..#",
+                "#.s.##.....#",
+                "#..........#",
+                "#.....C....#",
+                "####..######",
+                "#......C..s#",
+                "#..C......s#",
+                "#.P........#",
+                "############",
+            },
+            slots = new[]
+            {
+                Patrol("yard", Route(2, 11, 9, 11, 9, 13, 2, 13), Route(4, 11, 9, 11, 9, 13, 4, 13)),
+                Patrol("room", Route(7, 7, 10, 7, 10, 9, 7, 9), Route(6, 6, 10, 6, 10, 9, 6, 9)),
+                Camera("watch", Mount(10.9f, 3.5f, 190f), Mount(1.1f, 8.5f, -30f)),
+            },
+        };
+
         // In the order they are played, which is the order of the list and of the level numbers.
         public static LevelDef[] All() => new[] { Level01(), Level02(), Level03(), Level04() };
 
@@ -171,6 +206,8 @@ namespace Hidden.Editor
             Directory.CreateDirectory(Folder);
             return Array.ConvertAll(All(), Write);
         }
+
+        public static TextAsset WriteTogether() => Write(Together());
 
         static TextAsset Write(LevelDef def)
         {

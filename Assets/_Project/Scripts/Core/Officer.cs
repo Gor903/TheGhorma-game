@@ -83,9 +83,9 @@ namespace Hidden.Core
             aimedSeconds = focused && State == OfficerState.Alert ? aimedSeconds + dt : 0f;
         }
 
-        // Whether somebody there would catch his eye now, which decides whom he goes after when there are two.
-        internal bool WouldNotice(Vec2 at, float rangeMultiplier) =>
-            !Stopped && (IsNear(at, config.contactDistance) || Vision.Exposure(map, Pose, view, at, rangeMultiplier, smoke) > 0f);
+        // How well he would see somebody there now, which decides whom he goes after when there are two.
+        internal float Notice(Vec2 at, float rangeMultiplier) =>
+            Stopped ? 0f : IsNear(at, config.contactDistance) ? 1f : Vision.Exposure(map, Pose, view, at, rangeMultiplier, smoke);
 
         public void RaiseAlert(Vec2 at)
         {

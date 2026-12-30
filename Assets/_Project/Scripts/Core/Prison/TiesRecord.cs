@@ -4,7 +4,7 @@ using System.Globalization;
 
 namespace Hidden.Core
 {
-    // What the player and the prisoners owe each other beyond trust: jobs for favors, told stories, the safe ways still to be shown, the friends he escaped with and the day of protection; "owe_ed:1,story_tom:1,ways:2,guard:20800" in the save.
+    // What the player and the prisoners owe each other beyond trust: jobs for favors, told stories, the ways out still to be shown, the friends he escaped with and the day of protection; "owe_ed:1,story_tom:1,ways:2,guard:20800" in the save.
     public sealed class TiesRecord
     {
         const string OwePrefix = "owe_";
@@ -42,7 +42,18 @@ namespace Hidden.Core
         // They were out together once, which pays the first time.
         public bool EscapedWith(int room) => Of(FreeWords[room]) > 0;
 
-        // Levels whose safe way is still to be shown; one is used up by a win.
+        // Out with anybody at all, so the rules need no telling.
+        public bool EscapedBefore
+        {
+            get
+            {
+                for (int room = 1; room < FreeWords.Length; room++)
+                    if (EscapedWith(room)) return true;
+                return false;
+            }
+        }
+
+        // Levels whose way out is still to be shown; one is used up by a win.
         public int Ways => Math.Min(Of(WaysWord), PrisonMap.Rooms);
 
         // The day until whose end nobody tells the guard, zero for one that was not known, or null when nobody was asked.

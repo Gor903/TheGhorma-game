@@ -10,6 +10,7 @@ namespace Hidden.Game
     {
         const float MoneyGap = 56f;
         const float BillGap = 12f;
+        const float MoneyRoom = 160f;
 
         [SerializeField] Text levelLabel;
         [SerializeField] Image moneyBill;
@@ -33,6 +34,7 @@ namespace Hidden.Game
 
         Image[] hearts = new Image[0];
         int usual;
+        int titleFont;
         ViewConfig view;
 
         public event Action RestartRequested;
@@ -54,9 +56,11 @@ namespace Hidden.Game
         public Color HeartColour(int index) => hearts[index].color;
 
         // Before the balance, which stands behind the label.
-        public void ShowLevel(int levelNumber)
+        public void ShowLevel(int levelNumber) => ShowTitle(Strings.Get(Strings.Key.LevelNumber, levelNumber));
+
+        public void ShowTitle(string words)
         {
-            levelLabel.text = Strings.Get(Strings.Key.LevelNumber, levelNumber);
+            levelLabel.text = words;
             PlaceMoney(hearts.Length);
         }
 
@@ -64,6 +68,7 @@ namespace Hidden.Game
         {
             this.view = view;
             usual = lives;
+            if (titleFont == 0) titleFont = levelLabel.fontSize;
             BuildHearts(lives);
             ShowLives(lives);
             levelLabel.text = Strings.Get(Strings.Key.LevelNumber, levelNumber);
@@ -72,6 +77,9 @@ namespace Hidden.Game
             caughtKitLabel.text = Strings.Get(Strings.Key.EscapeKit);
             caughtBackLabel.text = Strings.Get(Strings.Key.BackToPrison);
             PlaceMoney(lives);
+            ShopUi.ShrinkToFit(caughtTitle);
+            caughtTitle.resizeTextMaxSize = caughtTitle.fontSize;
+            caughtTitle.resizeTextMinSize = caughtTitle.fontSize / 2;
 
             Listen(caughtButton, RaiseRestart);
             Listen(caughtShopButton, RaiseShop);
@@ -84,11 +92,8 @@ namespace Hidden.Game
         public void StartLives(int lives)
         {
             int most = Math.Max(usual, lives);
-            if (most != hearts.Length)
-            {
-                BuildHearts(most);
-                PlaceMoney(most);
-            }
+            if (most != hearts.Length) BuildHearts(most);
+            PlaceMoney(most);
             ShowLives(lives);
         }
 
@@ -101,9 +106,16 @@ namespace Hidden.Game
         // Called only when the balance changes, so the text is never built per frame.
         public void ShowMoney(int amount) => moneyLabel.text = MoneyText.Of(amount);
 
-        // Between the level label and the hearts; a long number shrinks instead of running into them.
+        // Public for the frame capture, whose canvas has its real width only while a picture is taken.
+        public void Relayout() => PlaceMoney(hearts.Length);
+
+        // Between the level label and the hearts; a long title shrinks until the longest balance has room on one line.
         void PlaceMoney(int lives)
         {
+            float bar = ((RectTransform)levelLabel.transform.parent).rect.width;
+            float room = bar + heartRow.offsetMax.x - lives * heartSpacing - levelLabel.rectTransform.offsetMin.x - MoneyGap - moneyBill.rectTransform.sizeDelta.x - BillGap - MoneyRoom;
+            levelLabel.fontSize = titleFont;
+            if (levelLabel.preferredWidth > room) levelLabel.fontSize = Mathf.Max(titleFont / 3, Mathf.FloorToInt(titleFont * room / levelLabel.preferredWidth));
             float x = levelLabel.rectTransform.offsetMin.x + levelLabel.preferredWidth + MoneyGap;
             moneyBill.rectTransform.anchoredPosition = new Vector2(x, 0f);
             RectTransform label = moneyLabel.rectTransform;
@@ -130,9 +142,13 @@ namespace Hidden.Game
             }
         }
 
-        public void Show(Outcome outcome)
+        // The friend's name when he was the one they got.
+        public void Show(Outcome outcome, string friend = null)
         {
-            caughtTitle.text = Strings.Get(outcome == Outcome.Shot ? Strings.Key.Shot : Strings.Key.Caught);
+            bool shot = outcome == Outcome.Shot;
+            caughtTitle.text = friend == null
+                ? Strings.Get(shot ? Strings.Key.Shot : Strings.Key.Caught)
+                : Strings.Get(shot ? Strings.Key.TogetherShot : Strings.Key.TogetherCaught, friend);
             caughtPanel.SetActive(outcome == Outcome.Caught || outcome == Outcome.Shot);
         }
 

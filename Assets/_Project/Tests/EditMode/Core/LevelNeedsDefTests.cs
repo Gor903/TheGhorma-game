@@ -36,6 +36,17 @@ namespace Hidden.Tests.Core
             Refused(def, "lure " + new Cell(0, 0) + " is blocked");
         }
 
+        // An open door would let the player out without them, and then the check finds no level at all.
+        [Test]
+        public void AHeavyDoor_CannotStandInALevelThatNeedsItems()
+        {
+            LevelDef def = LaterLevels.Four();
+            def.map[1] = def.map[1].Substring(0, 5) + "D" + def.map[1].Substring(6);
+            Refused(def, "heavy door");
+            def.needs = null;
+            CollectionAssert.IsEmpty(def.Validate());
+        }
+
         [Test]
         public void ANegativeSweep_IsRefused()
         {

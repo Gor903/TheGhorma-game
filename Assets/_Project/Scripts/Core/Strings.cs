@@ -23,6 +23,14 @@ namespace Hidden.Core
             public const string TogetherCome = "together_come";
             public const string TogetherMissing = "together_missing";
             public const string TogetherHint = "together_hint";
+            public const string TogetherTitle = "together_title";
+            public const string TogetherEscaped = "together_escaped";
+            public const string TogetherCaught = "together_caught";
+            public const string TogetherShot = "together_shot";
+            public const string TogetherCall = "together_call";
+            public const string TogetherPress = "together_press";
+            public const string HintDoorShut = "hint_door_shut";
+            public const string HintDoorOpen = "hint_door_open";
             public const string TogetherSeen = "together_seen";
             public const string SkillDoors = "skill_doors";
             public const string FavorAsk = "favor_ask";
@@ -39,6 +47,7 @@ namespace Hidden.Core
             public const string GossipTitle = "gossip_title";
             public const string LoanHonest = "loan_honest";
             public const string HintWay = "hint_way";
+            public const string HintWayItems = "hint_way_items";
             public const string TalkTo = "talk_to";
             public const string TalkHello = "talk_hello";
             public const string FavorTitle = "favor_title";
@@ -49,6 +58,7 @@ namespace Hidden.Core
             public const string FavorPayBack = "favor_pay_back";
             public const string JobPaidBack = "job_paid_back";
             public const string ProtectionNote = "protection_note";
+            public const string ProtectionNoteWin = "protection_note_win";
             public const string ProtectionAskNote = "protection_ask_note";
             public const string JobGuarded = "job_guarded";
             public const string ProtectionHint = "protection_hint";
@@ -382,6 +392,14 @@ namespace Hidden.Core
             [Key.TogetherWait] = "Wait here",
             [Key.TogetherCome] = "Come",
             [Key.TogetherMissing] = "Wait for {0}",
+            [Key.TogetherTitle] = "With {0}",
+            [Key.TogetherEscaped] = "You both escaped!",
+            [Key.TogetherCaught] = "They caught {0}!",
+            [Key.TogetherShot] = "They shot {0}!",
+            [Key.TogetherCall] = "Press \"Come\" to call {0}.",
+            [Key.TogetherPress] = "\"Wait here\" makes {0} stay. \"Come\" calls him.",
+            [Key.HintDoorShut] = "Only your friend Big Sam can open the heavy door.",
+            [Key.HintDoorOpen] = "Big Sam opened the heavy door. It is a short way.",
             [Key.TogetherHint] = "{0} walks behind you. You must both reach the exit.",
             [Key.TogetherSeen] = "They can see {0} too. Tell him to wait when you need to.",
             [Key.SkillDoors] = "Big Sam pushes heavy doors open for you.",
@@ -389,7 +407,7 @@ namespace Hidden.Core
             [Key.FavorGiven] = "Take it. You owe me one job.",
             [Key.FavorOwed] = "You owe {0} one free job",
             [Key.StoryAsk] = "Listen to his story",
-            [Key.StoryWay] = "He also showed you a safe way. You will see the steps in your next level.",
+            [Key.StoryWay] = "He also showed you a way out. You will see his steps in your next level.",
             [Key.ProtectionAsk] = "Somebody wants to tell the guard about you. I can stop him today.",
             [Key.ProtectionPay] = "Pay",
             [Key.ProtectionWork] = "Work for free",
@@ -398,7 +416,8 @@ namespace Hidden.Core
             [Key.RivalsTitle] = "{0} is not happy",
             [Key.GossipTitle] = "Friends talk",
             [Key.LoanHonest] = "He trusts you, so he lies less. Still look at the signs.",
-            [Key.HintWay] = "The steps show a safe way. Still watch the guards.",
+            [Key.HintWay] = "The steps show a way out. Stop and wait when a guard is near.",
+            [Key.HintWayItems] = "The steps show a way out, but only if you use your items.",
             [Key.TalkTo] = "Talk to {0}",
             [Key.TalkHello] = "Hey, friend. What do you need?",
             [Key.FavorTitle] = "{0} has something for you",
@@ -409,6 +428,7 @@ namespace Hidden.Core
             [Key.FavorPayBack] = "Your next job for him pays nothing. After it he can give you another thing.",
             [Key.JobPaidBack] = "Done! You owe {0} nothing now.",
             [Key.ProtectionNote] = "You are safe from him until the day ends. The shield at your cell shows it.",
+            [Key.ProtectionNoteWin] = "You are safe from him until you win a level. The shield at your cell shows it.",
             [Key.ProtectionAskNote] = "If you say no, he trusts you 1 less.",
             [Key.JobGuarded] = "Done! {0} keeps them quiet today.",
             [Key.ProtectionHint] = "{0} keeps them quiet today",
@@ -433,7 +453,7 @@ namespace Hidden.Core
             [Key.RewardStolen] = "Stolen from a guard",
             [Key.RewardStolenMany] = "Stolen from {0} guards",
             [Key.RewardNothing] = "Nothing this time. Find the envelope or steal from a guard.",
-            [Key.RewardTotal] = "Together",
+            [Key.RewardTotal] = "In all",
             [Key.HintSteal] = "Get close behind a guard and you steal {0} to {1}",
             [Key.HintStealTurns] = "No button needed. If he turns around, he sees you.",
             [Key.HintNeedBottle] = "Throw the bottle to move the guard",

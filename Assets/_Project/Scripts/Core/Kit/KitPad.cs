@@ -1,6 +1,6 @@
 namespace Hidden.Core
 {
-    // The two item buttons under the thumb: which finger holds which, where it aims and when it lets go; positions are screen pixels.
+    // The two item buttons under the thumb: which finger holds which, where it aims and when it lets go, and the button that calls a friend; positions are screen pixels.
     public sealed class KitPad
     {
         public const int Places = 2;
@@ -25,6 +25,11 @@ namespace Hidden.Core
         int thrownSlot = None;
         Vec2 thrownAim;
         int tappedSlot = None;
+        bool calls;
+        bool called;
+        // The bottom left corner.
+        Vec2 callCorner;
+        Vec2 callSize;
 
         // The slot whose button is held for a throw, or -1.
         public int HeldSlot => held == None ? None : places[held].Slot;
@@ -37,9 +42,10 @@ namespace Hidden.Core
         public KitPad() => Bind(null);
 
         // The left place is for a thrown item and the right one for a tapped item; two of a sort fill both in order.
-        public void Bind(Kit kit)
+        public void Bind(Kit kit, bool calls = false)
         {
             Cancel();
+            this.calls = calls;
             for (int i = 0; i < Places; i++) places[i].Slot = None;
             int count = kit == null ? 0 : kit.Count;
             for (int slot = 0; slot < count && slot < Places; slot++)
@@ -59,14 +65,28 @@ namespace Hidden.Core
             this.fullDrag = fullDrag;
         }
 
+        // A friend is there to be told to wait or to come.
+        public bool Calls => calls;
+
+        public void LayCall(Vec2 corner, Vec2 size)
+        {
+            callCorner = corner;
+            callSize = size;
+        }
+
         // The slot shown at a place, or -1 when it is empty.
         public int SlotAt(int place) => places[place].Slot;
 
         // True on a button, even one with nothing left, so a touch there never becomes the joystick.
-        public bool Covers(Vec2 px) => PlaceUnder(px) != None;
+        public bool Covers(Vec2 px) => OnCall(px) || PlaceUnder(px) != None;
 
         public void Press(int id, Vec2 px)
         {
+            if (OnCall(px))
+            {
+                called = true;
+                return;
+            }
             int place = PlaceUnder(px);
             if (place == None) return;
             if (!places[place].Thrown)
@@ -121,6 +141,7 @@ namespace Hidden.Core
             LetGo();
             thrownSlot = None;
             tappedSlot = None;
+            called = false;
         }
 
         public bool TryTakeThrow(out int slot, out Vec2 aim)
@@ -138,6 +159,13 @@ namespace Hidden.Core
             return slot != None;
         }
 
+        public bool TryTakeCall()
+        {
+            bool taken = called;
+            called = false;
+            return taken;
+        }
+
         void LetGo()
         {
             finger = NoFinger;
@@ -146,6 +174,9 @@ namespace Hidden.Core
             leftButton = false;
             Aim = Vec2.Zero;
         }
+
+        bool OnCall(Vec2 px) =>
+            calls && px.X >= callCorner.X && px.Y >= callCorner.Y && px.X <= callCorner.X + callSize.X && px.Y <= callCorner.Y + callSize.Y;
 
         int PlaceUnder(Vec2 px)
         {

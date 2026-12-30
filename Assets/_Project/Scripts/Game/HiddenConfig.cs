@@ -10,5 +10,7 @@ namespace Hidden.Game
         public StealthConfig stealth = new StealthConfig();
         public ViewConfig view = new ViewConfig();
         public PrisonConfig prison = new PrisonConfig();
+        // Here and not in the scene's list, so it is never one of the levels to choose.
+        public TextAsset togetherLevel;
     }
 }

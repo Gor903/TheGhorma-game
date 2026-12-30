@@ -10,6 +10,8 @@ namespace Hidden.Core
         readonly StealthConfig config;
         readonly Officer[] officers;
         readonly WallCamera[] cameras;
+        // Per guard, whether the one he saw last is the friend.
+        readonly bool[] afterFriend;
         readonly List<Flight> flights = new List<Flight>();
         readonly Smoke smoke = new Smoke();
         float bottleHearing;
@@ -23,6 +25,8 @@ namespace Hidden.Core
         public bool InShadow { get; private set; }
         public bool Hidden { get; private set; }
         public Outcome Outcome { get; private set; }
+        // The friend is the one who was caught or shot.
+        public bool FriendHit { get; private set; }
         public float Elapsed { get; private set; }
         // The friend who escapes too, or null when the player is alone.
         public Companion Friend { get; }
@@ -51,6 +55,7 @@ namespace Hidden.Core
             }
             officers = officerList.ToArray();
             cameras = cameraList.ToArray();
+            afterFriend = new bool[officers.Length];
         }
 
         public void Tick(Vec2 stick, float dt)
@@ -60,7 +65,7 @@ namespace Hidden.Core
             float rangeMultiplier = MovePlayer(stick, dt);
             Friend?.Tick(PlayerPosition, Stance, dt);
             // Two leave together or not at all.
-            if (map.IsExit(Cell.Of(PlayerPosition)) && (Friend == null || Vec2.Distance(Friend.Position, PlayerPosition) <= Companion.TogetherDistance))
+            if (map.IsExit(Cell.Of(PlayerPosition)) && (Friend == null || Vec2.Distance(Friend.Position, PlayerPosition) <= config.friend.togetherDistance))
             {
                 Outcome = Outcome.Won;
                 return;
@@ -73,8 +78,10 @@ namespace Hidden.Core
                 if (flights[i].Tick(dt)) Land(flights[i]);
             for (int i = 0; i < officers.Length; i++)
             {
-                bool friend = Friend != null && officers[i].WouldNotice(Friend.Position, Friend.RangeMultiplier)
-                    && (!officers[i].WouldNotice(PlayerPosition, rangeMultiplier) || Nearer(officers[i].Pose.Position));
+                float player = Friend == null ? 0f : officers[i].Notice(PlayerPosition, rangeMultiplier);
+                float other = Friend == null ? 0f : officers[i].Notice(Friend.Position, Friend.RangeMultiplier);
+                bool friend = GoesForFriend(player, other, officers[i].Pose.Position);
+                if (player > 0f || other > 0f) afterFriend[i] = friend;
                 officers[i].Tick(friend ? Friend.Position : PlayerPosition, friend ? Friend.RangeMultiplier : rangeMultiplier, dt);
             }
             bool jammed = Jammed;
@@ -86,15 +93,25 @@ namespace Hidden.Core
                     cameras[i].TickBlind(dt);
                     continue;
                 }
-                bool friend = Friend != null && cameras[i].WouldNotice(Friend.Position, Friend.RangeMultiplier) && !cameras[i].WouldNotice(PlayerPosition, rangeMultiplier);
+                bool friend = Friend != null && GoesForFriend(cameras[i].Notice(PlayerPosition, rangeMultiplier),
+                    cameras[i].Notice(Friend.Position, Friend.RangeMultiplier), cameras[i].Pose.Position);
                 cameras[i].Tick(friend ? Friend.Position : PlayerPosition, friend ? Friend.RangeMultiplier : rangeMultiplier, dt);
                 if (cameras[i].Alarmed) AlertOfficersNear(cameras[i].Pose.Position, friend ? Friend.Position : PlayerPosition);
             }
 
             for (int i = 0; i < officers.Length; i++)
             {
-                if (officers[i].Catches(PlayerPosition) || Friend != null && officers[i].Catches(Friend.Position)) Outcome = Outcome.Caught;
-                else if (officers[i].Fired && Outcome == Outcome.Playing) Outcome = Outcome.Shot;
+                bool caught = officers[i].Catches(PlayerPosition);
+                if (caught || Friend != null && officers[i].Catches(Friend.Position))
+                {
+                    Outcome = Outcome.Caught;
+                    FriendHit = !caught;
+                }
+                else if (officers[i].Fired && Outcome == Outcome.Playing)
+                {
+                    Outcome = Outcome.Shot;
+                    FriendHit = afterFriend[i];
+                }
             }
         }
 
@@ -105,6 +122,9 @@ namespace Hidden.Core
             Friend.ToggleWait();
             return true;
         }
+
+        // The one seen better; the nearer one when both are seen alike.
+        bool GoesForFriend(float player, float friend, Vec2 from) => friend > player || friend > 0f && friend == player && Nearer(from);
 
         // Whether the friend is the closer of the two to that place.
         bool Nearer(Vec2 to) => Vec2.Distance(Friend.Position, to) < Vec2.Distance(PlayerPosition, to);
@@ -262,6 +282,18 @@ namespace Hidden.Core
             for (int i = 0; i < cameras.Length; i++)
                 if (cameras[i].Suspicion >= config.suspicion.suspiciousAt) return true;
             return false;
+        }
+
+        // The most suspicion anybody has now, for the level check.
+        internal float HighestSuspicion
+        {
+            get
+            {
+                float most = 0f;
+                for (int i = 0; i < officers.Length; i++) most = Math.Max(most, officers[i].Suspicion);
+                for (int i = 0; i < cameras.Length; i++) most = Math.Max(most, cameras[i].Suspicion);
+                return most;
+            }
         }
 
         // Returns how far enemies can see the player now, as a fraction of their range.

@@ -147,6 +147,8 @@ namespace Hidden.Editor
         const float WayArrived = 0.02f;
         const int PauseTicks = 30;
         const int MoodSequenceTicks = 360;
+        const int MostTogetherTicks = 4000;
+        const float QuietSeconds = 1000f;
         const string MoneySave = "1|money=cash:95";
         // The day of the ad pictures, and a save whose five ads of that day are all watched.
         const int AdDay = 5;
@@ -572,6 +574,7 @@ namespace Hidden.Editor
 
             CaptureFriends(directory, controller, canvas, camera);
             CaptureBonds(directory, controller, canvas, camera);
+            CaptureTogether(directory, controller, canvas, camera);
             CaptureRelationSequences(directory, controller, canvas, camera);
         }
 
@@ -705,6 +708,95 @@ namespace Hidden.Editor
             }
             // The level's camera is still on; the home must be fitted again.
             controller.GoHome();
+        }
+
+        // The level for two: the start, the button's two faces, the open door and both ends. The game's own save is only a memory here.
+        static void CaptureTogether(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            controller.Save.ForgetRelations();
+            controller.Save.Befriend(EdRoom, TrustRecord.Most);
+            controller.PlayTogether(EdRoom);
+            if (controller.Friend != EdRoom) throw new InvalidOperationException("Ed did not come along.");
+            LevelPair(directory, "268-together-start", "269-together-start-9x16", controller, canvas, camera, () => Ticks(controller, SettleTicks));
+
+            foreach (KitItem item in new[] { KitItem.Bottle, KitItem.Jammer })
+            {
+                controller.Save.Buy(item);
+                controller.Save.Take(item);
+            }
+            LevelPair(directory, "270-together-items", "271-together-items-9x16", controller, canvas, camera, () => Ticks(controller, SettleTicks));
+            foreach (KitItem item in new[] { KitItem.Bottle, KitItem.Jammer }) controller.Save.Leave(item);
+
+            LevelPair(directory, "272-together-waits", "273-together-waits-9x16", controller, canvas, camera, () =>
+            {
+                Quiet(controller);
+                WalkOn(controller, new Cell(10, 3));
+                controller.CallFriend();
+                WalkOn(controller, new Cell(6, 3));
+                if (!controller.Sim.Friend.Hidden) throw new InvalidOperationException("Ed does not wait in the shadow.");
+            });
+            LevelPair(directory, "274-together-missing", "275-together-missing-9x16", controller, canvas, camera, () =>
+            {
+                Quiet(controller);
+                controller.CallFriend();
+                WalkOn(controller, controller.Level.Map.Exits[0]);
+                Ticks(controller, 1);
+                if (!controller.Sim.FriendMissing) throw new InvalidOperationException("Ed is not missed.");
+            });
+            LevelPair(directory, "276-together-caught", "277-together-caught-9x16", controller, canvas, camera, () =>
+            {
+                controller.StartAttempt(Seed, 1);
+                Quiet(controller, except: 0);
+                WalkOn(controller, new Cell(10, 3));
+                controller.CallFriend();
+                WalkOn(controller, new Cell(1, 1));
+                controller.Sim.Officers[0].RaiseAlert(controller.Sim.Friend.Position);
+                for (int i = 0; i < MostTogetherTicks && !controller.Hud.CaughtPanel.activeSelf; i++) controller.Advance(Vec2.Zero, Tick);
+                if (controller.Sim.Outcome != Outcome.Caught || !controller.Sim.FriendHit) throw new InvalidOperationException("Ed was not caught.");
+            });
+
+            controller.Save.Befriend(SamRoom, TrustRecord.Most);
+            LevelPair(directory, "278-together-door-open", "279-together-door-open-9x16", controller, canvas, camera, () =>
+            {
+                Quiet(controller);
+                WalkOn(controller, new Cell(3, 11));
+            });
+            LevelPair(directory, "280-together-escaped", "281-together-escaped-9x16", controller, canvas, camera, () =>
+            {
+                Quiet(controller);
+                WalkOn(controller, controller.Level.Map.Exits[0]);
+                for (int i = 0; i < MaxPanelTicks && !controller.Escaped.IsOpen; i++) controller.Advance(Vec2.Zero, Tick);
+                if (!controller.Escaped.FriendShown) throw new InvalidOperationException("Nobody stands beside him.");
+                var rows = new List<RewardLine>(FiveRewards().Lines);
+                rows.Add(new RewardLine(RewardKind.Together, controller.Save.Economy.relations.together.pay));
+                controller.Escaped.Show(new LevelReward(rows));
+            });
+            controller.GoHome();
+        }
+
+        // Each shape gets its own try, since the buttons are laid out for the screen it starts on.
+        static void LevelPair(string directory, string tall, string shortOne, GameController controller, Canvas canvas, Camera camera, Action play)
+        {
+            foreach (int height in new[] { TallHeight, Height })
+            {
+                SetScreen(controller, canvas, Width, height);
+                controller.StartAttempt(Seed);
+                play();
+                Save(directory, height == TallHeight ? tall : shortOne, Width, height, canvas, camera, escaped: controller.Escaped);
+            }
+        }
+
+        // Nobody watches while the two are put where the picture needs them.
+        static void Quiet(GameController controller, int except = -1)
+        {
+            for (int i = 0; i < controller.Sim.Officers.Count; i++)
+                if (i != except) controller.Sim.Officers[i].Freeze(QuietSeconds, Vec2.Zero);
+            controller.Sim.Jam(new JammerDef { seconds = QuietSeconds });
+        }
+
+        static void WalkOn(GameController controller, Cell cell)
+        {
+            if (!ScriptedWalk.WalkTo(controller, cell, MostTogetherTicks, Tick)) throw new InvalidOperationException("The two never came to " + cell + ".");
         }
 
         // Sam's bubble, his three answers and what paying brings; his cell is no short walk, so his screen is opened by hand.
@@ -845,7 +937,7 @@ namespace Hidden.Editor
                 Vec2 way = goal - controller.Sim.PlayerPosition;
                 controller.Advance(way.Length < WayArrived ? Vec2.Zero : way * (push / way.Length), Tick);
             });
-            if (controller.Sim.Outcome != Outcome.Playing && controller.Sim.Outcome != Outcome.Won) throw new InvalidOperationException("The safe way was not safe.");
+            if (controller.Sim.Outcome != Outcome.Playing && controller.Sim.Outcome != Outcome.Won) throw new InvalidOperationException("The way out did not hold.");
             controller.GoHome();
         }
 
@@ -1616,6 +1708,7 @@ namespace Hidden.Editor
                 if (kit != null && kit.IsOpen) kit.Relayout();
                 if (escaped != null && escaped.IsOpen) escaped.Relayout();
                 if (home != null && home.IsOpen) home.Relayout();
+                canvas.GetComponent<Hud>().Relayout();
                 afterLayout?.Invoke();
                 Canvas.ForceUpdateCanvases();
                 camera.Render();

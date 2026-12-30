@@ -51,7 +51,7 @@ namespace Hidden.Tests.Game
                 Assert.AreEqual(words[i], screen.RowText(i), "row " + i);
                 Assert.AreEqual(amounts[i], screen.RowAmount(i), "row " + i);
             }
-            Assert.AreEqual("Together +125", screen.TotalText);
+            Assert.AreEqual("In all +125", screen.TotalText);
             Assert.AreEqual("", screen.NothingText);
         }
 
@@ -65,7 +65,7 @@ namespace Hidden.Tests.Game
 
             Assert.AreEqual(words, screen.AlsoText);
             Assert.AreEqual(5, screen.RowCount, "the rewards are as they were");
-            Assert.AreEqual("Together +125", screen.TotalText);
+            Assert.AreEqual("In all +125", screen.TotalText);
 
             screen.Show(Five());
             Assert.AreEqual("", screen.AlsoText);
@@ -84,7 +84,7 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(2, screen.RowCount);
             Assert.AreEqual("Found the envelope", screen.RowText(0));
             Assert.AreEqual("Stolen from 2 guards", screen.RowText(1));
-            Assert.AreEqual("Together +33", screen.TotalText);
+            Assert.AreEqual("In all +33", screen.TotalText);
         }
 
         [Test]

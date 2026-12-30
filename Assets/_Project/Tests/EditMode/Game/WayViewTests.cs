@@ -197,6 +197,26 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(way, controller.KitHud.HintText);
         }
 
+        // The way was found with the items, so without them it leads to a guard or a camera.
+        [Test]
+        public void WhereItemsAreNeeded_TheStepsSaySo_AndWhatEachDoes_AlsoAfterAWin()
+        {
+            const string won = "1|money=cash:0,bottle:1,jammer:1|levels=level01,level02,level03,level04";
+            Boot(won + "|ties=ways:1", ItemLevel);
+            int ticks = Mathf.CeilToInt(Look.hintSeconds / Tick) + 2;
+            var said = new List<string>();
+            for (int line = 0; line < 3; line++)
+            {
+                said.Add(controller.KitHud.HintText);
+                for (int i = 0; i < ticks; i++) controller.Advance(Vec2.Zero, Tick);
+            }
+            Assert.AreEqual(Strings.Get(Strings.Key.HintWayItems), said[0]);
+            CollectionAssert.AreEquivalent(new[] { Strings.Get(Strings.Key.HintNeedBottle), Strings.Get(Strings.Key.HintNeedJammer) }, said.Skip(1));
+
+            Boot(won, ItemLevel);
+            Assert.AreEqual("", controller.KitHud.HintText, "a won level without steps says nothing");
+        }
+
         [Test]
         public void AFrameWithAWay_DoesNotAllocate()
         {

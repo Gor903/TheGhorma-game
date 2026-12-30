@@ -60,6 +60,29 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(Designed[3].needs.Length, economy.kindsPerLevel, "a free place on level 4 would let a gun come along");
         }
 
+        [Test]
+        public void TheLevelForTwo_IsBuilt_AndIsInNoList()
+        {
+            LevelDef built = LevelBuilder.Together();
+            string path = LevelBuilder.PathOf(built);
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(path);
+            Assert.IsNotNull(asset, "No level at " + path + "; run tools/bootstrap.sh levels.");
+            var shipped = JsonUtility.FromJson<LevelDef>(asset.text);
+            CollectionAssert.IsEmpty(shipped.Validate());
+            Assert.AreEqual(JsonUtility.ToJson(TogetherTests.Level()), JsonUtility.ToJson(shipped));
+            CollectionAssert.DoesNotContain(System.Array.ConvertAll(LevelBuilder.All(), d => d.id), built.id);
+
+            var config = AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath);
+            Assert.AreEqual(asset, config.togetherLevel);
+            var economy = JsonUtility.FromJson<EconomyDef>(AssetDatabase.LoadAssetAtPath<TextAsset>(SceneBuilder.EconomyPath).text);
+            foreach (bool open in new[] { false, true })
+            {
+                var generator = new LevelGenerator(shipped, config.stealth, economy, open);
+                Assert.IsTrue(generator.TryGenerate(shipped.fallbackSeed, out _), "fallback, open " + open);
+                for (ulong seed = 0; seed < 50; seed++) Assert.IsTrue(generator.TryGenerate(seed, out _), "seed " + seed + ", open " + open);
+            }
+        }
+
         // A prisoner's thing needs a second place besides the envelope's.
         [Test]
         public void EveryLevel_HasTwoPlacesToHideThings()

@@ -19,13 +19,13 @@ namespace Hidden.Tests.Core
         {
             id = "together01",
             fallbackSeed = 7,
-            fastSeconds = 60f,
+            fastSeconds = 40f,
             together = true,
             map = new[]
             {
                 "#EE#########",
                 "#..........#",
-                "#....C...s.#",
+                "#....C..ss.#",
                 "#..........#",
                 "###D####..##",
                 "#...##.....#",
@@ -36,7 +36,7 @@ namespace Hidden.Tests.Core
                 "####..######",
                 "#......C..s#",
                 "#..C......s#",
-                "#P.........#",
+                "#.P........#",
                 "############",
             },
             slots = new[]
@@ -63,6 +63,14 @@ namespace Hidden.Tests.Core
 
         static StealthSim InTheHall(params EnemySpec[] enemies) => new StealthSim(Empty(Hall, enemies), Config, true);
 
+        static StealthSim InALongHall()
+        {
+            string wall = new string('#', 40);
+            return new StealthSim(Empty(new[] { wall, "#P" + new string('.', 36) + "E#", wall }), Config, true);
+        }
+
+        static float Between(StealthSim sim) => Vec2.Distance(sim.PlayerPosition, sim.Friend.Position);
+
         static void Go(StealthSim sim, float push, float seconds)
         {
             for (float t = 0f; t < seconds; t += Dt) sim.Tick(new Vec2(push, 0f), Dt);
@@ -73,10 +81,10 @@ namespace Hidden.Tests.Core
         {
             StealthSim sim = InTheHall();
             Go(sim, Walk, 2f);
-            Assert.AreEqual(Companion.Gap, sim.PlayerPosition.X - sim.Friend.Position.X, 0.2f);
+            Assert.AreEqual(Config.friend.gap, sim.PlayerPosition.X - sim.Friend.Position.X, 0.2f);
             Assert.AreEqual(Stance.Walk, sim.Friend.Stance);
             Go(sim, 0f, 1f);
-            Assert.AreEqual(Companion.Gap, sim.PlayerPosition.X - sim.Friend.Position.X, 0.06f);
+            Assert.AreEqual(Config.friend.gap, sim.PlayerPosition.X - sim.Friend.Position.X, 0.06f);
             Assert.AreEqual(Stance.Still, sim.Friend.Stance);
         }
 
@@ -106,6 +114,113 @@ namespace Hidden.Tests.Core
             sim.ToggleFriend();
             Go(sim, 0f, 8f);
             Assert.AreEqual((Outcome.Won, false), (sim.Outcome, sim.FriendMissing));
+        }
+
+        [Test]
+        public void HeStartsBesideThePlayer()
+        {
+            var sim = new StealthSim(Empty(Level().map), Config, true);
+            Assert.AreEqual((2.5f, 1.5f), (sim.PlayerPosition.X, sim.PlayerPosition.Y));
+            Assert.AreEqual((1.5f, 1.5f), (sim.Friend.Position.X, sim.Friend.Position.Y));
+        }
+
+        [Test]
+        public void WhenThePlayerTurnsBack_HeDoesNotWalkOn()
+        {
+            StealthSim sim = InTheHall();
+            Go(sim, Walk, 4f);
+            float turn = sim.Friend.Position.X;
+            float farthest = turn;
+            for (float t = 0f; t < 0.4f; t += Dt)
+            {
+                sim.Tick(new Vec2(-Walk, 0f), Dt);
+                farthest = Math.Max(farthest, sim.Friend.Position.X);
+            }
+            Assert.LessOrEqual(farthest, turn + 0.1f);
+        }
+
+        [Test]
+        public void CalledAfterPacing_HeTakesTheShortWay()
+        {
+            StealthSim sim = InTheHall();
+            Go(sim, Walk, 2f);
+            sim.ToggleFriend();
+            for (int time = 0; time < 5; time++)
+            {
+                Go(sim, -Walk, 1f);
+                Go(sim, Walk, 1f);
+            }
+            sim.ToggleFriend();
+            Go(sim, 0f, 1f);
+            Assert.AreEqual(Stance.Still, sim.Friend.Stance);
+            Assert.Less(Between(sim), Config.friend.gap + 0.1f);
+        }
+
+        [Test]
+        public void CalledWhileThePlayerWalksOn_HeHurries()
+        {
+            StealthSim sim = InALongHall();
+            Go(sim, Walk, 1f);
+            sim.ToggleFriend();
+            Go(sim, Walk, 3f);
+            sim.ToggleFriend();
+            bool ran = false;
+            for (float t = 0f; t < 6f; t += Dt)
+            {
+                sim.Tick(new Vec2(Walk, 0f), Dt);
+                ran |= sim.Friend.Stance == Stance.Run;
+            }
+            Assert.Less(Between(sim), 2f * Config.friend.gap + 0.3f);
+            Assert.IsTrue(ran, "he never ran");
+        }
+
+        [Test]
+        public void ASneakingPlayer_IsNeverFollowedByARunner()
+        {
+            StealthSim sim = InALongHall();
+            Go(sim, Walk, 1f);
+            sim.ToggleFriend();
+            Go(sim, Walk, 3f);
+            sim.ToggleFriend();
+            float before = Between(sim);
+            for (float t = 0f; t < 6f; t += Dt)
+            {
+                sim.Tick(new Vec2((Config.move.deadZone + Config.move.walkFrom) / 2f, 0f), Dt);
+                Assert.AreNotEqual(Stance.Run, sim.Friend.Stance);
+            }
+            Assert.Less(Between(sim), before);
+        }
+
+        // The other one always stands nearer, but only at the edge of his eye.
+        [TestCase(4.7f, false)]
+        [TestCase(5.3f, true)]
+        public void AGuardGoesForTheOneHeSeesBest(float x, bool friend)
+        {
+            Vec2 seen = new Vec2(friend ? 4.5f : 5.5f, 1.5f);
+            float facing = (seen - new Vec2(x, 2.5f)).AngleDegrees;
+            var guard = new EnemySpec(EnemyKind.Patrol, new FixedPose(x, 2.5f, facing), Config.officer.View());
+            var sim = new StealthSim(Empty(new[] { "##########", "#........#", "#........#", "#....P..E#", "##########" }, guard), Config, true);
+            Assert.AreEqual((4.5f, 5.5f), (sim.Friend.Position.X, sim.PlayerPosition.X));
+            Go(sim, 0f, 2f);
+            Assert.AreEqual((Outcome.Shot, friend), (sim.Outcome, sim.FriendHit));
+            Assert.AreEqual(0f, Angles.Delta(facing, sim.Officers[0].Pose.Facing), 1f);
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void WhoWasCaught_IsKnown(bool friend)
+        {
+            var guard = new EnemySpec(EnemyKind.Patrol, new FixedPose(friend ? 2.5f : 14.5f, 1.5f, 90f), Config.officer.View());
+            StealthSim sim = InTheHall(guard);
+            sim.ToggleFriend();
+            // Out of everybody's sight until the player is far enough away.
+            sim.Officers[0].Freeze(5.5f, new Vec2(8.5f, 1.5f));
+            Go(sim, Walk, 5.4f);
+            Assert.AreEqual(Outcome.Playing, sim.Outcome);
+            Go(sim, 0f, 0.2f);
+            sim.Officers[0].RaiseAlert(friend ? sim.Friend.Position : sim.PlayerPosition);
+            Go(sim, 0f, 1f);
+            Assert.AreEqual((Outcome.Caught, friend), (sim.Outcome, sim.FriendHit));
         }
 
         [Test]
@@ -140,10 +255,48 @@ namespace Hidden.Tests.Core
                 for (ulong seed = 1; seed <= Seeds; seed++)
                 {
                     Assert.IsTrue(generator.TryGenerate(seed, out GeneratedLevel level), "seed " + seed);
+                    Assert.LessOrEqual(level.Solution.Seconds, Config.friend.mostSeconds, "seed " + seed);
                     longest = Math.Max(longest, level.Attempts);
                 }
                 TestContext.WriteLine((open ? "open" : "shut") + ": at most " + longest + " attempts");
             }
+        }
+
+        [Test]
+        public void TheWayOut_HoldsAtEveryFrameRate()
+        {
+            foreach (bool open in new[] { false, true })
+            {
+                var generator = new LevelGenerator(Level(), Config, null, open);
+                for (ulong seed = 1; seed <= 40; seed++)
+                {
+                    Assert.IsTrue(generator.TryGenerate(seed, out GeneratedLevel level), "seed " + seed);
+                    foreach (int rate in new[] { 60, 30, 20 }) Follow(level, 1f / rate, "seed " + seed + (open ? " open" : " shut") + " at " + rate);
+                }
+            }
+        }
+
+        static void Follow(GeneratedLevel level, float dt, string name)
+        {
+            var sim = new StealthSim(level, Config, true);
+            while (sim.Outcome == Outcome.Playing && sim.Elapsed < level.Solution.Seconds + 2f)
+            {
+                sim.Tick(Toward(sim, level.Solution.Route, dt), dt);
+                Assert.Less(Highest(sim), Config.suspicion.suspiciousAt, name);
+            }
+            Assert.AreEqual(Outcome.Won, sim.Outcome, name);
+        }
+
+        static float Highest(StealthSim sim) => sim.Officers.Select(o => o.Suspicion).Concat(sim.Cameras.Select(c => c.Suspicion)).Max();
+
+        // Follows the promised way by real frames.
+        static Vec2 Toward(StealthSim sim, IReadOnlyList<Cell> route, float dt)
+        {
+            float at = (sim.Elapsed + dt) * Config.move.walkSpeed;
+            int from = Math.Min((int)at, route.Count - 1);
+            int to = Math.Min(from + 1, route.Count - 1);
+            Vec2 way = Vec2.Lerp(route[from].Center, route[to].Center, at - (int)at) - sim.PlayerPosition;
+            return way.Length < 0.02f ? Vec2.Zero : way * (Walk / way.Length);
         }
 
         [Test]
@@ -182,7 +335,11 @@ namespace Hidden.Tests.Core
             StealthSim sim = InTheHall();
             Assert.AreEqual(0L, Allocations.During(() =>
             {
-                for (int i = 0; i < 400; i++) sim.Tick(new Vec2(i % 100 < 50 ? Walk : -Walk, 0f), Dt);
+                for (int i = 0; i < 400; i++)
+                {
+                    if (i % 90 == 89) sim.ToggleFriend();
+                    sim.Tick(new Vec2(i % 100 < 50 ? Walk : -Walk, 0f), Dt);
+                }
             }));
         }
     }

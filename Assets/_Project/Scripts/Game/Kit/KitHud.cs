@@ -5,7 +5,7 @@ using UnityEngine.UI;
 
 namespace Hidden.Game
 {
-    // The two item buttons, the hint beside them and the word over a broken bottle; it only draws, KitPad reads the fingers.
+    // The two item buttons, the hint beside them, the friend's button and the word over a broken bottle; it only draws, KitPad reads the fingers.
     public sealed class KitHud : MonoBehaviour
     {
         // The concept's pixels, in the buttons' own unit.
@@ -19,6 +19,7 @@ namespace Hidden.Game
         const float CrashHeight = 56f;
         // Never a Strings key, so no real hint can be mistaken for the teaching.
         const string TeachKey = "teach";
+        const string MissingKey = "missing";
 
         [SerializeField] Canvas canvas;
         [SerializeField] HiddenConfig config;
@@ -40,6 +41,13 @@ namespace Hidden.Game
 
         ItemButton[] buttons = new ItemButton[0];
         Text hint;
+        Image call;
+        Text callLabel;
+        // What the friend's button says now; null before it is first shown.
+        bool? callWaits;
+        // Made once per run, since they show for as long as the friend is missing at the exit.
+        string missingWords;
+        string callWords;
         Image crash;
         Text crashLabel;
         Image gain;
@@ -57,6 +65,8 @@ namespace Hidden.Game
 
         public Text Hint => hint;
         public string HintText => hint.gameObject.activeSelf ? hint.text : "";
+        public bool CallShown => call.gameObject.activeSelf;
+        public string CallText => CallShown ? callLabel.text : "";
         public bool CrashShown => crash.gameObject.activeSelf;
         public string GainText => gain.gameObject.activeSelf ? gainLabel.text : "";
         public bool ButtonShown(int place) => buttons[place].Root.gameObject.activeSelf;
@@ -66,7 +76,11 @@ namespace Hidden.Game
         // The middle of a button in screen pixels, where a finger would press it.
         public Vector2 ButtonCentre(int place) => buttons[place].Root.anchoredPosition * canvas.scaleFactor;
 
-        public void Bind(Kit kit, KitPad pad)
+        // The middle of the friend's button in screen pixels.
+        public Vector2 CallCentre => (call.rectTransform.anchoredPosition + call.rectTransform.sizeDelta / 2f) * canvas.scaleFactor;
+
+        // The friend's name when one comes along.
+        public void Bind(Kit kit, KitPad pad, string friend = null)
         {
             this.kit = kit;
             this.pad = pad;
@@ -78,6 +92,10 @@ namespace Hidden.Game
                 buttons[i].Root.gameObject.SetActive(slot >= 0);
                 if (slot >= 0) buttons[i].Icon.sprite = art.Of(kit.ItemIn(slot));
             }
+            callWaits = null;
+            call.gameObject.SetActive(false);
+            missingWords = friend == null ? null : Strings.Get(Strings.Key.TogetherMissing, friend);
+            callWords = friend == null ? null : Strings.Get(Strings.Key.TogetherCall, friend);
             laidFor = Vector4.zero;
             HideHint();
             crash.gameObject.SetActive(false);
@@ -108,6 +126,12 @@ namespace Hidden.Game
             ShopUi.ShrinkToFit(hint);
             Corner(hint.rectTransform);
             hint.rectTransform.pivot = Vector2.zero;
+            call = ShopUi.Picture(transform, "Call", square, config.view.wall);
+            Corner(call.rectTransform);
+            call.rectTransform.pivot = Vector2.zero;
+            callLabel = ShopUi.Label(call.transform, "CallLabel", font, config.view.text, TextAnchor.MiddleCenter);
+            ShopUi.Stretch(callLabel.rectTransform);
+            ShopUi.ShrinkToFit(callLabel);
             crash = ShopUi.Picture(transform, "Crash", square, config.view.background);
             Corner(crash.rectTransform);
             crashLabel = ShopUi.Label(crash.transform, "Label", font, look.noise, TextAnchor.MiddleCenter);
@@ -150,7 +174,8 @@ namespace Hidden.Game
             float right = safe.xMax;
             for (int i = 0; i < buttons.Length; i++)
                 if (pad.SlotAt(i) >= 0) right = Mathf.Min(right, layout.Centre(i).X - layout.Size / 2f);
-            var words = new KitHintLayout(width, safe.xMin, safe.yMin, right, frame.ScreenY(0f, height));
+            float below = frame.ScreenY(0f, height);
+            KitHintLayout words = pad.Calls ? LayCall(width, safe, right, below, scale) : new KitHintLayout(width, safe.xMin, safe.yMin, right, below);
             hint.fontSize = hint.resizeTextMaxSize = Mathf.RoundToInt(words.Font / scale);
             hint.resizeTextMinSize = Mathf.RoundToInt(words.SmallestFont / scale);
             hint.rectTransform.anchoredPosition = new Vector2(words.X, words.Y) / scale;
@@ -159,6 +184,18 @@ namespace Hidden.Game
             crashLabel.fontSize = Mathf.RoundToInt(CrashFont * unit);
             gain.rectTransform.sizeDelta = new Vector2(CrashWidth, CrashHeight) * unit;
             gainLabel.fontSize = Mathf.RoundToInt(CrashFont * unit);
+        }
+
+        // Returns where the hint goes beside it.
+        KitHintLayout LayCall(int width, Rect safe, float right, float below, float scale)
+        {
+            var layout = new CallLayout(width, safe.xMin, safe.yMin, right, below);
+            pad.LayCall(new Vec2(layout.X, layout.Y), new Vec2(layout.W, layout.H));
+            call.rectTransform.anchoredPosition = new Vector2(layout.X, layout.Y) / scale;
+            call.rectTransform.sizeDelta = new Vector2(layout.W, layout.H) / scale;
+            callLabel.fontSize = callLabel.resizeTextMaxSize = Mathf.RoundToInt(layout.Font / scale);
+            callLabel.resizeTextMinSize = callLabel.fontSize / 2;
+            return new KitHintLayout(width, layout.HintLeft, layout.HintBottom, right, below);
         }
 
         // Says it for a moment; saying the same again only starts the time anew.
@@ -208,7 +245,8 @@ namespace Hidden.Game
         public void Refresh(Run run, ThrowView thrown, CameraFrame frame, int width, int height, float dt)
         {
             for (int i = 0; i < buttons.Length; i++) ShowButton(buttons[i], pad.SlotAt(i), run);
-            ShowHint(run.Over, dt);
+            ShowCall(run);
+            ShowHint(run, dt);
             ShowGainChip(frame, width, height, dt);
 
             bool crashed = thrown.CrashSeconds >= 0f;
@@ -216,6 +254,18 @@ namespace Hidden.Game
             if (!crashed) return;
             var at = new Vector2(frame.ScreenX(thrown.CrashAt.X, width, height), frame.ScreenY(thrown.CrashAt.Y + config.view.kit.crashRise, height));
             crash.rectTransform.anchoredPosition = at / canvas.scaleFactor;
+        }
+
+        void ShowCall(Run run)
+        {
+            bool shown = pad.Calls && !run.Over;
+            if (call.gameObject.activeSelf != shown) call.gameObject.SetActive(shown);
+            if (!shown || callWaits == run.Sim.Friend.Waits) return;
+            bool waits = run.Sim.Friend.Waits;
+            callWaits = waits;
+            callLabel.text = Strings.Get(waits ? Strings.Key.TogetherCome : Strings.Key.TogetherWait);
+            callLabel.color = waits ? config.view.buttonText : config.view.text;
+            call.color = waits ? config.view.button : config.view.wall;
         }
 
         void ShowGainChip(CameraFrame frame, int width, int height, float dt)
@@ -251,8 +301,20 @@ namespace Hidden.Game
             b.Icon.color = new Color(1f, 1f, 1f, usable ? 1f : look.unlitAlpha);
         }
 
-        void ShowHint(bool over, float dt)
+        void ShowHint(Run run, float dt)
         {
+            bool over = run.Over;
+            string words = !run.Sim.FriendMissing ? null : run.Sim.Friend.Waits ? callWords : missingWords;
+            if (words != null)
+            {
+                // It stands until he comes, and replaces whatever was being said.
+                taughtNext = taught.Length;
+                hintKey = MissingKey;
+                hintLeft = 0f;
+                if (hint.text != words) hint.text = words;
+                if (!hint.gameObject.activeSelf) hint.gameObject.SetActive(true);
+                return;
+            }
             if (pad.HeldSlot >= 0 && kit.Left(pad.HeldSlot) > 0)
             {
                 Say(pad.Aiming ? Strings.Key.HintLetGo : pad.Cancelling ? Strings.Key.HintCancel : Strings.Key.HintThrow);
