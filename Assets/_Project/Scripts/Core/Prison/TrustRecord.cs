@@ -9,6 +9,8 @@ namespace Hidden.Core
     {
         public const int Most = 5;
         const string DoneWord = "done";
+        // No prisoner may ever be called this or the word above.
+        const string ToldWord = "told";
         const char EntrySeparator = ',';
         const char ValueSeparator = ':';
         // A damaged or hostile save stays small; real prisoners need about 9 characters each.
@@ -22,6 +24,12 @@ namespace Hidden.Core
 
         // Jobs and requests finished for any prisoner; it never falls.
         public int Done { get; private set; }
+
+        // The player has read what trust is.
+        public bool Told { get; internal set; }
+
+        // Trust that moved and back to the start still needs telling, so it counts the names, not the values.
+        public bool NeedsTelling => !Told && (Done > 0 || names.Count > 0);
 
         TrustRecord(int start)
         {
@@ -58,6 +66,7 @@ namespace Hidden.Core
         {
             var entries = new List<string>();
             if (Done > 0) entries.Add(DoneWord + ValueSeparator + Text(Done));
+            if (Told) entries.Add(ToldWord + ValueSeparator + Text(1));
             for (int i = 0; i < names.Count; i++) entries.Add(names[i] + ValueSeparator + Text(values[i]));
             return string.Join(EntrySeparator.ToString(), entries);
         }
@@ -77,6 +86,11 @@ namespace Hidden.Core
                 if (words[0] == DoneWord)
                 {
                     record.Done = Math.Min(MaxDone, Math.Max(record.Done, number));
+                    continue;
+                }
+                if (words[0] == ToldWord)
+                {
+                    record.Told |= number > 0;
                     continue;
                 }
                 int at = record.names.IndexOf(words[0]);

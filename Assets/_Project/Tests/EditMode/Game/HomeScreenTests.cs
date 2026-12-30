@@ -98,18 +98,60 @@ namespace Hidden.Tests.Game
             int read = 0;
             screen.SeenRead += () => read++;
 
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
             Assert.IsTrue(screen.SeenOpen);
             Assert.AreEqual("Back to your cell!", screen.SeenTitleText);
-            StringAssert.Contains("This request is gone", screen.SeenText);
+            StringAssert.Contains("Slick takes his request back", screen.SeenText);
 
-            screen.ShowSeen(false);
+            screen.ShowSeen(-1);
             StringAssert.Contains("In any cell you are safe.", screen.SeenText);
-            StringAssert.DoesNotContain("request is gone", screen.SeenText);
+            StringAssert.DoesNotContain("request", screen.SeenText);
+
+            screen.ShowSeen(-1, 5, 5);
+            StringAssert.Contains("carried something for Big Sam", screen.SeenText);
+            StringAssert.Contains("Big Sam trusts you less", screen.SeenText);
 
             screen.OkButton.onClick.Invoke();
             Assert.IsFalse(screen.SeenOpen);
             Assert.AreEqual(1, read);
+        }
+
+        [Test]
+        public void TheNote_SaysWhatTrustIs()
+        {
+            Open();
+            Assert.IsFalse(screen.NoteOpen);
+            int read = 0;
+            screen.NoteRead += () => read++;
+
+            screen.ShowNote();
+
+            Assert.IsTrue(screen.NoteOpen);
+            Assert.AreEqual(Strings.Get(Strings.Key.TrustNoteTitle), screen.NoteTitleText);
+            foreach (string key in new[] { Strings.Key.TrustNoteMarks, Strings.Key.TrustNoteUp, Strings.Key.TrustNoteDown, Strings.Key.TrustNoteAngry, Strings.Key.TrustNotePay })
+                StringAssert.Contains(Strings.Get(key), screen.NoteText);
+            Assert.AreEqual(3, screen.NoteMarks.Lit);
+            Assert.IsFalse(screen.NoteMarks.FrameShown);
+
+            screen.NoteOkButton.onClick.Invoke();
+            Assert.IsFalse(screen.NoteOpen);
+            Assert.AreEqual(1, read);
+        }
+
+        [Test]
+        public void TheNote_CoversTheButtons()
+        {
+            Open();
+            screen.ShowNote();
+            Canvas.ForceUpdateCanvases();
+            var cover = (RectTransform)screen.NoteCover;
+            Assert.IsTrue(cover.GetComponent<Graphic>().raycastTarget, "the cover takes the touches");
+            foreach (Button button in new[] { screen.EscapeButton, screen.JobsButton, screen.KitButton, screen.ShopButton })
+            {
+                var rect = (RectTransform)button.transform;
+                Assert.IsTrue(Covers(cover, rect), button.name + " is not under the cover");
+                Assert.Greater(Order(cover), Order(rect), button.name + " is drawn over the cover");
+            }
         }
 
         [Test]
@@ -204,18 +246,18 @@ namespace Hidden.Tests.Game
         public void ThePopup_SaysWhoseTrustFell()
         {
             Open();
-            screen.ShowSeen(true, 3);
+            screen.ShowSeen(3, -1, 3);
             StringAssert.Contains(Strings.Get(Strings.Key.SeenLetDown, Roster.Name(3)), screen.SeenText);
-            StringAssert.Contains("This request is gone", screen.SeenText);
+            StringAssert.Contains("Slick takes his request back", screen.SeenText);
         }
 
         [Test]
         public void ThePopup_WithoutAFall_NamesNobody()
         {
             Open();
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
             StringAssert.DoesNotContain("trusts you less", screen.SeenText);
-            screen.ShowSeen(false, -1);
+            screen.ShowSeen(-1);
             StringAssert.DoesNotContain("trusts you less", screen.SeenText);
         }
 
@@ -240,7 +282,7 @@ namespace Hidden.Tests.Game
         public void ThePopup_CoversTheButtons()
         {
             Open();
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
             Canvas.ForceUpdateCanvases();
             var cover = (RectTransform)screen.SeenCover;
             Assert.IsTrue(cover.GetComponent<Graphic>().raycastTarget, "the cover takes the touches");
@@ -297,7 +339,7 @@ namespace Hidden.Tests.Game
         public void ThePopupsFigures_AndTheirSign_LieInsideItsPanel(float width, float height)
         {
             Open(width, height);
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
             screen.Relayout();
             Canvas.ForceUpdateCanvases();
 
@@ -317,7 +359,7 @@ namespace Hidden.Tests.Game
         public void ThePopupsFigures_HoldTheirArmsAsInTheConcept()
         {
             Open();
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
 
             Assert.AreEqual(-10f, Mathf.DeltaAngle(0f, PopupPart("Guard/NearArm").localEulerAngles.z), Eps, "the guard's far side hangs a little out");
             Assert.AreEqual(62f, Mathf.DeltaAngle(0f, PopupPart("Guard/FarArm").localEulerAngles.z), Eps, "and his other hand reaches to the prisoner");
@@ -338,12 +380,20 @@ namespace Hidden.Tests.Game
         public void EveryText_FitsItsPlace(float width, float height)
         {
             Open(width, height);
-            screen.ShowSeen(true, 3);
+            screen.ShowNote();
             screen.ShowRank(3, 50);
             for (int room = 1; room < PrisonMap.Rooms; room++) screen.ShowTrust(room, room % 6);
             screen.Pop(2, 1);
             screen.Pop(3, -1);
             screen.StepPops(0.3f);
+            screen.ShowSeen(3, -1, 3);
+            AssertEveryTextFits();
+            screen.ShowSeen(-1, 2, 2);
+            AssertEveryTextFits();
+        }
+
+        void AssertEveryTextFits()
+        {
             Canvas.ForceUpdateCanvases();
             foreach (Text text in screen.GetComponentsInChildren<Text>())
             {
@@ -359,7 +409,7 @@ namespace Hidden.Tests.Game
         public void WordsTooWideForTheirPlace_GetSmaller_AndAreAllThere()
         {
             Open();
-            screen.ShowSeen(true);
+            screen.ShowSeen(3);
             foreach (string name in new[] { "SeenText", "Hint", "EscapeLabel" })
             {
                 Text text = screen.GetComponentsInChildren<Text>().First(t => t.name == name);

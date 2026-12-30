@@ -247,7 +247,8 @@ namespace Hidden.Tests.Core
             PrisonSim sim = Sim(Load(CarriesTomsRadio));
             sim.Letters.Ask(Nico, LetterKind.Job);
             GetSeen(sim);
-            Assert.AreEqual((Nico, Tom), (sim.LostRoom, sim.LetDownRoom));
+            Assert.AreEqual((-1, Tom), (sim.LostRoom, sim.LetDownRoom));
+            Assert.IsTrue(sim.Letters.Open(Nico), "one prisoner pays for it, not two");
         }
 
         [Test]
@@ -256,6 +257,51 @@ namespace Hidden.Tests.Core
             PrisonSim sim = Sim(Load("1"));
             GetSeen(sim);
             Assert.AreEqual(-1, sim.LetDownRoom);
+        }
+
+        [Test]
+        public void WhatTrustIs_IsToldOnce()
+        {
+            PlayerSave save = Load("1|trust=done:4,nico:3");
+            Assert.IsFalse(save.Trust.Told);
+            save.TellOfTrust();
+            save.TellOfTrust();
+            Assert.AreEqual(1, store.Saves);
+            Assert.AreEqual((true, 4, 3), (Again().Trust.Told, Again().Trust.Done, Again().Trust.Of(Nico)));
+        }
+
+        [TestCase("1", false)]
+        [TestCase("1|trust=done:1", true)]
+        [TestCase("1|trust=nico:3", true)]
+        [TestCase("1|trust=nico:1", true)]
+        [TestCase("1|trust=told:1,done:4,nico:3", false)]
+        [TestCase("1|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3", true)]
+        public void TrustIsExplained_OnceItHasMoved(string saved, bool wanted)
+        {
+            Assert.AreEqual(wanted, Load(saved).Trust.NeedsTelling);
+        }
+
+        [Test]
+        public void TrustBackAtTheStart_StillNeedsTelling()
+        {
+            PlayerSave save = Load("1|money=cash:10");
+            save.FinishJob(Laundry, 0);
+            Assert.IsFalse(save.Trust.NeedsTelling, "a job for himself moves no one's trust");
+            save.Disappoint(Nico);
+            Assert.IsTrue(save.Trust.NeedsTelling);
+            Assert.IsTrue(save.MakePeace(Nico));
+            Assert.AreEqual(1, save.Trust.Of(Nico));
+            Assert.IsTrue(save.Trust.NeedsTelling, "trust back at the start is not trust that never moved");
+            save.TellOfTrust();
+            Assert.IsFalse(save.Trust.NeedsTelling);
+            Assert.IsFalse(Again().Trust.NeedsTelling);
+        }
+
+        [Test]
+        public void TheHint_NamesWhoIsAngry()
+        {
+            Assert.AreEqual("Old Tom is angry. Go to his cell and make peace", HomeHint.Of(Load("1|trust=tom:0"), Levels));
+            Assert.AreEqual("Bring the radio to Old Tom", HomeHint.Of(Load(CarriesTomsRadio + "|trust=nico:0"), Levels));
         }
 
         [TestCase("nico:x,tom,:3,done:-4", 1, 0)]

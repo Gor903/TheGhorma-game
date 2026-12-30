@@ -57,6 +57,8 @@ namespace Hidden.Tests.Game
                 for (int j = 0; j < i; j++) Assert.IsFalse(boxes[i].Overlaps(boxes[j]), i + " over " + j);
             }
             Assert.IsTrue(screen.Contains(layout.Popup));
+            Assert.IsTrue(screen.Contains(layout.Note));
+            Assert.GreaterOrEqual(layout.Note.Y + layout.NoteOk.Y, layout.Popup.Y + layout.PopupOk.Bottom - Eps, "a double tap on the seen OK must not close the note");
             Assert.LessOrEqual(layout.Title.Right, layout.Balance.X + Eps);
 
             Assert.IsTrue(layout.Header.Contains(layout.BadgeStar) && layout.Header.Contains(layout.BadgeName) && layout.Header.Contains(layout.BadgePay), "the badge is in the header");
@@ -101,6 +103,7 @@ namespace Hidden.Tests.Game
         {
             var layout = new HomeLayout(1080f, 2400f);
             Stacked(new Box(0f, 0f, layout.Popup.W, layout.Popup.H), layout.PopupPicture, layout.PopupTitle, layout.PopupText, layout.PopupOk);
+            Stacked(new Box(0f, 0f, layout.Note.W, layout.Note.H), layout.NoteTitle, layout.NoteMarks, layout.NoteText, layout.NoteOk);
             Stacked(new Box(0f, 0f, layout.Button(0).W, layout.Button(0).H), layout.EscapeLabel, layout.EscapeLevel);
             Stacked(new Box(0f, 0f, layout.Button(1).W, layout.Button(1).H), layout.ButtonIcon, layout.ButtonLabel);
         }

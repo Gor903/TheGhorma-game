@@ -99,7 +99,7 @@ namespace Hidden.Tests.Game
         [TestCase(1080f, 1920f)]
         public void EveryText_FitsItsPlace(float width, float height)
         {
-            Open(null, width, height);
+            Open(new Days { Today = 5 }, width, height);
             Canvas.ForceUpdateCanvases();
             foreach (Text text in screen.GetComponentsInChildren<Text>())
             {

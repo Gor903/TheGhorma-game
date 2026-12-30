@@ -28,7 +28,7 @@ namespace Hidden.Core
         public Vec2 PlayerPosition { get; private set; }
         public Stance Stance { get; private set; }
         public PrisonState State { get; private set; }
-        // Whose request being seen cost, or -1 when nobody was asking.
+        // Whose request being seen cost, or -1 when nobody was asking or the player carried a thing.
         public int LostRoom { get; private set; } = Nobody;
         // Who is let down by that: the one whose thing he carried, or else whose request it cost; -1 for nobody.
         public int LetDownRoom { get; private set; } = Nobody;
@@ -110,7 +110,8 @@ namespace Hidden.Core
             Vec2 at = exposed ? Map.ToSight(PlayerPosition) : new Vec2(float.MaxValue, float.MaxValue);
             Guard.Tick(at, exposed ? MoveModel.RangeMultiplier(Stance, false, stealth.visibility) : 0f, dt);
             if (!exposed || Guard.State != OfficerState.Alert) return;
-            LostRoom = Nearest();
+            // One prisoner pays for it: the owner of the thing, or else the nearest who asked.
+            LostRoom = ThingRoom != Nobody ? Nobody : Nearest();
             LetDownRoom = ThingRoom != Nobody ? ThingRoom : LostRoom;
             if (LostRoom != Nobody) Letters.Remove(LostRoom);
             // Being seen gives no friend his noise back.

@@ -259,6 +259,14 @@ namespace Hidden.Core
             Write();
         }
 
+        // What trust is was explained, which happens once.
+        public void TellOfTrust()
+        {
+            if (Trust.Told) return;
+            Trust.Told = true;
+            Write();
+        }
+
         public bool CanMakePeace(int room) => Trust.Angry(room) && Money >= Economy.relations.peacePrice;
 
         // A small gift opens an angry prisoner's door again; the money and the trust go in one write.

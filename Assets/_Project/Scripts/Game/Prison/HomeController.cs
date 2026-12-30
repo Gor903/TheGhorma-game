@@ -67,7 +67,7 @@ namespace Hidden.Game
         public LoanScreen Loan => loan;
         public PeaceScreen Peace => peace;
         public OutcomeScreen Outcome => outcome;
-        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen;
+        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen || screen.NoteOpen;
         // Set by the game: true while a screen of its own, such as the shop, lies over the prison.
         public Func<bool> Covered { get; set; }
         // Set by the game: true while money is on sale, which is when the level list may lead to the shop.
@@ -133,6 +133,7 @@ namespace Hidden.Game
             screen.ShopRequested += AskForShop;
             screen.JobsRequested += OpenJobs;
             screen.SeenRead += Continue;
+            screen.NoteRead += Told;
             jobs.WorkRequested += Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -164,6 +165,7 @@ namespace Hidden.Game
             screen.ShopRequested -= AskForShop;
             screen.JobsRequested -= OpenJobs;
             screen.SeenRead -= Continue;
+            screen.NoteRead -= Told;
             jobs.WorkRequested -= Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -215,6 +217,7 @@ namespace Hidden.Game
             RefreshGift(0f);
             prisonView.Refresh(Sim, 0f);
             screen.HideSeen();
+            screen.HideNote();
             screen.Show();
             screen.MoveYou(Sim.PlayerPosition);
         }
@@ -251,6 +254,7 @@ namespace Hidden.Game
                 Sim.LeaveBed();
             }
             screen.HideSeen();
+            screen.HideNote();
             screen.Hide();
             prisonView.gameObject.SetActive(false);
         }
@@ -260,7 +264,7 @@ namespace Hidden.Game
             if (!open) return;
             // A +1 or -1 waits behind the popup and the screens, so it is seen when it floats.
             if (!Blocked && !screen.SeenOpen) screen.StepPops(dt);
-            if (Free && Settle()) return;
+            if (Free && (Settle() || Tell())) return;
             PrisonState before = Sim.State;
             RefreshGift(dt);
             Sim.Tick(stick, dt);
@@ -272,8 +276,8 @@ namespace Hidden.Game
                 int letDown = Sim.LetDownRoom;
                 int was = letDown > 0 ? save.Trust.Of(letDown) : 0;
                 save.Disappoint(letDown);
-                screen.ShowSeen(Sim.LostRoom >= 0, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
-                RefreshTrust(false);
+                screen.ShowSeen(Sim.LostRoom, Sim.ThingRoom, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
+                ShowChange();
             }
             else if (Sim.State == PrisonState.Unwelcome) peace.Open(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
@@ -319,6 +323,16 @@ namespace Hidden.Game
             return true;
         }
 
+        // Once trust has moved, the first free frame says what it is; it comes back until it is read.
+        bool Tell()
+        {
+            if (!save.Trust.NeedsTelling) return false;
+            screen.ShowNote();
+            return true;
+        }
+
+        void Told() => save.TellOfTrust();
+
         void Meet(int room)
         {
             Offer offer = Sim.Letters.Offer(room);
@@ -351,6 +365,13 @@ namespace Hidden.Game
                 if (!quiet) screen.Pop(room, trust - was);
             }
             screen.ShowRank(save.Economy.relations.RankOf(save.Trust.Done), save.Bonus);
+        }
+
+        // The save's trust changed; also for the editor's menu, which changes it from outside.
+        public void ShowChange()
+        {
+            ShowAsks();
+            RefreshTrust(false);
         }
 
         // The hint line and the thing in his bubble follow what was promised; they make strings, so never per frame.
@@ -400,7 +421,7 @@ namespace Hidden.Game
         {
             if (Sim.State != PrisonState.Unwelcome || !save.MakePeace(Sim.JobRoom)) return;
             peace.Give();
-            RefreshTrust(false);
+            ShowChange();
         }
 
         void MakePeace()
