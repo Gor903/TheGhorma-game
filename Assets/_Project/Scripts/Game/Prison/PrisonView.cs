@@ -8,9 +8,13 @@ namespace Hidden.Game
     public sealed class PrisonView : MonoBehaviour
     {
         const float FaceDown = -90f;
+        const float FaceRight = 0f;
+        const float FaceLeft = 180f;
         const float MovedEpsilon = 1e-4f;
         // A move this far in one frame is a jump, such as being sent home, and is not drawn as a run.
         const float JumpCells = 1f;
+        const int NoiseLines = 3;
+        const int Nobody = -1;
 
         [SerializeField] HiddenConfig config;
         [SerializeField] FigureArtSet art;
@@ -28,6 +32,8 @@ namespace Hidden.Game
             public BadgeState Badge;
             public Vec2 Last;
             public float LastFacing;
+            // Seconds he has stood at his bars, telling or banging.
+            public float AtBarsFor;
         }
 
         ViewConfig view;
@@ -38,6 +44,7 @@ namespace Hidden.Game
         SpriteRenderer[] letters;
         SpriteRenderer[] icons;
         SpriteRenderer gift;
+        readonly SpriteRenderer[] noise = new SpriteRenderer[NoiseLines];
         SightView sight;
         DressedArt dressed;
         Color neighbourRing;
@@ -54,6 +61,11 @@ namespace Hidden.Game
 
         // The picture in a room's bubble, or null while there is none.
         public Sprite BubbleIcon(int room) => icons[room] != null && icons[room].enabled ? icons[room].sprite : null;
+
+        // The angry prisoner who is at his bars telling the guard, or -1.
+        public int SpeakingRoom { get; private set; } = Nobody;
+
+        public bool NoiseShown => noise[0] != null && noise[0].enabled;
 
         public FigureClip PlayerClip => player.Animator.Clip;
 
@@ -175,6 +187,11 @@ namespace Hidden.Game
             float side = PrisonPlan.Cells(PrisonPlan.GiftPixels);
             gift = ViewUtil.Quad(transform, "Gift", prisonArt.sign_gift, spriteMaterial, Color.white, Centre(PrisonPlan.GiftX, PrisonPlan.GiftY), new Vector2(side, side), SortOrder.Envelope);
             gift.enabled = false;
+            for (int i = 0; i < noise.Length; i++)
+            {
+                noise[i] = ViewUtil.Quad(transform, "Noise" + i, square, spriteMaterial, look.lamp, Vector2.zero, new Vector2(look.noiseLength, look.noiseThickness), SortOrder.Shot);
+                noise[i].enabled = false;
+            }
         }
 
         Person NewPerson(string name, DressedArt character, bool torch, float ringDiameter, Vec2 at, float facing)
@@ -196,19 +213,73 @@ namespace Hidden.Game
         {
             for (int room = 1; room < letters.Length; room++) ShowBubble(room, sim);
             moodSeconds += dt;
+            SpeakingRoom = Nobody;
+            int banging = Nobody;
             for (int room = 1; room < neighbours.Length; room++)
             {
-                Person n = neighbours[room];
-                n.Animator.Tick(FigureClip.Idle, FaceDown, 0f, 0f, dt);
-                n.Badge.Tick(BadgeKind.None, dt);
-                int trust = trusts[room];
-                if (MoodPlay.Shown(trust)) n.View.Feel(MoodPlay.Of(trust, moodSeconds + room * look.moodStaggerSeconds, look));
-                else n.View.Calm();
-                n.View.Apply(n.Animator, n.Badge, FaceDown, neighbourRing, Color.white);
+                bool acts = RefreshNeighbour(room, sim, dt);
+                if (acts && room == sim.SnitchRoom) SpeakingRoom = room;
+                if (acts && room == sim.CoverRoom) banging = room;
             }
+            ShowNoise(banging);
             RefreshPlayer(sim, dt);
             RefreshGuard(sim.Guard, dt);
             sight.Draw(sim.Guard.Pose, false, view);
+        }
+
+        // He walks to his bars to tell the guard or to make a noise, and back when it is over; true while he stands there and does it.
+        bool RefreshNeighbour(int room, PrisonSim sim, float dt)
+        {
+            Person n = neighbours[room];
+            bool tells = room == sim.SnitchRoom;
+            bool called = tells || room == sim.CoverRoom;
+            float goal = PrisonPlan.X(called ? PrisonPlan.BarsStandX(room) : PrisonPlan.FeetX(room));
+            float x = Mathf.MoveTowards(n.Last.X, goal, look.toBarsSpeed * dt);
+            float moved = Mathf.Abs(x - n.Last.X);
+            bool walks = moved > MovedEpsilon;
+            float facing = !walks ? FaceDown : x > n.Last.X ? FaceRight : FaceLeft;
+            if (walks)
+            {
+                n.Last = new Vec2(x, n.Last.Y);
+                n.View.Place(n.Last, PrisonPlan.MapHeight);
+            }
+            bool acts = called && !walks && Mathf.Abs(x - goal) <= MovedEpsilon;
+            n.AtBarsFor = acts ? n.AtBarsFor + dt : 0f;
+            n.Animator.Tick(walks ? FigureClip.Walk : FigureClip.Idle, facing, moved, 0f, dt);
+            n.Badge.Tick(BadgeKind.None, dt);
+
+            int trust = trusts[room];
+            if (acts)
+            {
+                MoodPose pose = tells ? MoodPlay.Tells(n.AtBarsFor) : MoodPlay.Bangs(n.AtBarsFor);
+                n.View.Feel(PrisonPlan.OnTheLeft(room) ? pose : MoodPlay.Mirrored(pose));
+            }
+            else if (MoodPlay.Shown(trust)) n.View.Feel(MoodPlay.Of(trust, moodSeconds + room * look.moodStaggerSeconds, look));
+            else n.View.Calm();
+            n.View.Apply(n.Animator, n.Badge, facing, neighbourRing, Color.white);
+            return acts;
+        }
+
+        // Lines that fly from the bars into the corridor and fade, beat after beat; -1 for no noise.
+        void ShowNoise(int room)
+        {
+            bool shown = room != Nobody;
+            float side = shown && PrisonPlan.OnTheLeft(room) ? 1f : -1f;
+            float u = shown ? neighbours[room].AtBarsFor * look.noisePerSecond % 1f : 0f;
+            float away = look.noiseStart + look.noiseReach * u + look.noiseLength / 2f;
+            for (int i = 0; i < noise.Length; i++)
+            {
+                SpriteRenderer line = noise[i];
+                line.enabled = shown;
+                if (!shown) continue;
+                float degrees = (i - (noise.Length - 1) / 2f) * look.noiseSpreadDegrees;
+                float radians = degrees * Mathf.Deg2Rad;
+                Transform t = line.transform;
+                t.localPosition = new Vector3(PrisonPlan.X(PrisonPlan.BarsX(room)) + side * Mathf.Cos(radians) * away,
+                    PrisonPlan.Y(PrisonPlan.FeetY(room)) + look.noiseHeight + Mathf.Sin(radians) * away, 0f);
+                t.localRotation = Quaternion.Euler(0f, 0f, side * degrees);
+                line.color = WithAlpha(look.lamp, 1f - u);
+            }
         }
 
         // A bubble is the envelope for a small job or a request, the empty bubble with a picture over it for a loan or the thing he has with him.

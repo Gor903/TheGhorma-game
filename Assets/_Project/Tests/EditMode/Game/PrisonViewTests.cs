@@ -241,6 +241,103 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(0L, allocations);
         }
 
+        // The sim and its picture together, until something holds.
+        void Play(System.Func<bool> until, float most)
+        {
+            for (float t = 0f; t < most && !until(); t += Tick)
+            {
+                sim.Tick(Vec2.Zero, Tick);
+                view.Refresh(sim, Tick);
+            }
+            Assert.IsTrue(until(), "not within " + most + " seconds");
+        }
+
+        void Play(float seconds)
+        {
+            float left = seconds;
+            Play(() => (left -= Tick) < 0f, seconds + 1f);
+        }
+
+        float NeighbourX(int room) => host.transform.Find("Neighbour" + room).localPosition.x;
+
+        [Test]
+        public void TheSnitch_WalksToHisBars_ThenSpeaks_ThenGoesBack()
+        {
+            const int slick = 3;
+            Rebind("1|trust=slick:0");
+            Play(() => sim.SnitchRoom == slick, 10f);
+            Assert.AreEqual(-1, view.SpeakingRoom, "he has to walk there first");
+
+            Play(() => view.SpeakingRoom == slick, 2f);
+            Assert.AreEqual(PrisonPlan.X(PrisonPlan.BarsStandX(slick)), NeighbourX(slick), Eps);
+            Assert.AreEqual(10, BentPieces(slick), "he talks with his arms");
+            Bounds hand = FigurePiece(slick, "MoodLeftHand").bounds;
+            Assert.AreEqual(PrisonPlan.X(PrisonPlan.BarsX(slick)), hand.center.x, PrisonPlan.Cells(PrisonPlan.BarsWidth / 2f), "his hand is on the bars");
+
+            Play(() => sim.SnitchRoom == -1, 40f);
+            Play(2f);
+            Assert.AreEqual(-1, view.SpeakingRoom);
+            Assert.AreEqual(PrisonPlan.X(PrisonPlan.FeetX(slick)), NeighbourX(slick), Eps);
+        }
+
+        [Test]
+        public void TheFriendsNoise_ShowsAtHisBars_OnlyWhileHeMakesIt()
+        {
+            const int ed = 9;
+            Rebind("1|trust=ed:3");
+            Assert.IsFalse(view.NoiseShown);
+            Assert.IsTrue(sim.Cover());
+            Play(2f);
+            Assert.IsTrue(view.NoiseShown);
+            Assert.AreEqual(-1, view.SpeakingRoom, "he bangs and says nothing");
+            Assert.AreEqual(PrisonPlan.X(PrisonPlan.BarsStandX(ed)), NeighbourX(ed), Eps);
+            float bars = PrisonPlan.X(PrisonPlan.BarsX(ed));
+            for (int i = 0; i < 3; i++) Assert.Less(host.transform.Find("Noise" + i).localPosition.x, bars, "the noise goes out into the corridor");
+
+            Play(() => sim.CoverRoom == -1, 60f);
+            Assert.IsFalse(view.NoiseShown);
+        }
+
+        [Test]
+        public void ThePlaceAtTheBars_IsTheSameInBothRows()
+        {
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+            {
+                float toBars = Mathf.Abs(PrisonPlan.BarsX(room) - PrisonPlan.BarsStandX(room));
+                Assert.AreEqual(60f, toBars, Eps, "room " + room);
+                Assert.Less(toBars, Mathf.Abs(PrisonPlan.BarsX(room) - PrisonPlan.FeetX(room)), "nearer than he stands, room " + room);
+            }
+        }
+
+        [Test]
+        public void ARefresh_WithASnitchAndACover_DoesNotAllocate()
+        {
+            Rebind("1|trust=slick:0,ed:3");
+            // As the home does: the pieces of a mood are made when it first shows, and both of these men have one from the start.
+            view.ShowTrust(3, 0);
+            view.ShowTrust(9, 4);
+            Play(() => view.SpeakingRoom > 0, 12f);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++)
+                {
+                    sim.Tick(Vec2.Zero, Tick);
+                    view.Refresh(sim, Tick);
+                }
+            }), "while he tells");
+
+            Assert.IsTrue(sim.Cover());
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++)
+                {
+                    sim.Tick(Vec2.Zero, Tick);
+                    view.Refresh(sim, Tick);
+                }
+            }), "while the friend goes and bangs");
+            Assert.IsTrue(view.NoiseShown);
+        }
+
         [Test]
         public void WithTheGhorma_ThePlayerPlaysInHisCell()
         {

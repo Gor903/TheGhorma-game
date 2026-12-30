@@ -42,6 +42,10 @@ namespace Hidden.Game
         float unknownFor;
         // The trust the screen and the prison show for each room, or -1 before the first look.
         readonly int[] shownTrust = new int[PrisonMap.Rooms];
+        // The note that is open or was read last.
+        HomeNote telling;
+        // Free time since a note was read.
+        float sinceNote;
 
         // The place in the list of the level he starts, from 0.
         public event Action<int> LevelRequested;
@@ -103,6 +107,8 @@ namespace Hidden.Game
             job = null;
             fromPrisoner = listWaits = levelsWait = forPeace = false;
             unknownFor = 0f;
+            // The first note has no other to wait for.
+            sinceNote = float.MaxValue;
             screen.Bind();
             for (int room = 0; room < shownTrust.Length; room++) shownTrust[room] = -1;
             RefreshTrust(true);
@@ -134,6 +140,7 @@ namespace Hidden.Game
             screen.JobsRequested += OpenJobs;
             screen.SeenRead += Continue;
             screen.NoteRead += Told;
+            screen.CoverRequested += AskForCover;
             jobs.WorkRequested += Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -166,6 +173,7 @@ namespace Hidden.Game
             screen.JobsRequested -= OpenJobs;
             screen.SeenRead -= Continue;
             screen.NoteRead -= Told;
+            screen.CoverRequested -= AskForCover;
             jobs.WorkRequested -= Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -219,6 +227,7 @@ namespace Hidden.Game
             screen.HideSeen();
             screen.HideNote();
             screen.Show();
+            ShowHelpers();
             screen.MoveYou(Sim.PlayerPosition);
         }
 
@@ -264,11 +273,12 @@ namespace Hidden.Game
             if (!open) return;
             // A +1 or -1 waits behind the popup and the screens, so it is seen when it floats.
             if (!Blocked && !screen.SeenOpen) screen.StepPops(dt);
-            if (Free && (Settle() || Tell())) return;
+            if (Free && (Settle() || Tell(dt))) return;
             PrisonState before = Sim.State;
             RefreshGift(dt);
             Sim.Tick(stick, dt);
             prisonView.Refresh(Sim, dt);
+            ShowHelpers();
             screen.MoveYou(Sim.PlayerPosition);
             if (before == Sim.State) return;
             if (Sim.State == PrisonState.Seen)
@@ -323,15 +333,56 @@ namespace Hidden.Game
             return true;
         }
 
-        // Once trust has moved, the first free frame says what it is; it comes back until it is read.
-        bool Tell()
+        // Who tells the guard now, and which friend the player can ask for help.
+        void ShowHelpers()
         {
-            if (!save.Trust.NeedsTelling) return false;
-            screen.ShowNote();
+            screen.ShowSpeech(prisonView.SpeakingRoom);
+            screen.ShowCover(Sim.CoverFrom());
+        }
+
+        // The friend the button names is the one who helps, since both come from the same state.
+        void AskForCover()
+        {
+            if (Free && Sim.Cover()) ShowHelpers();
+        }
+
+        // Each thing the player meets is explained once, on a free frame; a note comes back until it is read.
+        bool Tell(float dt)
+        {
+            sinceNote += dt;
+            if (save.Trust.NeedsTelling)
+            {
+                telling = HomeNote.Trust;
+                screen.ShowNote();
+                return true;
+            }
+            if (sinceNote < config.view.prison.noteGapSeconds || !Sim.PlayerSafe) return false;
+            int room;
+            if (Untold(HomeNote.Snitch) && (room = prisonView.SpeakingRoom) > 0)
+                return Say(HomeNote.Snitch, Strings.Get(Strings.Key.SnitchNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.SnitchNote), Strings.Get(Strings.Key.SnitchNoteEnd));
+            if (Untold(HomeNote.Cover) && (room = Sim.CoverFrom()) > 0)
+                return Say(HomeNote.Cover, Strings.Get(Strings.Key.CoverNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.CoverNote, Roster.Name(room)), Strings.Get(Strings.Key.CoverNoteOnce));
+            if (Untold(HomeNote.Hearts) && (room = save.HeartsFrom) > 0)
+                return Say(HomeNote.Hearts, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.HeartsNote, save.ExtraHearts), Strings.Get(Strings.Key.SkillNoteEnd));
+            if (Untold(HomeNote.Cheaper) && (room = save.DiscountFrom) > 0)
+                return Say(HomeNote.Cheaper, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.CheaperNote, save.PercentOff), Strings.Get(Strings.Key.SkillNoteEnd));
+            return false;
+        }
+
+        bool Untold(HomeNote note) => !save.Trust.Knows(note);
+
+        bool Say(HomeNote note, string title, params string[] words)
+        {
+            telling = note;
+            screen.ShowNote(title, words);
             return true;
         }
 
-        void Told() => save.TellOfTrust();
+        void Told()
+        {
+            sinceNote = 0f;
+            save.Tell(telling);
+        }
 
         void Meet(int room)
         {

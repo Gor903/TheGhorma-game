@@ -107,12 +107,19 @@ namespace Hidden.Editor
         const int GhormaEvery = 4;
         // Long enough for the whole trick from the wait to the next start.
         const int GhormaTicks = 600;
-        const string MixedTrust = AsksMoney + "|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
-        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=told:1,nico:0";
-        const string AngryNico = AsksMoney + "|trust=told:1,nico:0";
+        const string MixedTrust = AsksMoney + "|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
+        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=told:31,nico:0";
+        const string AngryNico = AsksMoney + "|trust=told:31,nico:0";
         const string UntoldTrust = AsksMoney + "|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3";
-        const string CarriesRadio = FoundRadio + "|trust=told:1,nico:3";
-        const string FriendlyNico = AsksMoney + "|trust=told:1,nico:5";
+        const string CarriesRadio = FoundRadio + "|trust=told:31,nico:3";
+        const string FriendlyNico = AsksMoney + "|trust=told:31,nico:5";
+        const string AngrySlick = AsksMoney + "|trust=told:31,slick:0";
+        const string UntoldSnitch = AsksMoney + "|trust=told:1,nico:0";
+        const string FriendlyEd = AsksMoney + "|trust=told:31,ed:4";
+        const string UntoldCover = AsksMoney + "|trust=told:1,ed:4";
+        const int EdRoom = 9;
+        const float AtTheDoor = 0.1f;
+        const int BangTicks = 90;
         // Until Sam, whose turn to wave is his own, is in the middle of one.
         const int WaveTicks = 258;
         const float ShoveSeconds = 1.15f;
@@ -546,7 +553,40 @@ namespace Hidden.Editor
             home.Screen.JobsButton.onClick.Invoke();
             Pair(directory, "204-jobs-no-trust", "205-jobs-no-trust-9x16", controller, canvas, camera, home);
 
+            CaptureFriends(directory, controller, canvas, camera);
             CaptureRelationSequences(directory, controller, canvas, camera);
+        }
+
+        // The angry one who tells the guard, the friend who draws him away, and the note that explains each.
+        static void CaptureFriends(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            HomeController home = BindHome(controller, canvas, AngrySlick, out _);
+            RunUntil(controller, () => Vec2.Distance(home.Sim.Guard.Pose.Position, home.Sim.Map.Front(0)) < AtTheDoor && home.Screen.SpeechRoom == SlickRoom, "Slick telling the guard at the player's door");
+            Pair(directory, "206-snitch", "207-snitch-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, UntoldSnitch, out _);
+            RunUntil(controller, () => home.Screen.NoteOpen, "the note about the snitch");
+            Pair(directory, "208-snitch-note", "209-snitch-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, FriendlyEd, out _);
+            Ticks(controller, SettleTicks, home: true);
+            if (!home.Screen.CoverShown) throw new InvalidOperationException("The button for Ed's help did not show.");
+            Pair(directory, "210-cover-button", "211-cover-button-9x16", controller, canvas, camera, home);
+            home.Screen.CoverButton.onClick.Invoke();
+            Ticks(controller, BangTicks, home: true);
+            if (home.Sim.CoverRoom != EdRoom || !home.View.NoiseShown) throw new InvalidOperationException("Ed makes no noise.");
+            Pair(directory, "212-cover-noise", "213-cover-noise-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, UntoldCover, out _);
+            Ticks(controller, 1, home: true);
+            if (!home.Screen.NoteOpen) throw new InvalidOperationException("The note about a friend's help did not open.");
+            Pair(directory, "214-cover-note", "215-cover-note-9x16", controller, canvas, camera, home);
+        }
+
+        static void RunUntil(GameController controller, Func<bool> reached, string what)
+        {
+            for (int i = 0; i < MostHomeTicks && !reached(); i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            if (!reached()) throw new InvalidOperationException("The prison never came to " + what + ".");
         }
 
         // Walks into the corridor and waits for the guard.

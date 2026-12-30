@@ -69,6 +69,19 @@ namespace Hidden.Tests.Core
             Assert.AreEqual("Legend", Strings.Get(Strings.Key.RankLegend));
             Assert.AreEqual("They pay you +25%", Strings.Get(Strings.Key.RankPays, 25));
             Assert.AreEqual("Normal pay", Strings.Get(Strings.Key.RankNormal));
+            Assert.AreEqual("He is in his cell!", Strings.Get(Strings.Key.SnitchSays));
+            Assert.AreEqual("Ask Nico for help", Strings.Get(Strings.Key.CoverAsk, "Nico"));
+            Assert.AreEqual("Nico told the guard!", Strings.Get(Strings.Key.SnitchNoteTitle, "Nico"));
+            Assert.AreEqual("He is angry, so he calls the guard to your cell. You are safe inside.", Strings.Get(Strings.Key.SnitchNote));
+            Assert.AreEqual("Make peace with him and he stops.", Strings.Get(Strings.Key.SnitchNoteEnd));
+            Assert.AreEqual("Nico can help you", Strings.Get(Strings.Key.CoverNoteTitle, "Nico"));
+            Assert.AreEqual("Press \"Ask Nico for help\". He makes noise and the guard goes to look at him.", Strings.Get(Strings.Key.CoverNote, "Nico"));
+            Assert.AreEqual("Each friend can do it once before your next level.", Strings.Get(Strings.Key.CoverNoteOnce));
+            Assert.AreEqual("Nico is your best friend", Strings.Get(Strings.Key.SkillNoteTitle, "Nico"));
+            Assert.AreEqual("He gives you +1 heart in every level.", Strings.Get(Strings.Key.HeartsNote, 1));
+            Assert.AreEqual("Escape items cost 20% less for you.", Strings.Get(Strings.Key.CheaperNote, 20));
+            Assert.AreEqual("It lasts as long as he trusts you this much.", Strings.Get(Strings.Key.SkillNoteEnd));
+            Assert.AreEqual("You need these items. Slick: -20%", Strings.Get(Strings.Key.LevelNeedsCheaper, "Slick", 20));
         }
 
         [Test]

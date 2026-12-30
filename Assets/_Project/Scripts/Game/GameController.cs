@@ -52,6 +52,8 @@ namespace Hidden.Game
         Vector2Int homeFitted;
         Rect homeFittedSafe;
         float buttonsDeadHeight;
+        // The same with the button that asks a friend for help above them.
+        float coverDeadHeight;
         bool homeWasBlocked;
 
         LevelDef Def => levels[current];
@@ -367,7 +369,7 @@ namespace Hidden.Game
                 stickInput.Absorb();
                 homeWasBlocked = false;
             }
-            Vec2 stick = stickInput.Poll(screenWidth, screenHeight, true, null, buttonsDeadHeight);
+            Vec2 stick = stickInput.Poll(screenWidth, screenHeight, true, null, home.Screen.CoverShown ? coverDeadHeight : buttonsDeadHeight);
             HomeAdvance(stick, dt);
         }
 
@@ -393,6 +395,7 @@ namespace Hidden.Game
             boardCamera.orthographicSize = fit.OrthographicSize;
             boardCamera.transform.position = new Vector3(fit.CenterX, fit.CenterY, CameraDepth);
             buttonsDeadHeight = safe.y + layout.ButtonsHeight;
+            coverDeadHeight = safe.y + layout.CoverHeight;
         }
 
         void ShowMoney()

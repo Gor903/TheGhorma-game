@@ -22,7 +22,7 @@ namespace Hidden.Tests.Game
         const float WalkPush = 0.5f;
         const int MaxTicks = 4000;
         const int Nico = 1;
-        const string Angry = "1|money=cash:100|trust=told:1,nico:0";
+        const string Angry = "1|money=cash:100|trust=told:31,nico:0";
         const string AngryWithHisRadio = Angry + "|help=who:nico,what:radio,where:level01,pay:40,found:1";
 
         GameController controller;

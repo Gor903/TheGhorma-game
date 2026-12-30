@@ -181,11 +181,20 @@ namespace Hidden.Tests.Core
         public void AGlimpse_EndsTheCover()
         {
             PrisonSim sim = Sim(Load("1|trust=ed:3"));
-            Assert.IsTrue(sim.Cover());
             int ticks = 0;
-            PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Door(0).Y), ref ticks);
-            RestUntil(sim, () => !sim.Guard.Called);
-            sim.Tick(Vec2.Zero, Dt);
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Door(0), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Front(0).Y), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Front(2).Y), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Door(2), ref ticks));
+            RestUntil(sim, () => sim.Guard.Pose.Position.Y > 18f);
+            Assert.IsTrue(sim.Cover());
+            RestUntil(sim, () => sim.Guard.Pose.Position.Y - sim.Map.Front(2).Y < 3f);
+            Assert.AreEqual((true, Ed), (sim.Guard.OnlyHeard, sim.CoverRoom), "on his way to Ed, past the player's doorway");
+
+            // A step out of the doorway, only until he sees it.
+            for (int i = 0; i < 20 && sim.Guard.OnlyHeard; i++) sim.Tick(new Vec2(0.5f, 0f), Dt);
+
+            Assert.AreEqual((OfficerState.Suspicious, false, PrisonState.Walking), (sim.Guard.State, sim.Guard.OnlyHeard, sim.State), "a glimpse, not an alert");
             Assert.AreEqual(-1, sim.CoverRoom);
         }
 

@@ -139,6 +139,90 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheSpeech_ShowsOverOnePrisoner_AndGoes()
+        {
+            Open();
+            var speech = (RectTransform)screen.transform.Find("SafeArea/Speech");
+            Assert.AreEqual((-1, false), (screen.SpeechRoom, speech.gameObject.activeSelf));
+
+            screen.ShowSpeech(3);
+            Assert.AreEqual((3, true), (screen.SpeechRoom, speech.gameObject.activeSelf));
+            Assert.AreEqual("He is in his cell!", speech.GetComponentInChildren<Text>().text);
+            float right = speech.anchoredPosition.x;
+            float high = speech.anchoredPosition.y;
+            var tail = (RectTransform)speech.Find("Tail");
+            Assert.Less(tail.anchoredPosition.x, 0f, "he stands at the bars, left in a right cell");
+
+            screen.ShowSpeech(6);
+            Assert.Less(speech.anchoredPosition.x, right, "over the left row now");
+            Assert.Less(speech.anchoredPosition.y, high, "and lower");
+            Assert.Greater(tail.anchoredPosition.x, 0f);
+
+            screen.ShowSpeech(-1);
+            Assert.AreEqual((-1, false), (screen.SpeechRoom, speech.gameObject.activeSelf));
+        }
+
+        [Test]
+        public void TheCoverButton_NamesTheFriend_AndTellsOfThePress()
+        {
+            Open();
+            int asked = 0;
+            screen.CoverRequested += () => asked++;
+            Assert.IsFalse(screen.CoverShown);
+
+            screen.ShowCover(9);
+            Assert.IsTrue(screen.CoverShown);
+            Assert.AreEqual("Ask Quiet Ed for help", screen.CoverText);
+            screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual(1, asked);
+
+            screen.ShowCover(2);
+            Assert.AreEqual("Ask Old Tom for help", screen.CoverText);
+            screen.ShowCover(-1);
+            Assert.IsFalse(screen.CoverShown);
+        }
+
+        [Test]
+        public void AShortNote_ShowsItsWords_WithoutMarks_AndTheTrustNoteStillHasThem()
+        {
+            Open();
+            var panel = (RectTransform)screen.NoteOkButton.transform.parent;
+
+            screen.ShowNote("Title", "One.", "Two.");
+            Assert.IsTrue(screen.NoteOpen);
+            Assert.AreEqual(("Title", "One.\n\nTwo."), (screen.NoteTitleText, screen.NoteText));
+            Assert.IsFalse(screen.NoteMarks.Root.gameObject.activeSelf);
+            float low = panel.rect.height;
+            screen.Relayout();
+            Assert.AreEqual(low, panel.rect.height, Eps, "a new layout keeps it short");
+            screen.NoteOkButton.onClick.Invoke();
+
+            screen.ShowNote();
+            Assert.AreEqual(Strings.Get(Strings.Key.TrustNoteTitle), screen.NoteTitleText);
+            StringAssert.Contains(Strings.Get(Strings.Key.TrustNoteUp), screen.NoteText);
+            Assert.IsTrue(screen.NoteMarks.Root.gameObject.activeSelf);
+            Assert.Greater(panel.rect.height, low);
+        }
+
+        [Test]
+        public void TheCoverButton_SitsBehindThePopupAndTheNote()
+        {
+            Open();
+            screen.ShowCover(9);
+            screen.ShowSpeech(3);
+            Canvas.ForceUpdateCanvases();
+            var button = (RectTransform)screen.CoverButton.transform;
+            foreach (Transform cover in new[] { screen.SeenCover, screen.NoteCover })
+            {
+                Assert.Greater(Order(cover), Order(button), cover.parent.name);
+                Assert.Greater(Order(cover), Order(screen.transform.Find("SafeArea/Speech")), cover.parent.name);
+            }
+            screen.ShowNote();
+            Canvas.ForceUpdateCanvases();
+            Assert.IsTrue(Covers((RectTransform)screen.NoteCover, button));
+        }
+
+        [Test]
         public void TheNote_CoversTheButtons()
         {
             Open();
@@ -367,10 +451,13 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(20f, Mathf.DeltaAngle(0f, PopupPart("Player/FarArm").localEulerAngles.z), Eps);
         }
 
-        [Test]
-        public void TheMiddle_TakesNoTouch_OnlyTheButtonsDo()
+        [TestCase(false)]
+        [TestCase(true)]
+        public void TheMiddle_TakesNoTouch_OnlyTheButtonsDo(bool withHelpers)
         {
             Open();
+            screen.ShowSpeech(withHelpers ? 3 : -1);
+            screen.ShowCover(withHelpers ? 9 : -1);
             foreach (Graphic graphic in screen.GetComponentsInChildren<Graphic>().Where(g => g.raycastTarget))
                 Assert.IsNotNull(graphic.GetComponentInParent<Button>(), graphic.name + " would stop the stick");
         }
@@ -381,6 +468,8 @@ namespace Hidden.Tests.Game
         {
             Open(width, height);
             screen.ShowNote();
+            screen.ShowSpeech(3);
+            screen.ShowCover(9);
             screen.ShowRank(3, 50);
             for (int room = 1; room < PrisonMap.Rooms; room++) screen.ShowTrust(room, room % 6);
             screen.Pop(2, 1);
@@ -389,6 +478,16 @@ namespace Hidden.Tests.Game
             screen.ShowSeen(3, -1, 3);
             AssertEveryTextFits();
             screen.ShowSeen(-1, 2, 2);
+            AssertEveryTextFits();
+
+            string name = Roster.Name(9);
+            screen.ShowNote(Strings.Get(Strings.Key.SnitchNoteTitle, name), Strings.Get(Strings.Key.SnitchNote), Strings.Get(Strings.Key.SnitchNoteEnd));
+            AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.CoverNoteTitle, name), Strings.Get(Strings.Key.CoverNote, name), Strings.Get(Strings.Key.CoverNoteOnce));
+            AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.SkillNoteTitle, name), Strings.Get(Strings.Key.HeartsNote, 1), Strings.Get(Strings.Key.SkillNoteEnd));
+            AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.SkillNoteTitle, name), Strings.Get(Strings.Key.CheaperNote, 20), Strings.Get(Strings.Key.SkillNoteEnd));
             AssertEveryTextFits();
         }
 
