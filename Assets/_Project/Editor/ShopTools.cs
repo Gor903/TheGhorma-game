@@ -182,6 +182,20 @@ namespace Hidden.Editor
         [MenuItem("Hidden/Letters/Loan, He Will Lie", true)]
         static bool CanAsk() => AtHome() != null;
 
+        // The quick way to try being thrown out and making peace; he lives across the corridor from the player.
+        [MenuItem("Hidden/Make Nico Angry")]
+        public static void MakeNicoAngry()
+        {
+            const int nico = 1;
+            GameController game = AtHome();
+            while (!game.Save.Trust.Angry(nico)) game.Save.Disappoint(nico);
+            game.Home.ShowChange();
+            Debug.Log("[Hidden] " + Roster.Name(nico) + " is angry now");
+        }
+
+        [MenuItem("Hidden/Make Nico Angry", true)]
+        static bool CanMakeNicoAngry() => AtHome() != null;
+
         // Counts the loan down by one finished job, which also pays that job.
         [MenuItem("Hidden/Finish the Loan's Wait")]
         public static void FinishTheLoansWait()

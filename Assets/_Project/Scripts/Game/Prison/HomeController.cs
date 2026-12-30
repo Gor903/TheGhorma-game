@@ -272,8 +272,8 @@ namespace Hidden.Game
                 int letDown = Sim.LetDownRoom;
                 int was = letDown > 0 ? save.Trust.Of(letDown) : 0;
                 save.Disappoint(letDown);
-                screen.ShowSeen(Sim.LostRoom >= 0, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
-                RefreshTrust(false);
+                screen.ShowSeen(Sim.LostRoom, Sim.ThingRoom, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
+                ShowChange();
             }
             else if (Sim.State == PrisonState.Unwelcome) peace.Open(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
@@ -353,6 +353,13 @@ namespace Hidden.Game
             screen.ShowRank(save.Economy.relations.RankOf(save.Trust.Done), save.Bonus);
         }
 
+        // The save's trust changed; also for the editor's menu, which changes it from outside.
+        public void ShowChange()
+        {
+            ShowAsks();
+            RefreshTrust(false);
+        }
+
         // The hint line and the thing in his bubble follow what was promised; they make strings, so never per frame.
         void ShowAsks()
         {
@@ -400,7 +407,7 @@ namespace Hidden.Game
         {
             if (Sim.State != PrisonState.Unwelcome || !save.MakePeace(Sim.JobRoom)) return;
             peace.Give();
-            RefreshTrust(false);
+            ShowChange();
         }
 
         void MakePeace()

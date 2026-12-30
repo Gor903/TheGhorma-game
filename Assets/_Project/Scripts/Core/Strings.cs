@@ -111,6 +111,13 @@ namespace Hidden.Core
             public const string SeenTitle = "seen_title";
             public const string SeenLost = "seen_lost";
             public const string SeenNothing = "seen_nothing";
+            public const string SeenCarrying = "seen_carrying";
+            public const string TrustNoteTitle = "trust_note_title";
+            public const string TrustNoteMarks = "trust_note_marks";
+            public const string TrustNoteUp = "trust_note_up";
+            public const string TrustNoteDown = "trust_note_down";
+            public const string TrustNoteAngry = "trust_note_angry";
+            public const string TrustNotePay = "trust_note_pay";
             public const string PeaceGetOut = "peace_get_out";
             public const string PeaceGift = "peace_gift";
             public const string PeaceWork = "peace_work";
@@ -141,6 +148,7 @@ namespace Hidden.Core
             public const string HintFind = "hint_find";
             public const string HintBring = "hint_bring";
             public const string HintLoan = "hint_loan";
+            public const string HintAngry = "hint_angry";
             public const string HintLoanLast = "hint_loan_last";
             public const string HintThing = "hint_thing";
             public const string GotThing = "got_thing";
@@ -395,7 +403,14 @@ namespace Hidden.Core
             [Key.ChooseALevel] = "Choose a level",
             [Key.PrisonHint] = "Go to a bubble, but don't let the guard see you outside",
             [Key.SeenTitle] = "Back to your cell!",
-            [Key.SeenLost] = "The guard saw you in the corridor. This request is gone, but a new one will come.",
+            [Key.SeenLost] = "The guard saw you in the corridor. {0} takes his request back.",
+            [Key.SeenCarrying] = "The guard saw you in the corridor while you carried something for {0}.",
+            [Key.TrustNoteTitle] = "Do they trust you?",
+            [Key.TrustNoteMarks] = "The marks beside a name show how much he trusts you.",
+            [Key.TrustNoteUp] = "Do what his bubble asks: +1 trust.",
+            [Key.TrustNoteDown] = "The guard sees you in the corridor: -1 trust.",
+            [Key.TrustNoteAngry] = "No marks: he is angry and throws you out.",
+            [Key.TrustNotePay] = "Help many prisoners, and they all pay you more.",
             [Key.SeenNothing] = "The guard saw you in the corridor. In any cell you are safe.",
             [Key.PeaceGetOut] = "My cell! Get out!",
             [Key.PeaceGift] = "Give a gift",
@@ -426,6 +441,7 @@ namespace Hidden.Core
             [Key.CellOf] = "{0}'s cell",
             [Key.HintFind] = "Find {0}'s {1} on level {2}, then escape with it",
             [Key.HintBring] = "Bring the {1} to {0}",
+            [Key.HintAngry] = "{0} is angry. Go to his cell and make peace",
             [Key.HintLoan] = "{0} owes you {1}: finish {2} more levels or jobs",
             [Key.HintLoanLast] = "{0} owes you {1}: finish one more level or job",
             [Key.HintThing] = "Find {0}'s {1}, then escape with it",
@@ -467,8 +483,8 @@ namespace Hidden.Core
             [Key.CluePaidAll] = "He paid me back every coin",
             [Key.ClueReturnedBook] = "He gave my book back on time",
             [Key.ClueLiedToYou] = "He kept your money last time",
-            [Key.JobsSub] = "Always open. Full pay {0} times each, then half.",
-            [Key.JobsSubDay] = "Always open. Full pay {0} times a day each, then half.",
+            [Key.JobsSub] = "Full pay {0} times each, then half. No trust for these jobs.",
+            [Key.JobsSubDay] = "Full pay {0} times a day each, then half. No trust for these jobs.",
             [Key.Work] = "Work",
             [Key.ComingSoon] = "Coming soon",
             [Key.LaundrySorted] = "Sorted {0} of {1}",

@@ -2,7 +2,7 @@ using System.Collections.Generic;
 
 namespace Hidden.Core
 {
-    // The line under the prison: what he promised, who owes him, or how the prison works when there is neither.
+    // The line under the prison: what he promised, who owes him, who is angry, or how the prison works when there is none of it.
     public static class HomeHint
     {
         public static string Of(PlayerSave save, IReadOnlyList<string> levels)
@@ -10,7 +10,14 @@ namespace Hidden.Core
             string help = Help(save.Help, levels);
             string loan = Loan(save.Loan);
             if (help != null && loan != null) return help + "\n" + loan;
-            return help ?? loan ?? Strings.Get(Strings.Key.PrisonHint);
+            return help ?? loan ?? Angry(save.Trust) ?? Strings.Get(Strings.Key.PrisonHint);
+        }
+
+        static string Angry(TrustRecord trust)
+        {
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+                if (trust.Angry(room)) return Strings.Get(Strings.Key.HintAngry, Roster.Name(room));
+            return null;
         }
 
         // The number a player knows the level by, from 1.

@@ -143,10 +143,12 @@ namespace Hidden.Game
 
         public void Hide() => gameObject.SetActive(false);
 
-        // letDown is the prisoner whose trust fell, or -1; made for the popup opening, never per frame, since it makes a string.
-        public void ShowSeen(bool lostOne, int letDown = -1)
+        // Whose request was lost, whose thing he carried and whose trust fell, or -1 for each; made for the popup opening, never per frame, since it makes a string.
+        public void ShowSeen(int lost, int carriedFor = -1, int letDown = -1)
         {
-            string words = Strings.Get(lostOne ? Strings.Key.SeenLost : Strings.Key.SeenNothing);
+            string words = lost > 0 ? Strings.Get(Strings.Key.SeenLost, Roster.Name(lost))
+                : carriedFor > 0 ? Strings.Get(Strings.Key.SeenCarrying, Roster.Name(carriedFor))
+                : Strings.Get(Strings.Key.SeenNothing);
             if (letDown > 0) words += " " + Strings.Get(Strings.Key.SeenLetDown, Roster.Name(letDown));
             seenText.text = words;
             seen.gameObject.SetActive(true);

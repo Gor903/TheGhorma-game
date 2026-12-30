@@ -101,7 +101,7 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
-        public void BeingSeen_CostsTheNearestLetter_NeverTheThingOrTheLoan()
+        public void BeingSeen_WithAThing_CostsNoLetter_AndNeverTheThingOrTheLoan()
         {
             PlayerSave save = Save("1|money=cash:0|help=who:nico,what:radio,where:level01,pay:13,found:1|loan=who:tom,lent:10,back:12,left:1,pays:1");
             PrisonSim sim = New(save);
@@ -109,8 +109,8 @@ namespace Hidden.Tests.Core
             GoTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Door(0).Y));
             for (int i = 0; i < 4000 && sim.State == PrisonState.Walking; i++) sim.Tick(Vec2.Zero, Dt);
             Assert.AreEqual(PrisonState.Seen, sim.State);
-            Assert.AreEqual(5, sim.LostRoom);
-            Assert.AreEqual(0, sim.Letters.Count);
+            Assert.AreEqual(-1, sim.LostRoom);
+            Assert.AreEqual(1, sim.Letters.Count);
             Assert.AreEqual(Across, sim.ThingRoom);
             Assert.IsTrue(save.Loan.Active && save.Help.Found);
         }

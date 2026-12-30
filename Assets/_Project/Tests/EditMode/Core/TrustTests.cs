@@ -247,7 +247,8 @@ namespace Hidden.Tests.Core
             PrisonSim sim = Sim(Load(CarriesTomsRadio));
             sim.Letters.Ask(Nico, LetterKind.Job);
             GetSeen(sim);
-            Assert.AreEqual((Nico, Tom), (sim.LostRoom, sim.LetDownRoom));
+            Assert.AreEqual((-1, Tom), (sim.LostRoom, sim.LetDownRoom));
+            Assert.IsTrue(sim.Letters.Open(Nico), "one prisoner pays for it, not two");
         }
 
         [Test]
@@ -256,6 +257,24 @@ namespace Hidden.Tests.Core
             PrisonSim sim = Sim(Load("1"));
             GetSeen(sim);
             Assert.AreEqual(-1, sim.LetDownRoom);
+        }
+
+        [Test]
+        public void WhatTrustIs_IsToldOnce()
+        {
+            PlayerSave save = Load("1|trust=done:4,nico:3");
+            Assert.IsFalse(save.Trust.Told);
+            save.TellOfTrust();
+            save.TellOfTrust();
+            Assert.AreEqual(1, store.Saves);
+            Assert.AreEqual((true, 4, 3), (Again().Trust.Told, Again().Trust.Done, Again().Trust.Of(Nico)));
+        }
+
+        [Test]
+        public void TheHint_NamesWhoIsAngry()
+        {
+            Assert.AreEqual("Old Tom is angry. Go to his cell and make peace", HomeHint.Of(Load("1|trust=tom:0"), Levels));
+            Assert.AreEqual("Bring the radio to Old Tom", HomeHint.Of(Load(CarriesTomsRadio + "|trust=nico:0"), Levels));
         }
 
         [TestCase("nico:x,tom,:3,done:-4", 1, 0)]
