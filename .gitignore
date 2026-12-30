@@ -34,6 +34,14 @@
 # Store pages, listing texts and art: documents, not app code (_shared/README.md)
 /Publishing/
 
+# Written by each build: ad IDs and the ads plugin's own files
+/Assets/Resources/AdUnitIds.json*
+/Assets/Resources.meta
+/Assets/GoogleMobileAds/
+/Assets/GoogleMobileAds.meta
+/Assets/StreamingAssets/GoogleMobileAds*
+/Assets/StreamingAssets.meta
+
 # symlinks into _shared, not this project's own content
 /.claude/
 

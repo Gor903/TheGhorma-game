@@ -48,7 +48,7 @@ namespace Hidden.Tests.Game
         public void NothingOverlaps_OrLeavesTheScreen(float width, float height)
         {
             var layout = new HomeLayout(width, height);
-            var boxes = new List<Box> { layout.Header, layout.Block, layout.Hint };
+            var boxes = new List<Box> { layout.Header, layout.Block, layout.Hint, layout.CoverFace };
             for (int i = 0; i < HomeLayout.Buttons; i++) boxes.Add(layout.Button(i));
             var screen = new Box(0f, 0f, width, height);
             for (int i = 0; i < boxes.Count; i++)
@@ -60,6 +60,15 @@ namespace Hidden.Tests.Game
             Assert.IsTrue(screen.Contains(layout.Note));
             Assert.GreaterOrEqual(layout.Note.Y + layout.NoteOk.Y, layout.Popup.Y + layout.PopupOk.Bottom - Eps, "a double tap on the seen OK must not close the note");
             Assert.LessOrEqual(layout.Title.Right, layout.Balance.X + Eps);
+
+            Assert.IsTrue(screen.Contains(layout.CoverTap), "the cover button's tap area is on screen");
+            Assert.IsTrue(layout.CoverTap.Contains(layout.CoverFace));
+            Assert.IsFalse(layout.CoverTap.Overlaps(layout.Block));
+            for (int i = 0; i < HomeLayout.Buttons; i++) Assert.IsFalse(layout.CoverTap.Overlaps(layout.Button(i)), "cover over button " + i);
+            Assert.LessOrEqual(height - layout.CoverHeight, layout.CoverTap.Y + Eps, "the stick starts above it");
+            Assert.Greater(layout.CoverTap.H, 0f);
+            Assert.IsTrue(screen.Contains(layout.ShortNote));
+            Assert.GreaterOrEqual(layout.ShortNote.Y + layout.ShortNoteOk.Y, layout.Popup.Y + layout.PopupOk.Bottom - Eps, "a double tap on the seen OK must not close the short note");
 
             Assert.IsTrue(layout.Header.Contains(layout.BadgeStar) && layout.Header.Contains(layout.BadgeName) && layout.Header.Contains(layout.BadgePay), "the badge is in the header");
             Assert.LessOrEqual(layout.Title.Right, layout.BadgeStar.X + Eps, "clear of the title");
@@ -82,6 +91,14 @@ namespace Hidden.Tests.Game
                 float bubbleTop = layout.Block.Y + (PrisonPlan.LetterY(room) - 60f - PrisonPlan.BlockY) * layout.Unit;
                 Assert.Less(framed.Bottom, bubbleTop, "marks above the letter bubble " + room);
                 Assert.IsFalse(framed.Overlaps(new Box(layout.Block.X + (PrisonPlan.BarsX(room) - PrisonPlan.BarsWidth / 2f) * layout.Unit, cell.Y, PrisonPlan.BarsWidth * layout.Unit, cell.H)), "marks clear of the bars " + room);
+                Box speech = layout.Speech(room, 280f * layout.Unit);
+                Assert.IsTrue(cell.Contains(speech), "speech inside cell " + room);
+                Assert.IsFalse(speech.Overlaps(tag), "speech clear of his name " + room);
+                Assert.IsFalse(speech.Overlaps(framed), "speech clear of the marks " + room);
+                Assert.LessOrEqual(speech.Bottom, cell.Y + 104f * layout.Unit, "speech above his head " + room);
+                Assert.That(layout.SpeechTailX(room), Is.InRange(speech.X + 12f * layout.Unit, speech.Right - 12f * layout.Unit), "the tail hangs from the speech " + room);
+                float feet = layout.Block.X + PrisonPlan.BarsStandX(room) * layout.Unit;
+                Assert.AreEqual(PrisonPlan.OnTheLeft(room) ? 10f : -10f, (layout.SpeechTailX(room) - feet) / layout.Unit, Eps, "over the head that leans to the bars " + room);
                 for (float u = 0f; u <= 1f; u += 0.05f)
                 {
                     Box pop = layout.Pop(room, u);
@@ -104,6 +121,7 @@ namespace Hidden.Tests.Game
             var layout = new HomeLayout(1080f, 2400f);
             Stacked(new Box(0f, 0f, layout.Popup.W, layout.Popup.H), layout.PopupPicture, layout.PopupTitle, layout.PopupText, layout.PopupOk);
             Stacked(new Box(0f, 0f, layout.Note.W, layout.Note.H), layout.NoteTitle, layout.NoteMarks, layout.NoteText, layout.NoteOk);
+            Stacked(new Box(0f, 0f, layout.ShortNote.W, layout.ShortNote.H), layout.ShortNoteTitle, layout.ShortNoteText, layout.ShortNoteOk);
             Stacked(new Box(0f, 0f, layout.Button(0).W, layout.Button(0).H), layout.EscapeLabel, layout.EscapeLevel);
             Stacked(new Box(0f, 0f, layout.Button(1).W, layout.Button(1).H), layout.ButtonIcon, layout.ButtonLabel);
         }

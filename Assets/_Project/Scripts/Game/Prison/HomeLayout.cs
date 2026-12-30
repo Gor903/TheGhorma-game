@@ -13,6 +13,7 @@ namespace Hidden.Game
         public const float LevelFont = 34f;
         public const float ButtonFont = 42f;
         public const float TagFont = 34f;
+        public const float CoverFont = 42f;
         public const float IconPixels = 110f;
         public const float IconArtUnits = 48f;
         public const float PopupTitleFont = 64f;
@@ -48,6 +49,10 @@ namespace Hidden.Game
         const float FooterHeight = 498f;
         const float HintAboveBottom = 480f;
         const float HintHeight = 90f;
+        const float CoverFaceAboveBottom = 388f;
+        const float CoverFaceHeight = 84f;
+        const float CoverTapAboveBottom = 420f;
+        const float CoverTapHeight = 132f;
         const float ButtonBottom = 48f;
         const float ButtonHeight = 240f;
         const float ButtonGap = 18f;
@@ -55,6 +60,9 @@ namespace Hidden.Game
         const float TagHeight = 46f;
         const float TagPadding = 17f;
         const float YouAboveFeet = 228f;
+        const float SpeechDown = 46f;
+        const float SpeechInset = 6f;
+        const float SpeechLean = 10f;
         const float MarkTop = 14.5f;
         const float MarkGap = 18f;
         const float PopWidth = 300f;
@@ -69,6 +77,8 @@ namespace Hidden.Game
         const float PopupHeight = 900f;
         const float NoteY = 610f;
         const float NoteHeight = 1060f;
+        const float ShortNoteY = 1050f;
+        const float ShortNoteHeight = 620f;
         const float PopupInset = 60f;
         // The popup's art box is 120 units wide and starts 56 above the figures' feet.
         const float PopupArtHalfWidth = 60f;
@@ -146,6 +156,18 @@ namespace Hidden.Game
             return new Box(x, InBlock(PrisonPlan.CellY(room) + PopStart - PopRise * lift) - PopHeight * Unit / 2f, PopWidth * Unit, PopHeight * Unit);
         }
 
+        // What a prisoner at his bars says, between his marks and his head, against the cell's side with the bars.
+        public Box Speech(int room, float textWidth)
+        {
+            float w = textWidth + 2f * TagPadding * Unit;
+            float x = Block.X + PrisonPlan.CellX(room) * Unit;
+            x += PrisonPlan.OnTheLeft(room) ? (PrisonPlan.CellWidth - SpeechInset) * Unit - w : SpeechInset * Unit;
+            return new Box(x, InBlock(PrisonPlan.CellY(room) + SpeechDown), w, TagHeight * Unit);
+        }
+
+        // Over his head, which leans to the bars.
+        public float SpeechTailX(int room) => Block.X + (PrisonPlan.BarsStandX(room) + (PrisonPlan.OnTheLeft(room) ? SpeechLean : -SpeechLean)) * Unit;
+
         // Over the head of a player whose feet are at this place on the map.
         public Box You(float x, float y, float textWidth)
         {
@@ -167,6 +189,13 @@ namespace Hidden.Game
 
         // From the safe area's bottom up to here a finger presses a button, never the stick.
         public float ButtonsHeight => (ButtonBottom + ButtonHeight) * Unit;
+
+        // Between the hint and the four buttons; the tap area is taller than its drawing.
+        public Box CoverFace => Bottom(Side, ConceptWidth - 2f * Side, CoverFaceAboveBottom, CoverFaceHeight);
+        public Box CoverTap => Bottom(Side, ConceptWidth - 2f * Side, CoverTapAboveBottom, CoverTapHeight);
+
+        // ButtonsHeight while a friend can be asked for help.
+        public float CoverHeight => CoverTapAboveBottom * Unit;
 
         // The pieces of a button are measured from the button's own corner.
         public Box EscapeLabel => InButton(0, 62f, 70f);
@@ -198,6 +227,12 @@ namespace Hidden.Game
         }
         public Box NoteText => InPopup(PopupInset, 226f, PopupWidth - 2f * PopupInset, 640f);
         public Box NoteOk => InPopup(50f, 886f, PopupWidth - 100f, 130f);
+
+        // A note of a few lines, lower down so its OK is where the long one's is.
+        public Box ShortNote => new Box(columnX + PopupX * Unit, (height - ConceptHeight * Unit) / 2f + ShortNoteY * Unit, PopupWidth * Unit, ShortNoteHeight * Unit);
+        public Box ShortNoteTitle => NoteTitle;
+        public Box ShortNoteText => InPopup(PopupInset, 140f, PopupWidth - 2f * PopupInset, 290f);
+        public Box ShortNoteOk => InPopup(50f, 446f, PopupWidth - 100f, 130f);
 
         Box InPopup(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
 

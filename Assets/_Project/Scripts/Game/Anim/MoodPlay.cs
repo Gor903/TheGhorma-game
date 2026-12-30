@@ -17,6 +17,8 @@ namespace Hidden.Game
         const float JumpUnits = 9f;
         const float JumpsPerSecond = 1.25f;
         const float PuffsPerSecond = 1.3f;
+        const float TalkSpeed = 13f;
+        const float BangsPerSecond = 3.2f;
 
         public static bool Shown(int trust) => trust != Plain;
 
@@ -45,6 +47,27 @@ namespace Hidden.Game
             float near = Math.Min(1f, Math.Min(s, c.waveSeconds - s) / BlendSeconds);
             return MoodPose.Lerp(rest, trust == Friend ? Waving(rest, s) : Cheering(rest, s), near * near * (3f - 2f * near));
         }
+
+        // At the bars of a left cell, toward the corridor; the right row is mirrored.
+        public static MoodPose Tells(float s) => new MoodPose
+        {
+            LeftX = -14.8f, LeftY = 30.6f, RightX = 25f, RightY = 60f, Brow = 0.8f, Smile = -0.3f, Open = 0.15f + 0.35f * Math.Abs((float)Math.Sin(TalkSpeed * s)), LookX = 1f, Lean = 7f, Arms = true,
+        };
+
+        public static MoodPose Bangs(float s)
+        {
+            float hit = Math.Abs((float)Math.Sin(Math.PI * BangsPerSecond * s));
+            return new MoodPose
+            {
+                LeftX = -18f, LeftY = 60f - 6f * hit, RightX = 19f + 7f * hit, RightY = 56f, Brow = 0.3f, Smile = 0.6f, Open = 0.8f, LookX = 1f, Lean = 3f * hit, Arms = true,
+            };
+        }
+
+        public static MoodPose Mirrored(in MoodPose p) => new MoodPose
+        {
+            LeftX = -p.RightX, LeftY = p.RightY, RightX = -p.LeftX, RightY = p.LeftY, Brow = p.Brow, Smile = p.Smile, Open = p.Open, LookX = -p.LookX, LookY = p.LookY,
+            Tilt = -p.Tilt, Lift = p.Lift, Lean = -p.Lean, Roll = -p.Roll, Shake = -p.Shake, Sit = p.Sit, Arms = p.Arms,
+        };
 
         // An angry man's puff number i: where it is from his feet, its half sizes and how much of it is left.
         public static void Steam(int i, float seconds, out float x, out float y, out float rx, out float ry, out float alpha)

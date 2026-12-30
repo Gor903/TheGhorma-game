@@ -19,8 +19,8 @@ fail() { printf '  FAIL  %s\n' "$*" >&2; }
 
 job="${1:-}"
 case "$job" in
-  tests|release) ;;
-  *) echo "usage: $0 tests | release" >&2; exit 2 ;;
+  tests|release|adtest) ;;
+  *) echo "usage: $0 tests | release | adtest" >&2; exit 2 ;;
 esac
 
 command -v python3 >/dev/null 2>&1 || { apt-get update -qq >/dev/null && apt-get install -y -qq python3 >/dev/null; }
@@ -106,7 +106,7 @@ release() {
   # The Android target must be active so editor build steps for it compile.
   unity build-release -buildTarget Android -executeMethod Hidden.Editor.ReleaseTool.CIBuild
   local build_status=$?
-  grep -E "\[Hidden\] Build|BUILD REFUSED|^  - " "$LOG_DIR/build-release.log"
+  grep -E "\[Hidden\] (Build|BUNDLE CHECK)|BUILD REFUSED|^  - " "$LOG_DIR/build-release.log"
   local aab="$PROJECT_ROOT/Build/hidden.aab"
   if [ "$build_status" -ne 0 ] || [ ! -f "$aab" ]; then
     fail "no valid bundle produced (unity exit $build_status)"
@@ -114,6 +114,19 @@ release() {
     return 1
   fi
   say "built $(basename "$aab"), $(stat -c %s "$aab") bytes"
+}
+
+# Google's test ads under another package name; it needs no upload key and no ad IDs.
+adtest() {
+  unity build-adtest -buildTarget Android -executeMethod Hidden.Editor.ReleaseTool.CIBuildAdTest
+  local build_status=$?
+  local apk="$PROJECT_ROOT/Build/hidden-adtest.apk"
+  if [ "$build_status" -ne 0 ] || [ ! -f "$apk" ]; then
+    fail "no ad test build produced (unity exit $build_status)"
+    grep -E "error CS|Exception|BUILD|Build of|^  - " "$LOG_DIR/build-adtest.log" | tail -40
+    return 1
+  fi
+  say "built $(basename "$apk"), $(stat -c %s "$apk") bytes"
 }
 
 "$job"

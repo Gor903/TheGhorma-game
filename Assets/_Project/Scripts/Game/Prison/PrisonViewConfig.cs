@@ -26,6 +26,18 @@ namespace Hidden.Game
         // The neighbours wave this many seconds apart.
         public float moodStaggerSeconds = 1.3f;
         public float popSeconds = 1.5f;
+        // How fast a prisoner walks to his bars, in cells a second.
+        public float toBarsSpeed = 1.6f;
+        // The noise lines at a banging friend's bars, in cells; each beat they fly this far and fade.
+        public float noiseHeight = 1.38f;
+        public float noiseStart = 0.2f;
+        public float noiseReach = 0.5f;
+        public float noiseLength = 0.26f;
+        public float noiseThickness = 0.07f;
+        public float noiseSpreadDegrees = 35f;
+        public float noisePerSecond = 1.6f;
+        // Free time between two one-time notes, so they never come as a pile.
+        public float noteGapSeconds = 6f;
 
         public Color corridor = new Color32(0x1F, 0x27, 0x35, 255);
         public Color bars = new Color32(0x3A, 0x43, 0x54, 255);

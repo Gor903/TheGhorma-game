@@ -92,6 +92,56 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheSnitch_LeansToTheBars_AndTalks()
+        {
+            float widest = 0f, narrowest = 1f;
+            for (float t = 0f; t < 1f; t += Frame)
+            {
+                MoodPose pose = MoodPlay.Tells(t);
+                Assert.Greater(pose.Lean, 0f);
+                Assert.AreEqual(1f, pose.LookX);
+                Assert.IsTrue(pose.Arms);
+                widest = Math.Max(widest, pose.Open);
+                narrowest = Math.Min(narrowest, pose.Open);
+            }
+            Assert.Greater(widest - narrowest, 0.2f, "his mouth moves");
+        }
+
+        [Test]
+        public void TheFriend_BangsWithBothHands()
+        {
+            float near = 100f, far = 0f, low = 100f, high = 0f;
+            for (float t = 0f; t < 1f; t += Frame)
+            {
+                MoodPose pose = MoodPlay.Bangs(t);
+                near = Math.Min(near, pose.RightX);
+                far = Math.Max(far, pose.RightX);
+                low = Math.Min(low, pose.LeftY);
+                high = Math.Max(high, pose.LeftY);
+                Assert.IsTrue(pose.Arms);
+            }
+            Assert.AreEqual(19f, near, 0.2f);
+            Assert.AreEqual(26f, far, 0.2f);
+            Assert.AreEqual(54f, low, 0.2f);
+            Assert.AreEqual(60f, high, 0.2f);
+        }
+
+        [Test]
+        public void Mirrored_SwapsTheHands_AndTurnsTheRest()
+        {
+            var pose = new MoodPose
+            {
+                LeftX = 1f, LeftY = 2f, RightX = 3f, RightY = 4f, Brow = 5f, Smile = 6f, Open = 7f, LookX = 8f, LookY = 9f, Tilt = 10f, Lift = 11f, Lean = 12f, Roll = 13f, Shake = 14f, Sit = 15f, Arms = true,
+            };
+            var other = new MoodPose
+            {
+                LeftX = -3f, LeftY = 4f, RightX = -1f, RightY = 2f, Brow = 5f, Smile = 6f, Open = 7f, LookX = -8f, LookY = 9f, Tilt = -10f, Lift = 11f, Lean = -12f, Roll = -13f, Shake = -14f, Sit = 15f, Arms = true,
+            };
+            AssertSame(other, MoodPlay.Mirrored(pose), Eps, "mirrored");
+            AssertSame(pose, MoodPlay.Mirrored(MoodPlay.Mirrored(pose)), Eps, "and back");
+        }
+
+        [Test]
         public void Steam_LeavesBothEars_AndFades()
         {
             for (int i = 0; i < MoodPlay.SteamCount; i++)

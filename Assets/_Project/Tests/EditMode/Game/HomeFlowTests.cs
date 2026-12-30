@@ -316,7 +316,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TrustAtFive_DoesNotPop()
         {
-            Boot("1|money=cash:40|trust=told:1,nico:5");
+            Boot("1|money=cash:40|trust=told:31,nico:5");
             Assert.IsTrue(GoToAPrisoner(out int room));
             Assert.AreEqual(1, room);
 
@@ -329,7 +329,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheMarks_ShowTheSavedTrust_FromTheFirstFrame()
         {
-            Boot("1|money=cash:95|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
+            Boot("1|money=cash:95|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
             AskQuickly(1);
             Assert.AreEqual(0, home.Screen.Marks(1).Lit);
             Assert.IsTrue(home.Screen.Marks(1).FrameShown);
@@ -708,7 +708,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void AHomeFrame_WithPopsAndMixedTrust_DoesNotAllocate()
         {
-            Boot("1|money=cash:95|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
+            Boot("1|money=cash:95|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
             AskQuickly(1);
             Rest(0.5f);
             home.Screen.Pop(2, 1);
@@ -963,6 +963,165 @@ namespace Hidden.Tests.Game
             home.Open();
             controller.Frame(Tick);
             Assert.IsFalse(home.Screen.NoteOpen);
+        }
+
+        // Frames as the game runs them, so whatever stands still behind a note stands still here too.
+        void Run(float seconds)
+        {
+            for (float t = 0f; t < seconds; t += Tick) controller.Frame(Tick);
+        }
+
+        [Test]
+        public void AnAngryPrisoner_Tells_AndTheFirstTimeTheGameSaysWho()
+        {
+            Boot("1|money=cash:40|trust=told:1,nico:0");
+            Run(3f);
+            Assert.IsFalse(home.Screen.NoteOpen);
+            Run(4f);
+            Assert.IsTrue(home.Screen.NoteOpen);
+            Assert.AreEqual("Nico told the guard!", home.Screen.NoteTitleText);
+            Assert.AreEqual(1, home.Screen.SpeechRoom);
+
+            home.Screen.NoteOkButton.onClick.Invoke();
+            StringAssert.Contains("told:3", store.Text);
+            Boot(store.Text);
+            bool spoke = false;
+            for (int i = 0; i < 600; i++)
+            {
+                controller.Frame(Tick);
+                spoke |= home.Screen.SpeechRoom == 1;
+                Assert.IsFalse(home.Screen.NoteOpen);
+            }
+            Assert.IsTrue(spoke, "he still tells, only the note is over");
+        }
+
+        [Test]
+        public void TheCoverButton_SendsTheGuardToTheFriend()
+        {
+            Boot("1|money=cash:40|trust=told:31,ed:4");
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.CoverShown);
+            Assert.AreEqual("Ask Quiet Ed for help", home.Screen.CoverText);
+
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual((9, false), (home.Sim.CoverRoom, home.Screen.CoverShown));
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual((9, false), (home.Sim.CoverRoom, home.Screen.CoverShown));
+        }
+
+        [Test]
+        public void TheCoverButton_ComesBackAfterALevel()
+        {
+            Boot("1|money=cash:40|trust=told:31,ed:4");
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.IsFalse(home.Screen.CoverShown);
+            controller.StartAttempt(Seed);
+            controller.GoHome();
+            Assert.IsTrue(home.Screen.CoverShown, "from the first picture on");
+        }
+
+        [Test]
+        public void TheCoverButton_DoesNothingBehindTheShopOrANote()
+        {
+            Boot("1|money=cash:40|trust=told:31,ed:4");
+            controller.Frame(Tick);
+            controller.OpenShop();
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual(-1, home.Sim.CoverRoom, "behind the shop");
+            controller.Shop.Close();
+
+            Boot("1|money=cash:40|trust=told:1,ed:4");
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual(-1, home.Sim.CoverRoom, "behind the note");
+
+            home.Screen.NoteOkButton.onClick.Invoke();
+            home.Screen.CoverButton.onClick.Invoke();
+            Assert.AreEqual(9, home.Sim.CoverRoom, "read, it works");
+        }
+
+        [Test]
+        public void APressOnTheCoverButton_DoesNotStartTheStick()
+        {
+            Box tap = new HomeLayout(1080f, 2400f).CoverTap;
+            var middle = new Vector2(tap.X + tap.W / 2f, 2400f - tap.Y - tap.H / 2f);
+            Boot("1|money=cash:40|trust=told:31,ed:4");
+            controller.Frame(Tick);
+            controller.Frame(Tick);
+            BeginTouch(1, middle, screen: screen);
+            controller.Frame(Tick);
+            Assert.IsFalse(controller.Stick.Stick.Active, "the button is there");
+            EndTouch(1, middle, screen: screen);
+
+            Boot(Start);
+            controller.Frame(Tick);
+            controller.Frame(Tick);
+            BeginTouch(2, middle, screen: screen);
+            controller.Frame(Tick);
+            Assert.IsTrue(controller.Stick.Stick.Active, "with no friend the place is the stick's");
+        }
+
+        [Test]
+        public void TheNotes_ComeOneByOne_InOrder_WithAPause()
+        {
+            Boot("1|money=cash:40|trust=told:1,ed:4,doc:5,slick:5");
+            controller.Frame(Tick);
+            Assert.AreEqual((true, "Quiet Ed can help you"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("Press \"Ask Quiet Ed for help\"", home.Screen.NoteText);
+            Run(10f);
+            home.Screen.NoteOkButton.onClick.Invoke();
+            Run(5f);
+            Assert.IsFalse(home.Screen.NoteOpen, "the time behind the note does not count");
+
+            Run(1.5f);
+            Assert.AreEqual((true, "Doc is your best friend"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("+1 heart", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+            Run(5f);
+            Assert.IsFalse(home.Screen.NoteOpen);
+
+            Run(1.5f);
+            Assert.AreEqual((true, "Slick is your best friend"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("20% less", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+            Run(8f);
+            Assert.IsFalse(home.Screen.NoteOpen);
+            StringAssert.Contains("told:29", store.Text);
+        }
+
+        [Test]
+        public void ANoteOtherThanTrust_WaitsUntilHeIsInACell()
+        {
+            Assert.IsTrue(WalkTo(new Vec2(home.Sim.Map.CorridorX, home.Sim.Map.Door(0).Y)));
+            controller.Save.Befriend(4, 5);
+            home.ShowChange();
+            controller.Frame(Tick);
+            Assert.IsFalse(home.Sim.PlayerSafe);
+            Assert.IsFalse(home.Screen.NoteOpen, "not in the corridor");
+
+            Assert.IsTrue(WalkTo(home.Sim.Map.Door(0)));
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void AHomeFrame_WithASnitchAndACover_DoesNotAllocate()
+        {
+            Boot("1|money=cash:40|trust=told:31,nico:0,ed:4");
+            for (int i = 0; i < 600 && home.Screen.SpeechRoom != 1; i++) controller.Frame(Tick);
+            Assert.AreEqual(1, home.Screen.SpeechRoom);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            }), "while he tells");
+
+            Assert.IsTrue(home.Sim.Cover());
+            controller.HomeAdvance(Vec2.Zero, Tick);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            }), "while the friend bangs");
         }
 
         sealed class FixedDay : IDaySource

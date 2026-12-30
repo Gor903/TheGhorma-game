@@ -371,5 +371,25 @@ namespace Hidden.Tests.Game
         {
             Assert.AreNotEqual(ShopServices.PlayerSaveKey, ShopServices.EditorSaveKey);
         }
+
+        [Test]
+        public void AConsentForm_MayComeOnlyOverTheOpenPrison()
+        {
+            var ads = new HandAds();
+            Boot(new EditorPurchaseService(), ads);
+
+            controller.TickAds(Tick);
+            Assert.AreEqual(1, ads.Ticks);
+            Assert.IsFalse(ads.Quiet, "over a level");
+
+            controller.GoHome();
+            controller.TickAds(Tick);
+            Assert.IsTrue(ads.Quiet, "over the prison");
+
+            controller.OpenShop();
+            Assert.IsTrue(controller.Shop.IsOpen, "the shop did not open");
+            controller.TickAds(Tick);
+            Assert.IsFalse(ads.Quiet, "over the shop");
+        }
     }
 }

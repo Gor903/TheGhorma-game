@@ -27,6 +27,10 @@ namespace Hidden.Game
         // The note shows its marks lit this far, as the example of a prisoner who trusts the player.
         const int NoteMarksLit = 3;
         const string NoteSeparator = "\n\n";
+        const int Nobody = -1;
+        // How many of the layout's pixels one unit of the speech's tail is; it is drawn pointing up, so it is turned over.
+        const float TailUnit = 2f;
+        const float TailTurn = 180f;
 
         static readonly string[] NoteKeys =
             { Strings.Key.TrustNoteMarks, Strings.Key.TrustNoteUp, Strings.Key.TrustNoteDown, Strings.Key.TrustNoteAngry, Strings.Key.TrustNotePay };
@@ -61,6 +65,14 @@ namespace Hidden.Game
         readonly Outline[] popEdges = new Outline[PrisonMap.Rooms];
         // Seconds into each pop's life; negative when it is not showing.
         readonly float[] popAge = new float[PrisonMap.Rooms];
+        Tag speech;
+        Image speechTail;
+        Image coverFace;
+        Text coverLabel;
+        // The friend the button names, or -1 while it is hidden.
+        int coverRoom = Nobody;
+        // Made once, since the friend can change from one frame to the next.
+        readonly string[] coverWords = new string[PrisonMap.Rooms];
         Image badgeStar;
         Text badgeName, badgePay;
         Tag you;
@@ -77,6 +89,8 @@ namespace Hidden.Game
         RectTransform note, noteCover, notePanel;
         Text noteTitle, noteWords, noteOkLabel;
         TrustMarks noteMarks;
+        // A note of a few lines without marks, in the smaller panel.
+        bool noteShort;
         // The frame the note opened in, so the Escape that closed what was over it does not close it too.
         int noteFrame = -1;
 
@@ -84,6 +98,7 @@ namespace Hidden.Game
         public event Action JobsRequested;
         public event Action KitRequested;
         public event Action ShopRequested;
+        public event Action CoverRequested;
         public event Action SeenRead;
 
         public event Action NoteRead;
@@ -102,6 +117,11 @@ namespace Hidden.Game
         public TrustMarks NoteMarks => noteMarks;
         public string NoteTitleText => noteTitle.text;
         public string NoteText => noteWords.text;
+        // Who is telling the guard, or -1.
+        public int SpeechRoom { get; private set; } = Nobody;
+        public bool CoverShown => coverRoom != Nobody;
+        public string CoverText => coverLabel.text;
+        public Button CoverButton { get; private set; }
         public string TitleText => title.text;
         public string BalanceText => balance.text;
         public string HintText => hint.text;
@@ -220,9 +240,37 @@ namespace Hidden.Game
 
         public void HideSeen() => seen.gameObject.SetActive(false);
 
-        // What trust is; it opens over the prison until the player reads it.
-        public void ShowNote()
+        // The bubble over a prisoner at his bars, or -1 for none.
+        public void ShowSpeech(int room)
         {
+            if (room == SpeechRoom) return;
+            SpeechRoom = room;
+            speech.Face.gameObject.SetActive(room != Nobody);
+            PlaceSpeech();
+        }
+
+        // The button that asks this friend for help, or -1 while nobody can.
+        public void ShowCover(int room)
+        {
+            if (room == coverRoom) return;
+            coverRoom = room;
+            CoverButton.gameObject.SetActive(CoverShown);
+            if (CoverShown) coverLabel.text = coverWords[room];
+        }
+
+        // What trust is; it opens over the prison until the player reads it.
+        public void ShowNote() => OpenNote(false, Strings.Get(Strings.Key.TrustNoteTitle), Array.ConvertAll(NoteKeys, key => Strings.Get(key)));
+
+        // Something else he reads once; it makes strings, so never per frame.
+        public void ShowNote(string heading, params string[] paragraphs) => OpenNote(true, heading, paragraphs);
+
+        void OpenNote(bool shortOne, string heading, string[] paragraphs)
+        {
+            noteShort = shortOne;
+            noteTitle.text = heading;
+            noteWords.text = string.Join(NoteSeparator, paragraphs);
+            noteMarks.Root.gameObject.SetActive(!shortOne);
+            if (layout != null) PlaceNote();
             noteFrame = Time.frameCount;
             note.gameObject.SetActive(true);
         }
@@ -284,6 +332,12 @@ namespace Hidden.Game
             for (int room = 1; room < marks.Length; room++)
                 marks[room] = new TrustMarks(content, "Marks" + room, prisonArt.sign_mark, square, view, view.prison.tag);
 
+            speech = NewTag("Speech", view.text, view.background, Strings.Get(Strings.Key.SnitchSays));
+            speechTail = ShopUi.Picture(speech.Face.transform, "Tail", prisonArt.sign_pointer, Color.white);
+            speechTail.rectTransform.localRotation = Quaternion.Euler(0f, 0f, TailTurn);
+            speech.Face.gameObject.SetActive(false);
+            SpeechRoom = Nobody;
+
             badgeStar = ShopUi.Picture(content, "BadgeStar", prisonArt.sign_star, view.prison.rankStars[0]);
             badgeName = ShopUi.Words(content, "BadgeName", font, view.text, TextAnchor.MiddleLeft);
             ShopUi.ShrinkToFit(badgeName);
@@ -303,6 +357,8 @@ namespace Hidden.Game
             buttons[3] = NewButton(3, view.wallFront, view.text, Strings.Get(Strings.Key.Shop), () => ShopRequested?.Invoke(), prisonArt.clothes_prisoners);
             for (int i = 1; i < Buttons; i++) labels[i].name = "ButtonLabel" + i;
 
+            BuildCover();
+
             // Above the prison and the marks, under the popup.
             for (int room = 1; room < pops.Length; room++)
             {
@@ -315,6 +371,19 @@ namespace Hidden.Game
 
             BuildSeen();
             BuildNote();
+        }
+
+        void BuildCover()
+        {
+            for (int room = 1; room < coverWords.Length; room++) coverWords[room] = Strings.Get(Strings.Key.CoverAsk, Roster.Name(room));
+            Image tap = ShopUi.Picture(content, "CoverButton", square, Color.clear);
+            CoverButton = ShopUi.Press(tap, () => CoverRequested?.Invoke());
+            coverFace = ShopUi.Picture(tap.transform, "Face", square, view.wallFront);
+            coverLabel = ShopUi.Words(coverFace.transform, "Label", font, view.prison.trustUp, TextAnchor.MiddleCenter);
+            ShopUi.Stretch(coverLabel.rectTransform);
+            ShopUi.ShrinkToFit(coverLabel);
+            tap.gameObject.SetActive(false);
+            coverRoom = Nobody;
         }
 
         Tag NewTag(string name, Color face, Color text, string words)
@@ -365,7 +434,6 @@ namespace Hidden.Game
             noteMarks.Show(NoteMarksLit);
             noteTitle = NewTitle(notePanel, "NoteTitle", Strings.Key.TrustNoteTitle);
             noteWords = ShopUi.Words(notePanel, "NoteText", font, view.shop.muted, TextAnchor.MiddleCenter);
-            noteWords.text = string.Join(NoteSeparator, Array.ConvertAll(NoteKeys, key => Strings.Get(key)));
             ShopUi.ShrinkToFit(noteWords);
             NoteOkButton = NewOk(notePanel, ReadNote, out noteOkLabel);
             note.gameObject.SetActive(false);
@@ -427,7 +495,9 @@ namespace Hidden.Game
                 PlacePop(room);
             }
 
+            PlaceSpeech();
             for (int i = 0; i < Buttons; i++) PlaceButton(i);
+            PlaceCoverButton();
             PlaceSeen();
             PlaceNote();
             PlaceBalanceBill();
@@ -473,6 +543,24 @@ namespace Hidden.Game
             tag.Label.resizeTextMinSize = tag.Label.fontSize / 2;
         }
 
+        void PlaceSpeech()
+        {
+            if (layout == null || SpeechRoom == Nobody) return;
+            Box box = layout.Speech(SpeechRoom, TextWidth(speech));
+            PlaceTag(speech, box);
+            ShopUi.Fit(speechTail, TailUnit * layout.Unit, layout.SpeechTailX(SpeechRoom) - box.X - box.W / 2f, -box.H / 2f);
+        }
+
+        void PlaceCoverButton()
+        {
+            Box tap = layout.CoverTap;
+            Box face = layout.CoverFace;
+            ShopUi.Place((RectTransform)CoverButton.transform, tap);
+            ShopUi.Place(coverFace.rectTransform, new Box(face.X - tap.X, face.Y - tap.Y, face.W, face.H));
+            coverLabel.fontSize = coverLabel.resizeTextMaxSize = Mathf.RoundToInt(HomeLayout.CoverFont * layout.Unit);
+            coverLabel.resizeTextMinSize = coverLabel.fontSize / 2;
+        }
+
         void PlaceButton(int i)
         {
             float unit = layout.Unit;
@@ -511,10 +599,10 @@ namespace Hidden.Game
         {
             float unit = layout.Unit;
             PlaceCover(noteCover);
-            ShopUi.Place(notePanel, layout.Note);
-            ShopUi.Place(noteTitle, layout.NoteTitle, HomeLayout.PopupTitleFont * unit);
-            ShopUi.Place(noteWords, layout.NoteText, HomeLayout.PopupTextFont * unit);
-            PlaceOk(NoteOkButton, noteOkLabel, layout.NoteOk);
+            ShopUi.Place(notePanel, noteShort ? layout.ShortNote : layout.Note);
+            ShopUi.Place(noteTitle, noteShort ? layout.ShortNoteTitle : layout.NoteTitle, HomeLayout.PopupTitleFont * unit);
+            ShopUi.Place(noteWords, noteShort ? layout.ShortNoteText : layout.NoteText, HomeLayout.PopupTextFont * unit);
+            PlaceOk(NoteOkButton, noteOkLabel, noteShort ? layout.ShortNoteOk : layout.NoteOk);
             Box row = layout.NoteMarks;
             noteMarks.Place(row.X, row.Y + row.H / 2f, HomeLayout.MarkWidth * HomeLayout.NoteMarkScale * unit, row.H, HomeLayout.MarkPitch * HomeLayout.NoteMarkScale * unit, unit);
         }

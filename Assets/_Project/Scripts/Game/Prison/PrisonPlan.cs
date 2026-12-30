@@ -39,6 +39,8 @@ namespace Hidden.Game
         const float LetterLeft = -104f;
         const float LetterRight = 96f;
         const float LetterUp = 44f;
+        const float BarsStandLeft = 360f;
+        const float BarsStandRight = 50f;
 
         public static float X(float px) => MapWidth / 2f + (px - BlockWidth / 2f) / PixelsPerCell;
 
@@ -58,6 +60,9 @@ namespace Hidden.Game
 
         // Where whoever lives in a cell stands, in the concept's pixels; on the left he is further from the bars than on the right.
         public static float FeetX(int room) => CellX(room) + (OnTheLeft(room) ? 232f : 178f);
+
+        // Where a prisoner stands to reach his bars.
+        public static float BarsStandX(int room) => CellX(room) + (OnTheLeft(room) ? BarsStandLeft : BarsStandRight);
 
         public static float FeetY(int room) => CellY(room) + 264f;
 
