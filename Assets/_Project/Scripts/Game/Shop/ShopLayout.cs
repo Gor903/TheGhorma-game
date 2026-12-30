@@ -242,6 +242,8 @@ namespace Hidden.Game
         public float CardTagFont => many ? ManyTagSize : CardTagSize;
 
         public Box CardSpecial => new Box(CardBorder * Unit, CardBorder * Unit, SpecialWidth * Unit, (many ? ManyTagHeight : TagHeight) * Unit);
+        // The special tag is wide enough to reach the drawing, so there the picture starts under it.
+        public Box CardPictureUnderSpecial => new Box(CardPicture.X, CardSpecial.Bottom, CardPicture.W, CardPicture.Bottom - CardSpecial.Bottom);
 
         public Box ItemName => Below(Bottom, Side, NameTop, ConceptWidth - 2f * Side, NameHeight);
         // Lower than the name's box, so the two sizes of text share a baseline.

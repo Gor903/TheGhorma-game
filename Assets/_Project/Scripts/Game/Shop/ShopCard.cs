@@ -18,7 +18,7 @@ namespace Hidden.Game
         static readonly Box RoundIcon = new Box(-12f, -12f, 24f, 24f);
         static readonly Box BraceletIcon = new Box(-14f, -13f, 28f, 26f);
         static readonly Box BeadsIcon = new Box(-14f, -13f, 28f, 30f);
-        static readonly Box GhormaIcon = new Box(-15f, -9f, 30f, 18f);
+        static readonly Box GhormaIcon = new Box(-15f, -7.5f, 30f, 15f);
         static readonly Box WideHatView = new Box(-18f, -57f, 36f, 27f);
         static readonly Box ScarfView = new Box(-13f, -31f, 26f, 27f);
         static readonly Box PlasterIcon = new Box(-11f, -8.5f, 22f, 17f);
@@ -174,7 +174,8 @@ namespace Hidden.Game
             float border = ShopLayout.CardBorder * layout.Unit;
             Box card = layout.Card(index);
             ShopUi.Place(face.rectTransform, new Box(border, border, card.W - 2f * border, card.H - 2f * border));
-            ShopUi.Place(window, layout.CardPicture);
+            Box picture = special != null ? layout.CardPictureUnderSpecial : layout.CardPicture;
+            ShopUi.Place(window, picture);
             ShopUi.Place(name, layout.CardName, layout.CardNameFont * layout.Unit);
             PlacePrice();
             ShopUi.Place(tag.rectTransform, layout.CardTag);
@@ -185,7 +186,7 @@ namespace Hidden.Game
                 specialLabel.fontSize = tagLabel.fontSize;
             }
 
-            float unit = Mathf.Min(layout.CardPicture.W / shown.W, layout.CardPicture.H / shown.H);
+            float unit = Mathf.Min(picture.W / shown.W, picture.H / shown.H);
             float middleX = shown.X + shown.W / 2f;
             float middleY = shown.Y + shown.H / 2f;
             if (icon != null)

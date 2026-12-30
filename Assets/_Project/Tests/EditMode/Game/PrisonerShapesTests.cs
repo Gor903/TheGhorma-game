@@ -37,7 +37,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void EveryItem_HasItsParts()
         {
-            HashSet<string> names = Names(PrisonerShapes.All());
+            HashSet<string> names = Names(PrisonerShapes.All().Concat(PrisonerShapes.Playing()));
 
             foreach (ItemDef item in Catalogue.Items)
             {
@@ -56,7 +56,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void OnlySunglassesAndThePlaster_LackABackView()
         {
-            HashSet<string> names = Names(PrisonerShapes.All());
+            HashSet<string> names = Names(PrisonerShapes.All().Concat(PrisonerShapes.Playing()));
 
             foreach (ItemDef item in Catalogue.Items.Where(i => !i.Free && i.Slot >= ItemSlot.Cap))
                 Assert.AreEqual(item.Id != "extra_sunglasses" && item.Id != "extra_plaster", Has(names, item.Id, "back"), item.Id);
@@ -72,7 +72,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void Names_AreUniqueAcrossBothLists()
         {
-            CollectionAssert.AllItemsAreUnique(PrisonerShapes.All().Concat(ShopShapes.All()).Select(p => p.Name));
+            CollectionAssert.AllItemsAreUnique(PrisonerShapes.All().Concat(PrisonerShapes.Playing()).Concat(ShopShapes.All()).Select(p => p.Name));
             CollectionAssert.AllItemsAreUnique(FigureShapes.All().Select(p => p.Name));
         }
 

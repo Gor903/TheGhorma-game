@@ -621,7 +621,7 @@ namespace Hidden.Tests.Game
                 counts.Add(screen.CardCount);
                 AssertCardsFit();
             }
-            CollectionAssert.AreEqual(new[] { 5, 7, 9, 8 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 7, 9, 9 }, counts);
         }
 
         void AssertCardsFit()

@@ -1,0 +1,1380 @@
+fileFormatVersion: 2
+guid: e7ffe94c63532cd8f8cde472137d724a
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 8787992042058915517
+    second: figures_ghorma_0
+  - first:
+      213: 1370953170654836028
+    second: figures_ghorma_1
+  - first:
+      213: 1415422027509971629
+    second: figures_ghorma_2
+  - first:
+      213: -3345069130321005195
+    second: figures_ghorma_3
+  - first:
+      213: -6105871009829616026
+    second: figures_ghorma_4
+  - first:
+      213: -5416343730937099529
+    second: figures_ghorma_5
+  - first:
+      213: 4217823133070231440
+    second: figures_ghorma_6
+  - first:
+      213: -3712983554631322133
+    second: figures_ghorma_7
+  - first:
+      213: 8457528076262213247
+    second: figures_ghorma_8
+  - first:
+      213: 1577698292277021229
+    second: figures_ghorma_9
+  - first:
+      213: -1142282546699569889
+    second: figures_ghorma_10
+  - first:
+      213: 6969117075502610800
+    second: figures_ghorma_11
+  - first:
+      213: -9189757930357977424
+    second: figures_ghorma_12
+  - first:
+      213: -2381859415397451801
+    second: figures_ghorma_13
+  - first:
+      213: -8644371377861267669
+    second: figures_ghorma_14
+  - first:
+      213: 8984132478505606236
+    second: figures_ghorma_15
+  - first:
+      213: -3710884657891421247
+    second: figures_ghorma_16
+  - first:
+      213: 38944860010487622
+    second: figures_ghorma_17
+  - first:
+      213: 5258662769736114707
+    second: figures_ghorma_18
+  - first:
+      213: 8390474198431574843
+    second: figures_ghorma_19
+  - first:
+      213: -3379200547007540562
+    second: figures_ghorma_20
+  - first:
+      213: 2593071214487151376
+    second: figures_ghorma_21
+  - first:
+      213: -8778428693074530470
+    second: figures_ghorma_22
+  - first:
+      213: 8260130234552381557
+    second: figures_ghorma_23
+  - first:
+      213: 520494211501444608
+    second: figures_ghorma_24
+  - first:
+      213: -4482499138136374886
+    second: figures_ghorma_25
+  - first:
+      213: 9158915489745011764
+    second: figures_ghorma_26
+  - first:
+      213: -6780553581436536092
+    second: figures_ghorma_27
+  - first:
+      213: 6507367903681745890
+    second: figures_ghorma_28
+  - first:
+      213: -1649262393639678800
+    second: figures_ghorma_29
+  - first:
+      213: -1166300746713107246
+    second: figures_ghorma_30
+  - first:
+      213: -5393289935268249468
+    second: figures_ghorma_31
+  - first:
+      213: 3909098431769320718
+    second: figures_ghorma_32
+  - first:
+      213: -1768187553249635222
+    second: figures_ghorma_33
+  - first:
+      213: -5841368832359433527
+    second: figures_ghorma_34
+  - first:
+      213: -2626185661835798154
+    second: figures_ghorma_35
+  - first:
+      213: 2527748227781175220
+    second: figures_ghorma_36
+  - first:
+      213: 8812292108476078025
+    second: figures_ghorma_37
+  - first:
+      213: 2964461671408287319
+    second: figures_ghorma_38
+  - first:
+      213: -5588622926359221212
+    second: figures_ghorma_39
+  - first:
+      213: -8258131454262312259
+    second: figures_ghorma_40
+  - first:
+      213: -4960186478737604481
+    second: figures_ghorma_41
+  - first:
+      213: -1653832881155789390
+    second: figures_ghorma_42
+  - first:
+      213: 5719575585804575449
+    second: figures_ghorma_43
+  - first:
+      213: -7431869398187252169
+    second: figures_ghorma_44
+  - first:
+      213: 7386413102111594151
+    second: figures_ghorma_45
+  - first:
+      213: -3883945157253197397
+    second: figures_ghorma_46
+  - first:
+      213: -8454207725497054758
+    second: figures_ghorma_47
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 4
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationMethod: 0
+  spriteTessellationDetail: -1
+  spriteGeometrySubdivision: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: skin_tone_1_headPlay
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 336
+        width: 104
+        height: 84
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 13561bbf3da7a4b64ae58a35ba7e873e
+      internalID: -468282911
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_1_hoodPlay
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 422
+        width: 88
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 109d22687aafd7b485d605d2994cbbc3
+      internalID: -1266624085
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_1_palm
+      rect:
+        serializedVersion: 2
+        x: 344
+        y: 224
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a00f373b3191e1f47789d8bb8bcf7900
+      internalID: -226191078
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_1_thumb
+      rect:
+        serializedVersion: 2
+        x: 386
+        y: 224
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a573037982df9e3c060c471c18dd5338
+      internalID: 2064876395
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_1_finger
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9a2d43dd43818eeaba7e2cc850f137a6
+      internalID: 1942512843
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_2_headPlay
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 336
+        width: 104
+        height: 84
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4cffe90394204f108b0563d9c4e5819a
+      internalID: 476501217
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_2_hoodPlay
+      rect:
+        serializedVersion: 2
+        x: 92
+        y: 422
+        width: 88
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 2eed62a196d216a300b8e92ed1e92f86
+      internalID: -819862634
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_2_palm
+      rect:
+        serializedVersion: 2
+        x: 404
+        y: 224
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 76bf448b829d6961d6967ac0c1760f2e
+      internalID: -1020051762
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_2_thumb
+      rect:
+        serializedVersion: 2
+        x: 446
+        y: 224
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 887fee997ea18da1bda655473852c5e3
+      internalID: -701774277
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_2_finger
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 087f4816bec3ec5bd0b9d35077cccec0
+      internalID: -510475507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_3_headPlay
+      rect:
+        serializedVersion: 2
+        x: 214
+        y: 336
+        width: 104
+        height: 84
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d7d826b40a525e662266872f4e4784ec
+      internalID: 197672383
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_3_hoodPlay
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 422
+        width: 88
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 5cf213a263fee240eb5c3007247df619
+      internalID: 369139507
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_3_palm
+      rect:
+        serializedVersion: 2
+        x: 464
+        y: 224
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 68fc21d26005b15ad623058dea5a673d
+      internalID: 1421230255
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_3_thumb
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 158
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 75c92427b0eaa1696ba07f177bb4c84a
+      internalID: 1011793769
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_3_finger
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: aba1c1086a2ad3c446b5916de9aa411d
+      internalID: 895661502
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_4_headPlay
+      rect:
+        serializedVersion: 2
+        x: 320
+        y: 336
+        width: 104
+        height: 84
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 929d099e8b9c77162a4e4b4897d2ffaf
+      internalID: 911903382
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_4_hoodPlay
+      rect:
+        serializedVersion: 2
+        x: 272
+        y: 422
+        width: 88
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22692d9401e91b81b4aac942a95b78d2
+      internalID: 1427647439
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_4_palm
+      rect:
+        serializedVersion: 2
+        x: 20
+        y: 158
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a7ea8287cbf7584d2e1e519d3c594b15
+      internalID: -1363331065
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_4_thumb
+      rect:
+        serializedVersion: 2
+        x: 62
+        y: 158
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 070928619120971b59c62d3688d4d64f
+      internalID: -964027896
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_4_finger
+      rect:
+        serializedVersion: 2
+        x: 290
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 13ff0ae231dc7d2cf5bbc67b14d35efb
+      internalID: -1790118540
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_5_headPlay
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 250
+        width: 104
+        height: 84
+      alignment: 9
+      pivot: {x: 0.5, y: 0.04761905}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cff1c8a29571f90af754202283630b2c
+      internalID: 729420974
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_5_hoodPlay
+      rect:
+        serializedVersion: 2
+        x: 362
+        y: 422
+        width: 88
+        height: 88
+      alignment: 9
+      pivot: {x: 0.5, y: 0.09090909}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 8b29255aac37063edef2b957722a644b
+      internalID: -1712323460
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_5_palm
+      rect:
+        serializedVersion: 2
+        x: 80
+        y: 158
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c959fdf8109282aa64eefd71e923abf
+      internalID: 663772070
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_5_thumb
+      rect:
+        serializedVersion: 2
+        x: 122
+        y: 158
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 4dd260133b25a6c4feb8b27236a953cc
+      internalID: 444204407
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: skin_tone_5_finger
+      rect:
+        serializedVersion: 2
+        x: 308
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: eea2caf3e37b476569c02c8875910248
+      internalID: -303603119
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_ninja_palm
+      rect:
+        serializedVersion: 2
+        x: 140
+        y: 158
+        width: 40
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.33333334}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: d9058031d6f1454633e5f78c73be356a
+      internalID: 702958972
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_ninja_thumb
+      rect:
+        serializedVersion: 2
+        x: 182
+        y: 158
+        width: 16
+        height: 24
+      alignment: 9
+      pivot: {x: 0.5, y: 0.6666667}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: ac3304a448d27433387572b4e4b889be
+      internalID: 1645900519
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_ninja_finger
+      rect:
+        serializedVersion: 2
+        x: 326
+        y: 216
+        width: 16
+        height: 32
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 22106f9f05c23a4f6e3bb45167128480
+      internalID: -226072766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_classic_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 108
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 489c002b64d366beda278dd4726f6266
+      internalID: -454994660
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_classic_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 380
+        y: 270
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: acee60b6fadadbcabfbb6b7a13eb765e
+      internalID: 382887163
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_stripes_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 142
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 6f0b97d3c02a52fa07777eb330fc46b9
+      internalID: -697705615
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_stripes_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 414
+        y: 270
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 50aae36f90cc238f06aae7e3c8d79912
+      internalID: 1889613092
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_guard_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 176
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f18792ce69567bffbe479888d492d2f
+      internalID: 1601752624
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_guard_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 448
+        y: 270
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 9c617152d1bd747e1627ac4c8a03a87e
+      internalID: 1134764541
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_ninja_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 210
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: a72b37208fb9f0d02a22bbbfa51c5240
+      internalID: 1112028986
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_ninja_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 2
+        y: 184
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 0801921fe885fdca57625a471876b980
+      internalID: 2097746150
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_gold_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 244
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: df03931936a18ad6205c2eb1de9ae61e
+      internalID: 342440925
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_gold_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 36
+        y: 184
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 1f34928010aaf80b2458cc32bb1f5472
+      internalID: -142482739
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_cook_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 278
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 54ddb78898b4839b27cf4c9094db32a4
+      internalID: -1522573669
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_cook_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 70
+        y: 184
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 37e1ce1e93ed8b288d67e3c1955087a7
+      internalID: -331756625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_green_sleeveUpper
+      rect:
+        serializedVersion: 2
+        x: 312
+        y: 258
+        width: 32
+        height: 76
+      alignment: 9
+      pivot: {x: 0.5, y: 0.7894737}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 61409afb863344c7f59ac259896461f1
+      internalID: -56583883
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: outfit_green_sleeveLower
+      rect:
+        serializedVersion: 2
+        x: 104
+        y: 184
+        width: 32
+        height: 64
+      alignment: 9
+      pivot: {x: 0.5, y: 0.75}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 7d529dd3274c57f5182e1199ce9bc316
+      internalID: -191663464
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ghorma_node0
+      rect:
+        serializedVersion: 2
+        x: 200
+        y: 166
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: c45ff53d49694a20227eee657e329851
+      internalID: 1223347685
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ghorma_node1
+      rect:
+        serializedVersion: 2
+        x: 218
+        y: 166
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 128ef512b2d7533c776586ac204172c3
+      internalID: 844984679
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ghorma_node2
+      rect:
+        serializedVersion: 2
+        x: 236
+        y: 166
+        width: 16
+        height: 16
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 41a77af6439bae7ba0e87b763434d114
+      internalID: 1833888369
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: ghorma_link
+      rect:
+        serializedVersion: 2
+        x: 254
+        y: 170
+        width: 8
+        height: 12
+      alignment: 9
+      pivot: {x: 0.5, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: 751c90a15b6feb71b0acfa2fb5997acf
+      internalID: -1878029134
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: icon_ghorma
+      rect:
+        serializedVersion: 2
+        x: 138
+        y: 192
+        width: 96
+        height: 56
+      alignment: 9
+      pivot: {x: 0.5, y: 0.5}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: b92cfb3b2c5aa87060f3c8d749743844
+      internalID: -2023481753
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: extra_the_ghorma_any
+      rect:
+        serializedVersion: 2
+        x: 346
+        y: 262
+        width: 32
+        height: 72
+      alignment: 9
+      pivot: {x: 0.5, y: 1}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: 0
+      bones: []
+      spriteID: cc50c3192790e5d94ff71dde0d290f06
+      internalID: 1780624874
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 0ef003143cff113379cdc1cf8ed8711e
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      extra_the_ghorma_any: 1780624874
+      ghorma_link: -1878029134
+      ghorma_node0: 1223347685
+      ghorma_node1: 844984679
+      ghorma_node2: 1833888369
+      icon_ghorma: -2023481753
+      outfit_classic_sleeveLower: 382887163
+      outfit_classic_sleeveUpper: -454994660
+      outfit_cook_sleeveLower: -331756625
+      outfit_cook_sleeveUpper: -1522573669
+      outfit_gold_sleeveLower: -142482739
+      outfit_gold_sleeveUpper: 342440925
+      outfit_green_sleeveLower: -191663464
+      outfit_green_sleeveUpper: -56583883
+      outfit_guard_sleeveLower: 1134764541
+      outfit_guard_sleeveUpper: 1601752624
+      outfit_ninja_finger: -226072766
+      outfit_ninja_palm: 702958972
+      outfit_ninja_sleeveLower: 2097746150
+      outfit_ninja_sleeveUpper: 1112028986
+      outfit_ninja_thumb: 1645900519
+      outfit_stripes_sleeveLower: 1889613092
+      outfit_stripes_sleeveUpper: -697705615
+      skin_tone_1_finger: 1942512843
+      skin_tone_1_headPlay: -468282911
+      skin_tone_1_hoodPlay: -1266624085
+      skin_tone_1_palm: -226191078
+      skin_tone_1_thumb: 2064876395
+      skin_tone_2_finger: -510475507
+      skin_tone_2_headPlay: 476501217
+      skin_tone_2_hoodPlay: -819862634
+      skin_tone_2_palm: -1020051762
+      skin_tone_2_thumb: -701774277
+      skin_tone_3_finger: 895661502
+      skin_tone_3_headPlay: 197672383
+      skin_tone_3_hoodPlay: 369139507
+      skin_tone_3_palm: 1421230255
+      skin_tone_3_thumb: 1011793769
+      skin_tone_4_finger: -1790118540
+      skin_tone_4_headPlay: 911903382
+      skin_tone_4_hoodPlay: 1427647439
+      skin_tone_4_palm: -1363331065
+      skin_tone_4_thumb: -964027896
+      skin_tone_5_finger: -303603119
+      skin_tone_5_headPlay: 729420974
+      skin_tone_5_hoodPlay: -1712323460
+      skin_tone_5_palm: 663772070
+      skin_tone_5_thumb: 444204407
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

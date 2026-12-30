@@ -660,6 +660,12 @@ namespace Hidden.Editor
             }
             shop.Close();
 
+            model = OpenShop(controller, GhormaSave, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            shop.Tick(GhormaMoments[0]);
+            Save(directory, "165-ghorma-shop-worn", Width, TallHeight, canvas, camera, shop);
+            shop.Close();
+
             var actors = Object.FindAnyObjectByType<ActorLayer>();
             actors.Wear(Dressed("skin_tone_3", "outfit_ninja", "extra_watch", Catalogue.Ghorma));
             SetScreen(controller, canvas, Width, Height);
@@ -673,6 +679,8 @@ namespace Hidden.Editor
             HomeController home = BindHome(controller, canvas, GhormaSave, out PlayerSave save);
             home.Wear(save.Wardrobe.Worn);
             SetScreen(controller, canvas, Width, Height);
+            // Puts the level just played to sleep and points the camera at the prison.
+            controller.GoHome();
             for (int tick = 0; tick < GhormaTicks; tick++)
             {
                 if (tick % GhormaEvery == 0) Save(sequence, "21-ghorma-home-" + (tick / GhormaEvery).ToString("D3"), Width, Height, canvas, camera, home: home);
