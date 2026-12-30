@@ -282,11 +282,13 @@ namespace Hidden.Game
             }
         }
 
-        // A bubble is the envelope for a small job or a request, the empty bubble with a picture over it for a loan or the thing he has with him.
+        // A bubble is the envelope for a small job or a request, the empty bubble with a picture over it for a loan, a warning or the thing he has with him.
         void ShowBubble(int room, PrisonSim sim)
         {
             bool waits = room == sim.ThingRoom;
-            bool plain = !waits && sim.Letters.Offer(room).Kind != LetterKind.Loan;
+            LetterKind kind = sim.Letters.Offer(room).Kind;
+            bool warns = !waits && kind == LetterKind.Protection;
+            bool plain = !waits && !warns && kind != LetterKind.Loan;
             bool shown = waits || sim.Letters.Open(room);
             SpriteRenderer bubble = letters[room];
             bubble.enabled = shown;
@@ -294,8 +296,11 @@ namespace Hidden.Game
             if (bubble.sprite != wanted) bubble.sprite = wanted;
             SpriteRenderer icon = icons[room];
             icon.enabled = shown && !plain;
-            Sprite picture = waits ? thing : prisonArt.sign_bill;
-            if (icon.sprite != picture) icon.sprite = picture;
+            Sprite picture = waits ? thing : warns ? prisonArt.sign_alert : prisonArt.sign_bill;
+            if (icon.sprite == picture) return;
+            icon.sprite = picture;
+            float side = PrisonPlan.Cells(PrisonPlan.BubbleIconPixels) * (warns ? PrisonPlan.BubbleAlertScale : 1f);
+            icon.transform.localScale = new Vector3(side, side, 1f);
         }
 
         void RefreshPlayer(PrisonSim sim, float dt)

@@ -139,6 +139,12 @@ namespace Hidden.Editor
         const float PeaceSeconds = 1.6f;
         const int PopTicks = 40;
         const float TalkSeconds = 1f;
+        const int SamRoom = 5;
+        const string UntoldStealing = AsksMoney + "|trust=told:522239,nico:5";
+        const int TalkTicks = 60;
+        const int StoryTicks = 120;
+        const int WaySequenceTicks = 480;
+        const float WayArrived = 0.02f;
         const int PauseTicks = 30;
         const int MoodSequenceTicks = 360;
         const string MoneySave = "1|money=cash:95";
@@ -682,6 +688,54 @@ namespace Hidden.Editor
             home = BindHome(controller, canvas, AllTold + ",nico:4|ties=owe_nico:1", out _);
             Ticks(controller, SettleTicks, home: true);
             Pair(directory, "248-owed-hint", "249-owed-hint-9x16", controller, canvas, camera, home);
+
+            CaptureProtection(directory, controller, canvas, camera);
+
+            home = BindHome(controller, canvas, UntoldStealing, out _);
+            RunUntil(controller, () => home.Screen.NoteOpen, "the note about stealing");
+            Pair(directory, "258-skill-note", "259-skill-note-9x16", controller, canvas, camera, home);
+
+            ShowAWay(controller);
+            foreach (int height in new[] { TallHeight, Height })
+            {
+                SetScreen(controller, canvas, Width, height);
+                controller.StartAttempt(Seed);
+                Ticks(controller, SettleTicks);
+                Save(directory, height == TallHeight ? "260-safe-way" : "261-safe-way-9x16", Width, height, canvas, camera);
+            }
+            // The level's camera is still on; the home must be fitted again.
+            controller.GoHome();
+        }
+
+        // Sam's bubble, his three answers and what paying brings; his cell is no short walk, so his screen is opened by hand.
+        static void CaptureProtection(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            HomeController home = BindHome(controller, canvas, AngryNico, out PlayerSave save);
+            Ask(home, SamRoom, LetterKind.Protection);
+            Ticks(controller, SettleTicks, home: true);
+            Pair(directory, "250-protection-bubble", "251-protection-bubble-9x16", controller, canvas, camera, home);
+            home.Friend.OpenProtection(SamRoom);
+            Pair(directory, "252-protection-ask", "253-protection-ask-9x16", controller, canvas, camera, home);
+            if (!save.PayProtection()) throw new InvalidOperationException("Sam was not paid.");
+            home.Friend.ShowProtected();
+            Pair(directory, "254-protection-yes", "255-protection-yes-9x16", controller, canvas, camera, home);
+            home.Friend.Hide();
+            home.Sim.Letters.Remove(SamRoom);
+            home.ShowChange();
+            // The game does this whenever its own save changes; this save is only the capture's.
+            home.ShowMoney(save.Money);
+            Ticks(controller, SettleTicks, home: true);
+            if (!home.Screen.ShieldShown) throw new InvalidOperationException("The shield did not show.");
+            Pair(directory, "256-shield", "257-shield-9x16", controller, canvas, camera, home);
+        }
+
+        // Ed's story on the game's own save, which in a capture is only a memory.
+        static void ShowAWay(GameController controller)
+        {
+            controller.Save.Befriend(EdRoom, controller.Save.Economy.relations.storyTrust);
+            controller.Save.HearStory(EdRoom);
+            if (controller.Save.Ties.Ways == 0) throw new InvalidOperationException("Ed showed no way.");
+            controller.Choose(0);
         }
 
         static HomeController AfterAJob(GameController controller, Canvas canvas, string saved, int room)
@@ -742,6 +796,9 @@ namespace Hidden.Editor
             CaptureGuardCall(sequence, "25-snitch", controller, canvas, camera, AngrySlick, 0, null);
             CaptureGuardCall(sequence, "26-cover", controller, canvas, camera, FriendlyEd, EdRoom, at => at.Screen.CoverButton);
 
+            CaptureTalk(sequence, controller, canvas, camera);
+            CaptureWay(sequence, controller, canvas, camera);
+
             HomeController home = BindHome(controller, canvas, MixedTrust, out _);
             int ticks = 0;
             CaptureSequence(sequence, "24-home-moods", controller, canvas, camera, () => ticks >= MoodSequenceTicks, () =>
@@ -749,6 +806,47 @@ namespace Hidden.Editor
                 ticks++;
                 controller.HomeAdvance(Vec2.Zero, Tick);
             }, home);
+        }
+
+        // The walk to Nico, the talk, his story and the way back out of it.
+        static void CaptureTalk(string sequence, GameController controller, Canvas canvas, Camera camera)
+        {
+            HomeController home = BindHome(controller, canvas, AllTold + ",nico:4", out _);
+            SetScreen(controller, canvas, Width, Height);
+            controller.LayHome();
+            PrisonScript walk = PrisonScript.ToPrisoner(home.Sim, NicoRoom);
+            int beside = 0;
+            CaptureSequence(sequence, "27-talk", controller, canvas, camera, () => beside > PauseTicks && !home.Friend.IsOpen, () =>
+            {
+                if (home.Screen.TalkShown || home.Friend.IsOpen) beside++;
+                if (beside == PauseTicks) home.Screen.TalkButton.onClick.Invoke();
+                if (beside == PauseTicks + TalkTicks) home.Friend.StoryButton.onClick.Invoke();
+                if (beside == PauseTicks + TalkTicks + StoryTicks) home.Friend.BackButton.onClick.Invoke();
+                if (home.Friend.IsOpen) home.Friend.Step(Tick);
+                controller.HomeAdvance(walk.Next(home.Sim), Tick);
+            }, home);
+        }
+
+        // The first seconds of the way, walked at the pace it was made for.
+        static void CaptureWay(string sequence, GameController controller, Canvas canvas, Camera camera)
+        {
+            ShowAWay(controller);
+            SetScreen(controller, canvas, Width, Height);
+            controller.StartAttempt(Seed);
+            IReadOnlyList<Cell> route = controller.Level.Solution.Route;
+            MoveConfig move = new StealthConfig().move;
+            float push = (move.walkFrom + move.runFrom) / 2f;
+            int ticks = 0;
+            CaptureSequence(sequence, "28-safe-way", controller, canvas, camera, () => ticks >= WaySequenceTicks || controller.Sim.Outcome != Outcome.Playing, () =>
+            {
+                float at = ++ticks * Tick * move.walkSpeed;
+                int from = Math.Min((int)at, route.Count - 1);
+                Vec2 goal = Vec2.Lerp(route[from].Center, route[Math.Min(from + 1, route.Count - 1)].Center, at - (int)at);
+                Vec2 way = goal - controller.Sim.PlayerPosition;
+                controller.Advance(way.Length < WayArrived ? Vec2.Zero : way * (push / way.Length), Tick);
+            });
+            if (controller.Sim.Outcome != Outcome.Playing && controller.Sim.Outcome != Outcome.Won) throw new InvalidOperationException("The safe way was not safe.");
+            controller.GoHome();
         }
 
         // From a pause until the guard has stood a second at the door of the room he was called to; a button, if any, is pressed at the pause.

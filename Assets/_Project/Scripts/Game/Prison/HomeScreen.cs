@@ -31,6 +31,7 @@ namespace Hidden.Game
         // How many of the layout's pixels one unit of the speech's tail is; it is drawn pointing up, so it is turned over.
         const float TailUnit = 2f;
         const float TailTurn = 180f;
+        const float ShieldTurn = -45f;
 
         static readonly string[] NoteKeys =
             { Strings.Key.TrustNoteMarks, Strings.Key.TrustNoteUp, Strings.Key.TrustNoteDown, Strings.Key.TrustNoteAngry, Strings.Key.TrustNotePay };
@@ -66,6 +67,10 @@ namespace Hidden.Game
         readonly Outline[] popEdges = new Outline[PrisonMap.Rooms];
         // Seconds into each pop's life; negative when it is not showing.
         readonly float[] popAge = new float[PrisonMap.Rooms];
+        RectTransform shield;
+        // The light edge and the green face, each a flat top and a square on its corner.
+        readonly Image[] shieldTops = new Image[2];
+        readonly Image[] shieldTips = new Image[2];
         Tag speech;
         Image speechTail;
         Image coverFace, talkFace;
@@ -127,6 +132,7 @@ namespace Hidden.Game
         public bool CoverShown => coverRoom != Nobody;
         public string CoverText => coverLabel.text;
         public Button CoverButton { get; private set; }
+        public bool ShieldShown => shield.gameObject.activeSelf;
         public bool TalkShown => talkRoom != Nobody;
         public string TalkText => talkLabel.text;
         public Button TalkButton { get; private set; }
@@ -256,6 +262,9 @@ namespace Hidden.Game
             badgePay.color = percent > 0 ? view.prison.trustUp : view.shop.muted;
         }
 
+        // The sign of a day on which nobody tells the guard.
+        public void ShowShield(bool shown) => shield.gameObject.SetActive(shown);
+
         public void HideSeen() => seen.gameObject.SetActive(false);
 
         // The bubble over a prisoner at his bars, or -1 for none.
@@ -357,6 +366,7 @@ namespace Hidden.Game
             for (int room = 0; room < tags.Length; room++)
                 tags[room] = NewTag("Tag" + room, room == 0 ? view.button : view.prison.tag, room == 0 ? view.buttonText : view.text,
                     Strings.Get(room == 0 ? Strings.Key.PrisonYourCell : Roster.NameKeys[room]));
+            BuildShield();
             you = NewTag("You", view.button, view.buttonText, Strings.Get(Strings.Key.PrisonYou));
             for (int room = 1; room < marks.Length; room++)
             {
@@ -411,6 +421,20 @@ namespace Hidden.Game
 
             BuildSeen();
             BuildNote();
+        }
+
+        // Under the player's own tag, which passes over it on the way out.
+        void BuildShield()
+        {
+            shield = ShopUi.Node(content, "Shield");
+            for (int i = 0; i < shieldTops.Length; i++)
+            {
+                Color color = i == 0 ? view.text : view.button;
+                shieldTops[i] = ShopUi.Picture(shield, "Top" + i, square, color);
+                shieldTips[i] = ShopUi.Picture(shield, "Tip" + i, square, color);
+                shieldTips[i].rectTransform.localRotation = Quaternion.Euler(0f, 0f, ShieldTurn);
+            }
+            shield.gameObject.SetActive(false);
         }
 
         // One of the two buttons between the hint and the four; hidden until there is somebody to name.
@@ -525,6 +549,12 @@ namespace Hidden.Game
             youShown = new Vector2(float.NaN, float.NaN);
             MoveYou(youAt);
 
+            ShopUi.Place(shield, layout.Shield);
+            for (int i = 0; i < shieldTops.Length; i++)
+            {
+                ShopUi.Place(shieldTops[i].rectTransform, layout.ShieldTop(i > 0));
+                ShopUi.Place(shieldTips[i].rectTransform, layout.ShieldTip(i > 0));
+            }
             PlaceBadge();
             for (int room = 1; room < marks.Length; room++) PlaceMarks(room);
             // Only here, since a new edge draws the words anew, while moving and fading them does not.

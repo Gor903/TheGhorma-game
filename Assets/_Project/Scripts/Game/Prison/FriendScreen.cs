@@ -5,9 +5,11 @@ using UnityEngine.UI;
 
 namespace Hidden.Game
 {
-    // A friend the player talks to: a thing he gives for one job, and his story, each behind its own button.
+    // One who gives without a price: a friend with a thing and a story, or the strong one who offers to keep the others quiet.
     public sealed class FriendScreen : TalkScreen
     {
+        enum Scene { Talk, Asking, Done }
+
         sealed class Choice
         {
             public Image Face;
@@ -15,14 +17,18 @@ namespace Hidden.Game
             public Button Press;
         }
 
-        Image window, prop, row, rowIcon;
-        Text note, rowText;
-        Choice together, favor, story, ok;
+        Image window, prop, row, rowIcon, payBill;
+        Text note, rowText, payPrice;
+        Choice together, favor, story, pay, work, no, ok;
+        Scene scene;
         // Seconds in which presses do nothing, so a double tap takes and closes nothing by itself.
         float quiet;
 
         public event Action FavorPressed;
         public event Action StoryPressed;
+        public event Action PayPressed;
+        public event Action WorkPressed;
+        public event Action RefusePressed;
 
         // What he asked for is settled, so leaving takes his bubble away.
         public bool Paid { get; private set; }
@@ -30,8 +36,13 @@ namespace Hidden.Game
         public Button FavorButton => favor.Press;
         public Button StoryButton => story.Press;
         public Button TogetherButton => together.Press;
+        public Button PayButton => pay.Press;
+        public Button WorkButton => work.Press;
+        public Button NoButton => no.Press;
         public Button OkButton => ok.Press;
         public string FavorText => favor.Label.text;
+        public string PayText => pay.Label.text + " " + payPrice.text;
+        public Color PayColor => pay.Face.color;
         public string NoteText => note.text;
         public string RowText => rowText.text;
         public bool RowShown => row.gameObject.activeSelf;
@@ -47,11 +58,35 @@ namespace Hidden.Game
 
         public void OpenTalk(int prisoner)
         {
-            Paid = false;
-            prop.sprite = prisonArt.inmates[prisoner - 1].prop;
+            Begin(prisoner, Scene.Talk);
             KitItem? item = save.FavorFrom(prisoner);
             Show(Strings.Get(Strings.Key.TalkHello), item.HasValue ? Strings.Get(Strings.Key.FavorOffer) : "", item, item.HasValue ? NameOf(item.Value) : "");
             OpenFor(prisoner);
+        }
+
+        // He came with it himself: money, a job or a no.
+        public void OpenProtection(int prisoner)
+        {
+            Begin(prisoner, Scene.Asking);
+            Show(Strings.Get(Strings.Key.ProtectionAsk), Strings.Get(Strings.Key.ProtectionAskNote), null, "");
+            OpenFor(prisoner);
+        }
+
+        // Called once it is paid for and saved.
+        public void ShowProtected()
+        {
+            Paid = true;
+            scene = Scene.Done;
+            ShowBalance();
+            Show(Strings.Get(Strings.Key.ProtectionYes), Strings.Get(Strings.Key.ProtectionNote), null, "");
+            PlaceOwn();
+        }
+
+        void Begin(int prisoner, Scene first)
+        {
+            Paid = false;
+            scene = first;
+            prop.sprite = prisonArt.inmates[prisoner - 1].prop;
         }
 
         // Called once the thing is his and saved.
@@ -101,7 +136,17 @@ namespace Hidden.Game
             together = NewChoice("Together", view.button, view.buttonText, "", () => { });
             favor = NewChoice("Favor", view.button, view.buttonText, "", () => FavorPressed?.Invoke());
             story = NewChoice("Story", view.wall, view.text, Strings.Get(Strings.Key.StoryAsk), () => StoryPressed?.Invoke());
+            pay = NewChoice("Pay", view.button, view.buttonText, Strings.Get(Strings.Key.ProtectionPay), PressPay);
+            payBill = ShopUi.Picture(pay.Face.transform, "PayBill", art.ui_bill, Color.white);
+            payPrice = Words(pay.Face.transform, "PayPrice", view.buttonText, TextAnchor.MiddleCenter, MoneyText.Of(save.Economy.relations.protection.price));
+            work = NewChoice("Work", view.wall, view.text, Strings.Get(Strings.Key.ProtectionWork), () => WorkPressed?.Invoke());
+            no = NewChoice("No", view.wall, view.text, Strings.Get(Strings.Key.ProtectionNo), () => RefusePressed?.Invoke());
             ok = NewChoice("Ok", view.button, view.buttonText, Strings.Get(Strings.Key.Ok), Leave);
+        }
+
+        void PressPay()
+        {
+            if (save.CanPayProtection) PayPressed?.Invoke();
         }
 
         Choice NewChoice(string name, Color face, Color text, string words, Action pressed)
@@ -133,14 +178,33 @@ namespace Hidden.Game
         // What he still has to offer, from the lowest place up; with nothing left there is only OK.
         void Arrange()
         {
-            KitItem? item = save.FavorFrom(room);
-            bool tells = save.HasStory(room);
+            bool asks = scene == Scene.Asking;
+            bool talks = scene == Scene.Talk;
+            KitItem? item = talks ? save.FavorFrom(room) : null;
+            bool tells = talks && save.HasStory(room);
+            bool leaves = talks && GoesTogether;
             if (item.HasValue) favor.Label.text = Strings.Get(Strings.Key.FavorAsk, NameOf(item.Value));
             int slot = 0;
-            Put(ok, !item.HasValue && !tells && !GoesTogether, ref slot);
+            Put(ok, !asks && !item.HasValue && !tells && !leaves, ref slot);
+            Put(no, asks, ref slot);
+            Put(work, asks, ref slot);
+            Put(pay, asks, ref slot);
+            if (asks) PlacePay();
             Put(story, tells, ref slot);
             Put(favor, item.HasValue, ref slot);
-            Put(together, GoesTogether, ref slot);
+            Put(together, leaves, ref slot);
+        }
+
+        // Grey when he cannot pay.
+        void PlacePay()
+        {
+            bool able = save.CanPayProtection;
+            pay.Face.color = able ? view.button : view.wall;
+            pay.Press.interactable = able;
+            pay.Label.color = payPrice.color = able ? view.buttonText : view.shop.muted;
+            payBill.color = able ? Color.white : Faded(Color.white);
+            Rect face = pay.Face.rectTransform.rect;
+            PlacePriced(new Box(0f, 0f, face.width, face.height), pay.Label, payBill, payPrice);
         }
 
         void Put(Choice choice, bool shown, ref int slot)

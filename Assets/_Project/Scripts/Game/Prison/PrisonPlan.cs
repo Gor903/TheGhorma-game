@@ -20,6 +20,8 @@ namespace Hidden.Game
         // Concept pixels per art unit of the picture on a request bubble, and how far above the bubble's middle it sits.
         public const float BubbleIconPixels = 1.35f;
         public const float BubbleIconUp = 6f;
+        // The alert is drawn small for a level's figures, so in a bubble it is this many times the other pictures' scale.
+        public const float BubbleAlertScale = 2.2f;
         // The darker face of the wall at the top of a cell.
         public const float FrontHeight = 18f;
         public const float DoorwayHeight = 102f;

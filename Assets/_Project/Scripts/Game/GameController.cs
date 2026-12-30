@@ -213,7 +213,7 @@ namespace Hidden.Game
             kitHud.Bind(Run.Kit, kitInput.Pad);
             TeachTheStart();
             levelView.Build(level.Map);
-            actors.Bind(Sim, level, Run.Weapon, Run.Loot);
+            actors.Bind(Sim, level, Run.Weapon, Run.Loot, Save.Ties.Ways > 0);
             LetGo();
             hud.StartLives(Run.Lives);
             hud.Hide();
@@ -226,12 +226,13 @@ namespace Hidden.Game
             DevLog(UsedFallbackSeed, level, GenerationMilliseconds);
         }
 
-        // What the level hides comes first, then while the level is new what its items are for, or how stealing works.
+        // What the level hides comes first, then what a friend's steps are, then while the level is new what its items are for, or how stealing works.
         void TeachTheStart()
         {
             var lines = new List<string>();
             Loot loot = Run.Loot;
             if (loot.ThingWaits) lines.Add(Strings.Get(Strings.Key.HintThing, Roster.Name(Save.Help.Room), ThingCatalogue.Name(loot.Thing)));
+            if (Save.Ties.Ways > 0) lines.Add(Strings.Get(Strings.Key.HintWay));
             if (!Save.HasWon(Def.id) && Def.NeedsItems)
             {
                 foreach (NeedDef need in Def.needs) lines.Add(Strings.Get(need.Item == KitItem.Jammer ? Strings.Key.HintNeedJammer : Strings.Key.HintNeedBottle));
@@ -491,7 +492,7 @@ namespace Hidden.Game
             Run.Tick(stick, dt);
             if (Sim != before)
             {
-                actors.Bind(Sim, Level, Run.Weapon, loot);
+                actors.Bind(Sim, Level, Run.Weapon, loot, Save.Ties.Ways > 0);
                 LetGo();
                 hud.ShowLives(Run.Lives);
             }

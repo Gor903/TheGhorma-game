@@ -45,6 +45,8 @@ namespace Hidden.Game
         public const int Exit = 3;
         public const int WallTop = 4;
         public const int WallFront = 5;
+        // Never on a wall, so it can share the order of a wall's face.
+        public const int Way = 5;
         public const int Ring = 6;
         public const int Blob = 7;
         public const int Pool = 8;

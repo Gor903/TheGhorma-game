@@ -122,6 +122,15 @@ namespace Hidden.Tests.Game
                 Assert.Less(layout.Pop(room, 1f).Y, layout.Pop(room, 0f).Y, "it rises");
             }
             Assert.AreEqual(0f, layout.Marks(0, 100f).W, "none in his own cell");
+            Box ownTag = layout.Tag(0, 150f * layout.Unit);
+            Box shield = layout.Shield;
+            var ownCell = new Box(layout.Block.X + PrisonPlan.CellX(0) * layout.Unit, layout.Block.Y + (PrisonPlan.CellY(0) - PrisonPlan.BlockY) * layout.Unit,
+                PrisonPlan.CellWidth * layout.Unit, PrisonPlan.CellHeight * layout.Unit);
+            Assert.IsTrue(ownCell.Contains(shield), "the shield is inside his cell");
+            Assert.IsFalse(shield.Overlaps(ownTag), "and clear of its name");
+            var home = new PrisonMap(new PrisonConfig()).Home;
+            Assert.IsFalse(shield.Overlaps(layout.You(home.X, home.Y, 60f * layout.Unit)), "and of the player's own tag when he is home");
+            Assert.Greater(shield.W, 0f);
             Assert.LessOrEqual(height - layout.ButtonsHeight, layout.Button(0).Y + Eps, "every button is below the stick's reach");
         }
 

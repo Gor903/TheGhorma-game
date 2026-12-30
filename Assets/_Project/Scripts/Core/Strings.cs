@@ -413,7 +413,7 @@ namespace Hidden.Core
             [Key.JobGuarded] = "Done! {0} keeps them quiet today.",
             [Key.ProtectionHint] = "{0} keeps them quiet today",
             [Key.NoteRivals] = "{0} and {1} are enemies. You helped {0}, so {1} trusts you 1 less.",
-            [Key.NoteGossip] = "{0} and {1} are friends. What you do for one, the other hears.",
+            [Key.NoteGossip] = "{0} and {1} are friends. If you help one or let one down, the other hears about it.",
             [Key.SkillSteal] = "Nico teaches you to steal. You take {0}% more from guards.",
             [Key.SkillGift] = "Old Tom shares with you. Every daily gift is {0} bigger.",
             [Key.SkillJobs] = "Chef feeds you well. Every job pays {0}% more.",

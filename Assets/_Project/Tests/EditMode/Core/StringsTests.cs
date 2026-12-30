@@ -89,6 +89,7 @@ namespace Hidden.Tests.Core
         {
             Assert.AreEqual("Nico is not happy", Strings.Get(Strings.Key.RivalsTitle, "Nico"));
             Assert.AreEqual("Friends talk", Strings.Get(Strings.Key.GossipTitle));
+            Assert.AreEqual("Tom and Ed are friends. If you help one or let one down, the other hears about it.", Strings.Get(Strings.Key.NoteGossip, "Tom", "Ed"));
             Assert.AreEqual("He trusts you, so he lies less. Still look at the signs.", Strings.Get(Strings.Key.LoanHonest));
             Assert.AreEqual("The steps show a safe way. Still watch the guards.", Strings.Get(Strings.Key.HintWay));
             Assert.AreEqual("Talk to Nico", Strings.Get(Strings.Key.TalkTo, "Nico"));

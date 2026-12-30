@@ -182,22 +182,27 @@ namespace Hidden.Editor
         [MenuItem("Hidden/Letters/Loan, He Will Lie", true)]
         static bool CanAsk() => AtHome() != null;
 
+        const string RelationsMenu = "Hidden/Relations/";
+        const int Nico = 1;
+        const int Ed = 9;
+
         // The quick way to try being thrown out and making peace; he lives across the corridor from the player.
-        [MenuItem("Hidden/Make Nico Angry")]
+        [MenuItem(RelationsMenu + "Make Nico Angry")]
         public static void MakeNicoAngry()
         {
-            const int nico = 1;
             GameController game = AtHome();
-            while (!game.Save.Trust.Angry(nico)) game.Save.Disappoint(nico);
+            Anger(game.Save, Nico);
             game.Home.ShowChange();
-            Debug.Log("[Hidden] " + Roster.Name(nico) + " is angry now");
+            Debug.Log("[Hidden] " + Roster.Name(Nico) + " is angry now");
         }
 
-        [MenuItem("Hidden/Make Nico Angry", true)]
-        static bool CanMakeNicoAngry() => AtHome() != null;
+        static void Anger(PlayerSave save, int room)
+        {
+            while (!save.Trust.Angry(room)) save.Disappoint(room);
+        }
 
         // Trust enough that Ed makes his noise when asked.
-        [MenuItem("Hidden/Make Ed a Friend")]
+        [MenuItem(RelationsMenu + "Make Ed a Friend")]
         public static void MakeEdAFriend()
         {
             GameController game = AtHome();
@@ -205,7 +210,7 @@ namespace Hidden.Editor
         }
 
         // Trust enough that Doc gives a heart and Slick a lower price.
-        [MenuItem("Hidden/Make Doc and Slick Best Friends")]
+        [MenuItem(RelationsMenu + "Make Doc and Slick Best Friends")]
         public static void MakeDocAndSlickBestFriends()
         {
             GameController game = AtHome();
@@ -214,9 +219,85 @@ namespace Hidden.Editor
             Befriend(game, "slick", trust);
         }
 
-        [MenuItem("Hidden/Make Ed a Friend", true)]
-        [MenuItem("Hidden/Make Doc and Slick Best Friends", true)]
-        static bool CanBefriend() => AtHome() != null;
+        // Trust enough for the noise, the favors, the stories and the safe ways.
+        [MenuItem(RelationsMenu + "Everybody Trusts You (4)")]
+        public static void EverybodyTrustsYou() => BefriendAll(4);
+
+        // Trust enough for everything the prisoners are good at.
+        [MenuItem(RelationsMenu + "Everybody Is a Best Friend (5)")]
+        public static void EverybodyIsABestFriend() => BefriendAll(TrustRecord.Most);
+
+        // Somebody has to be angry, or there is nobody to protect the player from.
+        [MenuItem(RelationsMenu + "Big Sam Asks")]
+        public static void BigSamAsks()
+        {
+            GameController game = AtHome();
+            PlayerSave save = game.Save;
+            int sam = save.ProtectorRoom;
+            save.Befriend(sam, 1);
+            if (!SomebodyIsAngry(save)) Anger(save, Nico);
+            bool asks = game.Home.Sim.Letters.Ask(sam, LetterKind.Protection);
+            game.Home.ShowChange();
+            if (asks) Debug.Log("[Hidden] " + Roster.Name(sam) + " offers to keep the others quiet; go to his cell");
+            else Debug.LogWarning("[Hidden] " + Roster.Name(sam) + " cannot ask now: he heard a no since the last win, keeps them quiet already, or too many others ask");
+        }
+
+        static bool SomebodyIsAngry(PlayerSave save)
+        {
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+                if (save.Trust.Angry(room)) return true;
+            return false;
+        }
+
+        [MenuItem(RelationsMenu + "A Favor and a Story From Nico")]
+        public static void AFavorAndAStory()
+        {
+            GameController game = AtHome();
+            game.Save.Befriend(Nico, Math.Max(game.Save.Economy.relations.favor.trust, game.Save.Economy.relations.storyTrust));
+            game.Home.ShowChange();
+            if (game.Save.CanTalk(Nico)) Debug.Log("[Hidden] go to " + Roster.Name(Nico) + "'s cell and talk to him");
+            else Debug.LogWarning("[Hidden] " + Roster.Name(Nico) + " told his story already and has nothing to give now");
+        }
+
+        // Ed's story, heard without the walk to his cell.
+        [MenuItem(RelationsMenu + "A Safe Way in the Next Level")]
+        public static void ASafeWay()
+        {
+            GameController game = AtHome();
+            game.Save.Befriend(Ed, game.Save.Economy.relations.storyTrust);
+            bool told = game.Save.HearStory(Ed);
+            game.Home.ShowChange();
+            if (told) Debug.Log("[Hidden] the next level shows a safe way until it is won");
+            else Debug.LogWarning("[Hidden] " + Roster.Name(Ed) + " told his story already; safe ways left: " + game.Save.Ties.Ways);
+        }
+
+        [MenuItem(RelationsMenu + "Start Relations Over")]
+        public static void StartRelationsOver()
+        {
+            GameController game = AtHome();
+            game.Save.ForgetRelations();
+            game.Home.ShowChange();
+            Debug.Log("[Hidden] everybody knows the player as little as on the first day");
+        }
+
+        [MenuItem(RelationsMenu + "Make Nico Angry", true)]
+        [MenuItem(RelationsMenu + "Make Ed a Friend", true)]
+        [MenuItem(RelationsMenu + "Make Doc and Slick Best Friends", true)]
+        [MenuItem(RelationsMenu + "Everybody Trusts You (4)", true)]
+        [MenuItem(RelationsMenu + "Everybody Is a Best Friend (5)", true)]
+        [MenuItem(RelationsMenu + "Big Sam Asks", true)]
+        [MenuItem(RelationsMenu + "A Favor and a Story From Nico", true)]
+        [MenuItem(RelationsMenu + "A Safe Way in the Next Level", true)]
+        [MenuItem(RelationsMenu + "Start Relations Over", true)]
+        static bool CanChangeRelations() => AtHome() != null;
+
+        static void BefriendAll(int trust)
+        {
+            GameController game = AtHome();
+            for (int room = 1; room < PrisonMap.Rooms; room++) game.Save.Befriend(room, trust);
+            game.Home.ShowChange();
+            Debug.Log("[Hidden] everybody trusts the player " + trust + " or more now");
+        }
 
         static void Befriend(GameController game, string id, int trust)
         {

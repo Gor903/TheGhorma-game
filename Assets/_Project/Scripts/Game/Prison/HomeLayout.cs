@@ -71,6 +71,11 @@ namespace Hidden.Game
         const float MarkTop = 14.5f;
         const float MarkGap = 18f;
         const float GiftGap = 12f;
+        const float ShieldWidth = 50f;
+        const float ShieldHeight = 61f;
+        const float ShieldEdge = 6f;
+        const float ShieldGap = 10f;
+        const float Diagonal = 1.41421356f;
         const float PopWidth = 300f;
         const float PopHeight = 60f;
         const float PopStart = 250f;
@@ -152,6 +157,27 @@ namespace Hidden.Game
             float x = PrisonPlan.OnTheLeft(room) ? tag.Right + MarkGap * Unit : tag.X - MarkGap * Unit - w;
             return new Box(x, InBlock(PrisonPlan.CellY(room) + MarkTop), w, MarkHeight * Unit);
         }
+
+        // The shield by his bars while nobody tells the guard, clear of both tags in his cell.
+        public Box Shield => new Box(Block.X + (PrisonPlan.CellX(0) + PrisonPlan.CellWidth - ShieldGap - ShieldWidth) * Unit, InBlock(PrisonPlan.CellY(0)), ShieldWidth * Unit, ShieldHeight * Unit);
+
+        // Its flat top, and the square that hangs from its corner under it; the face lies inside the edge, and both are measured from the shield's own corner.
+        public Box ShieldTop(bool face)
+        {
+            float inset = face ? ShieldEdge : 0f;
+            return new Box(inset * Unit, inset * Unit, (ShieldWidth - 2f * inset) * Unit, (Shoulder(inset) - inset) * Unit);
+        }
+
+        public Box ShieldTip(bool face)
+        {
+            float inset = face ? ShieldEdge : 0f;
+            float half = ShieldWidth / 2f - inset;
+            float side = half * Diagonal * Unit;
+            return new Box(ShieldWidth / 2f * Unit, (Shoulder(inset) - half) * Unit, side, side);
+        }
+
+        // Moved up a little for the face, so its edge is as wide along the slopes as along the sides.
+        static float Shoulder(float inset) => ShieldHeight - ShieldWidth / 2f - inset * (Diagonal - 1f);
 
         // A +1 or -1 that floats up from a prisoner's feet to his waist, u from 0 to 1 over its life; higher up are his face, his name and his marks.
         public Box Pop(int room, float u)

@@ -84,10 +84,11 @@ namespace Hidden.Game
             player?.View.Dress(dressed);
         }
 
-        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon, Loot loot = null)
+        public void Bind(StealthSim sim, GeneratedLevel level, Weapon weapon, Loot loot = null, bool showsWay = false)
         {
             ViewUtil.DiscardChildren(transform);
             ViewConfig view = config.view;
+            if (showsWay) WayView.Draw(transform, disc, spriteMaterial, view.kit, level.Solution.Route);
             mapHeight = level.Map.Height;
             mapWidth = level.Map.Width;
             this.weapon = weapon;

@@ -415,6 +415,28 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void ABubbleOfProtection_ShowsTheAlert()
+        {
+            Rebind(Rich + "|trust=told:524287,nico:0");
+            Assert.IsTrue(sim.Letters.Ask(5, LetterKind.Protection));
+
+            view.Refresh(sim, Tick);
+
+            Assert.AreEqual("sign_bubble", BubbleOf(5));
+            Assert.AreEqual("sign_alert", view.BubbleIcon(5).name);
+            Assert.GreaterOrEqual(IconWidth(5), IconWidth(3) * 0.6f, "a small round sign must read from as far as the bill");
+        }
+
+        // How wide the picture in a bubble is drawn; every room's bill would be as wide as this one.
+        float IconWidth(int room)
+        {
+            var icon = host.transform.Find("BubbleIcon" + room).GetComponent<SpriteRenderer>();
+            if (icon.sprite != null) return icon.bounds.size.x;
+            icon.sprite = Load<PrisonArtSet>(FigureArtBuilder.PrisonSetPath).sign_bill;
+            return icon.bounds.size.x;
+        }
+
+        [Test]
         public void TheBill_IsNotMirrored_InEitherRow()
         {
             Rebind(Rich);

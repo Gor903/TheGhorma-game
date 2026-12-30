@@ -82,5 +82,10 @@ namespace Hidden.Game
         public Color gate = new Color32(0x56, 0x61, 0x75, 255);
         public Color gateOpen = new Color32(0x97, 0xC4, 0x59, 255);
         public float unlitAlpha = 0.35f;
+
+        public float wayLength = 0.36f;
+        public float wayWidth = 0.17f;
+        public float wayAside = 0.15f;
+        public Color way = new Color32(0xF1, 0xEF, 0xE8, 102);
     }
 }

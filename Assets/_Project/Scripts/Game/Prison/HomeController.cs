@@ -57,6 +57,10 @@ namespace Hidden.Game
         bool listWaits;
         // That job is for nothing, to make an angry prisoner let the player in again.
         bool forPeace;
+        // That job is for nothing, so that nobody tells the guard today.
+        bool forProtection;
+        // The shield and the hint say that nobody tells.
+        bool shownGuard;
         // The job in progress, or null.
         JobScreen job;
         // How long home has gone without a known day, which the bed waits out before it says there is no internet.
@@ -129,7 +133,7 @@ namespace Hidden.Game
             Sim = null;
             Task = null;
             job = null;
-            fromPrisoner = listWaits = levelsWait = forPeace = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = forProtection = false;
             unknownFor = 0f;
             // The first note has no other to wait for.
             sinceNote = float.MaxValue;
@@ -188,6 +192,9 @@ namespace Hidden.Game
             screen.TalkRequested += AskToTalk;
             friend.FavorPressed += TakeFavor;
             friend.StoryPressed += HearStory;
+            friend.PayPressed += PayProtection;
+            friend.WorkPressed += WorkForProtection;
+            friend.RefusePressed += RefuseProtection;
             friend.Left += LeaveFriend;
         }
 
@@ -225,6 +232,9 @@ namespace Hidden.Game
             screen.TalkRequested -= AskToTalk;
             friend.FavorPressed -= TakeFavor;
             friend.StoryPressed -= HearStory;
+            friend.PayPressed -= PayProtection;
+            friend.WorkPressed -= WorkForProtection;
+            friend.RefusePressed -= RefuseProtection;
             friend.Left -= LeaveFriend;
         }
 
@@ -277,7 +287,7 @@ namespace Hidden.Game
                 job = null;
                 if (fromPrisoner) Sim.EndJob(false);
             }
-            fromPrisoner = listWaits = levelsWait = forPeace = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = forProtection = false;
             levels.Hide();
             jobs.Hide();
             if (help.IsOpen || loan.IsOpen)
@@ -310,6 +320,8 @@ namespace Hidden.Game
             // A +1 or -1 waits behind the popup and the screens, so it is seen when it floats.
             if (!Blocked && !screen.SeenOpen) screen.StepPops(dt);
             if (Free && (Settle() || Tell(dt))) return;
+            // The day can become known or end while the prison is open.
+            if (save.SettleProtection() | save.Protected != shownGuard) ShowAsks();
             PrisonState before = Sim.State;
             RefreshGift(dt);
             Sim.Tick(stick, dt);
@@ -405,6 +417,29 @@ namespace Hidden.Game
             ShowChange();
         }
 
+        void PayProtection()
+        {
+            if (!save.PayProtection()) return;
+            friend.ShowProtected();
+            ShowAsks();
+        }
+
+        void WorkForProtection()
+        {
+            if (Sim.State != PrisonState.AtPrisoner) return;
+            friend.Hide();
+            forProtection = true;
+            StartJob(save.Economy.relations.peaceJob, true);
+        }
+
+        void RefuseProtection()
+        {
+            save.RefuseProtection();
+            friend.Hide();
+            Sim.EndJob(true);
+            ShowChange();
+        }
+
         // One who asked for something himself keeps his bubble until it is settled.
         void HideFriend()
         {
@@ -490,8 +525,15 @@ namespace Hidden.Game
         void Meet(int room)
         {
             Offer offer = Sim.Letters.Offer(room);
+            // The angry one made peace meanwhile, so there is nobody to keep quiet and he has a job instead.
+            if (offer.Kind == LetterKind.Protection && !save.NeedsProtection && !Sim.Letters.Ask(room, LetterKind.Job))
+            {
+                Sim.EndJob(true);
+                return;
+            }
             if (offer.Kind == LetterKind.Help) help.Open(room, offer, HomeHint.LevelNumber(LevelIds, offer.Level));
             else if (offer.Kind == LetterKind.Loan) loan.Open(room, offer);
+            else if (offer.Kind == LetterKind.Protection) friend.OpenProtection(room);
             else StartJob(JobCatalogue.TryGet(offer.Job, out JobDef def) && def.Ready ? offer.Job : JobCatalogue.Laundry, true);
         }
 
@@ -532,6 +574,8 @@ namespace Hidden.Game
         // The hint line and the thing in his bubble follow what was promised; they make strings, so never per frame.
         void ShowAsks()
         {
+            shownGuard = save.Protected;
+            screen.ShowShield(shownGuard);
             screen.ShowHint(HomeHint.Of(save, LevelIds));
             prisonView.ShowThing(save.Help.Found ? save.Help.Thing : null);
         }
@@ -612,12 +656,13 @@ namespace Hidden.Game
         void NewTask()
         {
             Task = JobTasks.New(job.Job, config.prison, seeds.NextULong());
-            job.Open(Task, save.JobPay(job.Job, PayerRoom), FreeWords());
+            job.Open(Task, forProtection ? 0 : save.JobPay(job.Job, PayerRoom), FreeWords());
         }
 
         // What the end of a job for nothing says, or null when it pays.
         string FreeWords()
         {
+            if (forProtection) return Strings.Get(Strings.Key.JobGuarded, Roster.Name(PayerRoom));
             if (forPeace) return Strings.Get(Strings.Key.JobForgiven, Roster.Name(PayerRoom));
             return PayerRoom > 0 && save.Ties.Owes(PayerRoom) ? Strings.Get(Strings.Key.JobPaidBack, Roster.Name(PayerRoom)) : null;
         }
@@ -705,7 +750,8 @@ namespace Hidden.Game
         // Paid on the last piece, so closing the game on the button loses nothing.
         void Finish()
         {
-            job.ShowPaid(save.FinishJob(job.Job, PayerRoom));
+            if (forProtection) save.WorkForProtection();
+            else job.ShowPaid(save.FinishJob(job.Job, PayerRoom));
             if (fromPrisoner) Sim.EndJob(true);
             ShowAsks();
             RefreshTrust(false);
@@ -715,7 +761,7 @@ namespace Hidden.Game
         {
             bool thrown = forPeace && !finished;
             if (fromPrisoner && !finished && !thrown) Sim.EndJob(false);
-            fromPrisoner = forPeace = false;
+            fromPrisoner = forPeace = forProtection = false;
             job = null;
             // Given up, so he is still angry; the walk goes on once the throw is over.
             if (thrown) peace.OpenThrown(Sim.JobRoom);

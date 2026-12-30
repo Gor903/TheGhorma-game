@@ -14,6 +14,7 @@ namespace Hidden.Tests.Game
     public class FriendScreenTests
     {
         const int Nico = 1;
+        const int Sam = 5;
         const int Ed = 9;
         const float Later = 10f;
 
@@ -23,7 +24,7 @@ namespace Hidden.Tests.Game
         int stories;
         int left;
 
-        void Open(int room, string trust, float width = 1080f, float height = 2400f)
+        void Open(int room, string trust, float width = 1080f, float height = 2400f, string money = "95")
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             screen = TalkScreen.Beside<FriendScreen>(Outcome);
@@ -31,7 +32,7 @@ namespace Hidden.Tests.Game
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:95|trust=" + trust }, TestEconomy.Def());
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + money + "|trust=" + trust }, TestEconomy.Def());
             favors = stories = left = 0;
             screen.FavorPressed += () => favors++;
             screen.StoryPressed += () => stories++;
@@ -129,6 +130,80 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(0, left, "OK lies where the story's button was");
             screen.BackButton.onClick.Invoke();
             Assert.AreEqual(1, left, "the arrow always works");
+        }
+
+        void OpenProtection(string money = "95", float width = 1080f, float height = 2400f)
+        {
+            Open(Sam, "nico:0,sam:3", width, height, money);
+            screen.Hide();
+            screen.OpenProtection(Sam);
+        }
+
+        [Test]
+        public void HisProtection_HasThreeAnswers()
+        {
+            OpenProtection();
+            int payed = 0, worked = 0, refused = 0;
+            screen.PayPressed += () => payed++;
+            screen.WorkPressed += () => worked++;
+            screen.RefusePressed += () => refused++;
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionAsk), screen.SpeechText);
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionAskNote), screen.NoteText);
+            Assert.AreEqual((false, false), (screen.RowShown, screen.Paid));
+            Assert.AreEqual("Pay 6", screen.PayText);
+            Assert.AreEqual((true, true, true), (Shown(screen.PayButton), Shown(screen.WorkButton), Shown(screen.NoButton)));
+            Assert.AreEqual((false, false, false), (Shown(screen.FavorButton), Shown(screen.StoryButton), Shown(screen.OkButton)), "his story waits for another time");
+            Assert.Greater(screen.PayButton.transform.position.y, screen.WorkButton.transform.position.y);
+            Assert.Greater(screen.WorkButton.transform.position.y, screen.NoButton.transform.position.y);
+
+            foreach (Button button in new[] { screen.PayButton, screen.WorkButton, screen.NoButton }) button.onClick.Invoke();
+            Assert.AreEqual((0, 0, 0), (payed, worked, refused), "the finger that walked here answers nothing");
+            screen.Step(Later);
+            foreach (Button button in new[] { screen.PayButton, screen.WorkButton, screen.NoButton }) button.onClick.Invoke();
+            Assert.AreEqual((1, 1, 1), (payed, worked, refused));
+        }
+
+        [Test]
+        public void TooPoor_PayIsGrey_AndWorkIsNot()
+        {
+            OpenProtection();
+            Color able = screen.PayColor;
+            Assert.IsTrue(screen.PayButton.interactable);
+
+            OpenProtection("5");
+            int payed = 0;
+            screen.PayPressed += () => payed++;
+            screen.Step(Later);
+            screen.PayButton.onClick.Invoke();
+            Assert.AreEqual((0, false, true), (payed, screen.PayButton.interactable, screen.WorkButton.interactable));
+            Assert.AreNotEqual(able, screen.PayColor);
+        }
+
+        [Test]
+        public void OnceProtected_ThereIsOnlyOk()
+        {
+            OpenProtection();
+            Assert.IsTrue(save.PayProtection());
+            screen.ShowProtected();
+            Assert.AreEqual((true, "89"), (screen.Paid, screen.BalanceText));
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionYes), screen.SpeechText);
+            Assert.AreEqual(Strings.Get(Strings.Key.ProtectionNote), screen.NoteText);
+            Assert.AreEqual((false, false, false, true), (Shown(screen.PayButton), Shown(screen.WorkButton), Shown(screen.NoButton), Shown(screen.OkButton)));
+            Assert.IsFalse(Shown(screen.StoryButton));
+
+            screen.OpenTalk(Sam);
+            Assert.AreEqual((false, false, true), (screen.Paid, Shown(screen.PayButton), Shown(screen.StoryButton)), "a talk after it is a talk");
+        }
+
+        [TestCase(1080f, 2400f)]
+        [TestCase(1080f, 1920f)]
+        public void EveryTextOfTheProtection_Fits(float width, float height)
+        {
+            OpenProtection("1000", width, height);
+            TalkChecks.EveryTextFits(screen);
+            Assert.IsTrue(save.PayProtection());
+            screen.ShowProtected();
+            TalkChecks.EveryTextFits(screen);
         }
 
         [Test]
