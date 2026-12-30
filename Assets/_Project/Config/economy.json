@@ -56,6 +56,13 @@
             { "jobs": 5, "percent": 10 },
             { "jobs": 15, "percent": 25 },
             { "jobs": 40, "percent": 50 }
+        ],
+        "snitch": { "firstSeconds": 4, "everySeconds": 25, "holdSeconds": 8 },
+        "cover": { "trust": 4, "holdSeconds": 5 },
+        "skillTrust": 5,
+        "skills": [
+            { "id": "doc", "hearts": 1 },
+            { "id": "slick", "percentOff": 20 }
         ]
     },
     "packs": [

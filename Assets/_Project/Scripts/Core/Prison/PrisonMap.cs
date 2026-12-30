@@ -78,6 +78,9 @@ namespace Hidden.Core
 
         public Vec2 Door(int room) => Beside(room, 1);
 
+        // The corridor before a cell's door, where the guard stands when he is called there.
+        public Vec2 Front(int room) => new Cell(column, doorRows[room / 2]).Center;
+
         Vec2 Beside(int room, int steps) => new Cell(column + (room % 2 == 0 ? -steps : steps), doorRows[room / 2]).Center;
 
         // The drawn corridor is wider than the guard's one column, so a place in it is squeezed to match what is drawn.

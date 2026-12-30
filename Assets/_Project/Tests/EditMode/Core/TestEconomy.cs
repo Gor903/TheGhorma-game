@@ -47,7 +47,9 @@ namespace Hidden.Tests.Core
                 },
             },
             letters = new LettersDef { job = 1, help = 1, loan = 1 },
-            relations = new RelationsDef { startTrust = 1, peacePrice = 8, peaceJob = "dishes", ranks = new[] { new RankDef { jobs = 2, percent = 20 }, new RankDef { jobs = 4, percent = 60 } } },
+            relations = new RelationsDef { startTrust = 1, peacePrice = 8, peaceJob = "dishes", ranks = new[] { new RankDef { jobs = 2, percent = 20 }, new RankDef { jobs = 4, percent = 60 } },
+                snitch = new SnitchDef { firstSeconds = 2f, everySeconds = 9f, holdSeconds = 5f }, cover = new CoverDef { trust = 3, holdSeconds = 6f },
+                skillTrust = 4, skills = new[] { new SkillDef { id = "doc", hearts = 2 }, new SkillDef { id = "slick", percentOff = 30 } } },
             packs = new[]
             {
                 new PackDef { id = "money_small", money = 50, editorPrice = "$0.99" }, new PackDef { id = "money_medium", money = 80, editorPrice = "$2.99" },

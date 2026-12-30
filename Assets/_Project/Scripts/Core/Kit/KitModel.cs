@@ -45,7 +45,7 @@ namespace Hidden.Core
             }
         }
 
-        public int Price(KitItem item) => save.Economy.Price(item);
+        public int Price(KitItem item) => save.Price(item);
 
         public int Owned(KitItem item) => save.Owned(item);
 

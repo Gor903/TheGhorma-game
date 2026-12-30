@@ -18,6 +18,8 @@ namespace Hidden.Core
         Vec2 lastSeen;
         float unseenSeconds;
         float lookSeconds;
+        // How long the search under way looks around.
+        float searchFor;
         float lookFrom;
         bool facingSighting;
         bool onlyHeard;
@@ -95,6 +97,15 @@ namespace Hidden.Core
             bool nothingSeen = State != OfficerState.Suspicious || onlyHeard;
             Investigate();
             onlyHeard = nothingSeen;
+        }
+
+        // Somebody calls him over, and he stands there for that long; false when he has better things to do.
+        public bool Call(Vec2 at, float seconds)
+        {
+            if (Stopped || State == OfficerState.Alert) return false;
+            Hear(at);
+            searchFor = seconds;
+            return true;
         }
 
         // When the time is up he searches the place it came from.
@@ -182,8 +193,9 @@ namespace Hidden.Core
                 return;
             }
             lookSeconds += dt;
-            // One full swing per search, ending where it began.
-            double swing = Math.Sin(2.0 * Math.PI * lookSeconds / config.searchSeconds);
+            // Whole swings only, so every search ends where it began.
+            double swings = Math.Max(1.0, Math.Round(searchFor / config.searchSeconds));
+            double swing = Math.Sin(2.0 * Math.PI * swings * lookSeconds / searchFor);
             Pose = new Pose(Pose.Position, Angles.Wrap(lookFrom + config.lookAroundDegrees * (float)swing));
         }
 
@@ -223,7 +235,7 @@ namespace Hidden.Core
             if (State == OfficerState.Suspicious)
             {
                 if (seen) BecomeSuspicious();
-                else if (walker.Arrived && lookSeconds >= config.searchSeconds) BecomeReturning();
+                else if (walker.Arrived && lookSeconds >= searchFor) BecomeReturning();
                 return;
             }
             // In the focus there is no "?" on the way to the alert, only after a look too short for it.
@@ -238,6 +250,7 @@ namespace Hidden.Core
             facingSighting = false;
             walker.GoTo(Pose.Position, lastSeen);
             lookSeconds = 0f;
+            searchFor = config.searchSeconds;
             lookFrom = Pose.Facing;
         }
 

@@ -21,6 +21,8 @@ namespace Hidden.Core
         readonly List<string> unread = new List<string>();
 
         public int Money { get; private set; }
+        // How much cheaper a friend makes every item now, or null for nobody.
+        internal Func<int> PercentOff { get; set; }
 
         Wallet(EconomyDef economy)
         {
@@ -33,12 +35,20 @@ namespace Hidden.Core
 
         public bool HasRoom => taken.Count < economy.kindsPerLevel;
 
-        public bool CanBuy(KitItem item) => Money >= economy.Price(item) && Owned(item) < economy.maxOwned;
+        // What it costs him today; halves round up and nothing is free.
+        public int Price(KitItem item)
+        {
+            int full = economy.Price(item);
+            int off = PercentOff == null ? 0 : PercentOff();
+            return off == 0 ? full : Math.Max(1, (int)Math.Round(full * (100.0 - off) / 100.0, MidpointRounding.AwayFromZero));
+        }
+
+        public bool CanBuy(KitItem item) => Money >= Price(item) && Owned(item) < economy.maxOwned;
 
         public bool Buy(KitItem item)
         {
             if (!CanBuy(item)) return false;
-            Money -= economy.Price(item);
+            Money -= Price(item);
             owned[(int)item]++;
             Take(item);
             return true;
@@ -50,7 +60,7 @@ namespace Hidden.Core
         public int MissingPrice(IReadOnlyList<NeedDef> needs)
         {
             int price = 0;
-            for (int i = 0; needs != null && i < needs.Count; i++) price += Missing(needs[i]) * economy.Price(needs[i].Item);
+            for (int i = 0; needs != null && i < needs.Count; i++) price += Missing(needs[i]) * Price(needs[i].Item);
             return price;
         }
 

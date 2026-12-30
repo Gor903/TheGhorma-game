@@ -32,6 +32,11 @@ namespace Hidden.Core
         // He asks for nothing and lets nobody in.
         internal bool Angry(int room) => save.Trust.Angry(room);
 
+        // He makes a noise for the player when asked.
+        internal bool Covers(int room) => save.Trust.Of(room) >= save.Economy.relations.cover.trust;
+
+        internal RelationsDef Relations => save.Economy.relations;
+
         // The accepted request takes one of the bubbles' places, since it shows one once the thing is found.
         internal int Kept => save.Help.Active ? 1 : 0;
 

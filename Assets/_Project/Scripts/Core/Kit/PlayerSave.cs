@@ -45,6 +45,7 @@ namespace Hidden.Core
             gift = GiftRecord.Load(Wardrobe.Gift);
             paid = PaidRecord.Load(Wardrobe.Paid);
             Trust = TrustRecord.Load(Wardrobe.Trust, economy.relations);
+            wallet.PercentOff = () => Skill(s => s.percentOff);
             // His good name never falls, so no request was ever taken on at a higher bonus than today's.
             Help = HelpRecord.Load(Wardrobe.Help, RelationsDef.Raise(economy.help.max, Bonus));
             ads = AdRecord.Load(Wardrobe.Ads);
@@ -56,6 +57,9 @@ namespace Hidden.Core
         public bool Takes(KitItem item) => wallet.Takes(item);
 
         public bool HasRoom => wallet.HasRoom;
+
+        // What an item costs him today, with a friend's help.
+        public int Price(KitItem item) => wallet.Price(item);
 
         public bool CanBuy(KitItem item) => wallet.CanBuy(item);
 
@@ -218,6 +222,27 @@ namespace Hidden.Core
             Help.End();
             if (!Earn(HelpSource, pay)) Write();
             return pay;
+        }
+
+        // Hearts on top of a level's own, from friends who know how.
+        public int ExtraHearts => Skill(s => s.hearts);
+
+        // Whether this prisoner gives the player what he is good at.
+        public bool HasSkill(int room)
+        {
+            RelationsDef relations = Economy.relations;
+            if (Trust.Of(room) < relations.skillTrust) return false;
+            foreach (SkillDef skill in relations.skills)
+                if (skill.id == Roster.Ids[room]) return true;
+            return false;
+        }
+
+        int Skill(Func<SkillDef, int> of)
+        {
+            int sum = 0;
+            foreach (SkillDef skill in Economy.relations.skills)
+                if (Roster.TryRoom(skill.id, out int room) && HasSkill(room)) sum += of(skill);
+            return sum;
         }
 
         void Please(int room)
