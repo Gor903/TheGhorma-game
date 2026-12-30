@@ -188,6 +188,13 @@ namespace Hidden.Core
         // A finished job or a refusal uses the request up; one left open waits for when the player comes back.
         public void EndJob(bool finished)
         {
+            // At an angry prisoner's door a free job decides: done lets the player stay, given up throws him out.
+            if (State == PrisonState.Unwelcome)
+            {
+                if (finished) MakePeace();
+                else ThrowOut();
+                return;
+            }
             if (State != PrisonState.AtPrisoner && State != PrisonState.Bringing) return;
             if (finished) Letters.Remove(JobRoom);
             leftRoom = JobRoom;

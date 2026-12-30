@@ -152,6 +152,51 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void AFinishedFreeJob_FromUnwelcome_LetsHimStay()
+        {
+            PrisonSim sim = Sim(Load("1|trust=nico:0"));
+            CrossToNico(sim);
+            Assert.AreEqual(PrisonState.Unwelcome, sim.State);
+            Vec2 at = sim.PlayerPosition;
+
+            sim.EndJob(true);
+
+            Assert.AreEqual(PrisonState.Walking, sim.State);
+            Assert.AreEqual(at, sim.PlayerPosition);
+            Assert.AreEqual(-1, sim.JobRoom);
+            sim.Tick(Vec2.Zero, Dt);
+            Assert.AreEqual(PrisonState.Walking, sim.State, "he lets him stay");
+        }
+
+        [Test]
+        public void AFreeJobGivenUp_ThrowsHimOut()
+        {
+            PrisonSim sim = Sim(Load("1|trust=nico:0"));
+            CrossToNico(sim);
+
+            sim.EndJob(false);
+
+            Assert.AreEqual(sim.Map.Door(Nico), sim.PlayerPosition);
+            Assert.AreEqual(PrisonState.Walking, sim.State);
+        }
+
+        [Test]
+        public void AFreeJob_LeavesHisOpenRequest()
+        {
+            PlayerSave save = Load("1");
+            PrisonSim sim = Sim(save);
+            sim.Letters.Ask(Nico, LetterKind.Job);
+            save.Disappoint(Nico);
+            CrossToNico(sim);
+            Assert.AreEqual(PrisonState.Unwelcome, sim.State);
+
+            sim.EndJob(true);
+
+            Assert.AreEqual(PrisonState.Walking, sim.State);
+            Assert.IsTrue(sim.Letters.Open(Nico));
+        }
+
+        [Test]
         public void AGift_MakesPeace_AndHeMayStay()
         {
             PlayerSave save = Load("1|money=cash:10|trust=nico:0");
@@ -238,9 +283,10 @@ namespace Hidden.Tests.Core
             EconomyDef def = TestEconomy.Def();
             def.relations.startTrust = 0;
             def.relations.peacePrice = 0;
+            def.relations.peaceJob = "nope";
             def.relations.ranks[1].jobs = def.relations.ranks[0].jobs;
             string problems = string.Join("\n", def.Validate());
-            foreach (string part in new[] { "relations.startTrust", "relations.peacePrice", "relations.ranks" }) StringAssert.Contains(part, problems);
+            foreach (string part in new[] { "relations.startTrust", "relations.peacePrice", "relations.peaceJob", "relations.ranks" }) StringAssert.Contains(part, problems);
             def.relations = null;
             StringAssert.Contains("relations is missing", string.Join("\n", def.Validate()));
         }

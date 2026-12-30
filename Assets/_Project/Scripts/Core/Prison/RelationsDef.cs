@@ -9,6 +9,8 @@ namespace Hidden.Core
     {
         public int startTrust;
         public int peacePrice;
+        // The job a prisoner may be worked off for nothing after he threw the player out.
+        public string peaceJob;
         // The steps above a new player, lowest first.
         public RankDef[] ranks;
 
@@ -34,6 +36,7 @@ namespace Hidden.Core
             // A new player nobody lets in could never begin.
             if (startTrust < 1 || startTrust > TrustRecord.Most) problems.Add("relations.startTrust must be 1 to " + TrustRecord.Most);
             if (peacePrice < 1) problems.Add("relations.peacePrice must be above 0");
+            if (peaceJob == null || !JobCatalogue.TryGet(peaceJob, out JobDef job) || !job.Ready) problems.Add("relations.peaceJob must be a ready job");
             if (ranks == null)
             {
                 problems.Add("relations.ranks is missing");

@@ -51,6 +51,7 @@
     "relations": {
         "startTrust": 2,
         "peacePrice": 20,
+        "peaceJob": "cleaning",
         "ranks": [
             { "jobs": 5, "percent": 10 },
             { "jobs": 15, "percent": 25 },

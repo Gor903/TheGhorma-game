@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using Hidden.Core;
 using Hidden.Editor;
 using Hidden.Game;
@@ -262,9 +263,12 @@ namespace Hidden.Tests.Game
             BeSeen();
             home.Screen.OkButton.onClick.Invoke();
 
-            Assert.AreEqual(before, store.Text);
-            Assert.AreEqual(saves, store.Saves);
+            Assert.AreEqual(Untrusted(before), Untrusted(store.Text));
+            Assert.AreEqual(saves + 1, store.Saves, "only the let-down trust is written");
         }
+
+        // A first write also spells out the empty owned and worn parts, which say nothing new.
+        static string Untrusted(string text) => Regex.Replace(text, @"\|trust=[^|]*|\|owned=(?=\|)|\|worn=(?=\|)", "");
 
         [Test]
         public void Buttons_DoNothingBehindThePopup()
