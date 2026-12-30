@@ -38,6 +38,9 @@ namespace Hidden.Game
         public const float MarkWidth = 26f;
         public const float MarkHeight = 17f;
         public const float MarkPitch = 32f;
+        // The gift sign's size, and the art units that fill it.
+        public const float GiftSize = 36f;
+        public const float GiftArtUnits = 30f;
 
         const float ConceptWidth = 1080f;
         const float ConceptHeight = 2400f;
@@ -65,6 +68,7 @@ namespace Hidden.Game
         const float SpeechLean = 10f;
         const float MarkTop = 14.5f;
         const float MarkGap = 18f;
+        const float GiftGap = 12f;
         const float PopWidth = 300f;
         const float PopHeight = 60f;
         const float PopStart = 250f;
@@ -167,6 +171,16 @@ namespace Hidden.Game
 
         // Over his head, which leans to the bars.
         public float SpeechTailX(int room) => Block.X + (PrisonPlan.BarsStandX(room) + (PrisonPlan.OnTheLeft(room) ? SpeechLean : -SpeechLean)) * Unit;
+
+        // A friend's gift sign, past the far end of his marks' frame, away from the tag.
+        public Box Gift(int room, float tagTextWidth)
+        {
+            Box row = Marks(room, tagTextWidth);
+            float reach = (TrustMarks.FramePad + GiftGap) * Unit;
+            float size = GiftSize * Unit;
+            float x = PrisonPlan.OnTheLeft(room) ? row.Right + reach : row.X - reach - size;
+            return new Box(x, row.Y + row.H / 2f - size / 2f, size, size);
+        }
 
         // Over the head of a player whose feet are at this place on the map.
         public Box You(float x, float y, float textWidth)

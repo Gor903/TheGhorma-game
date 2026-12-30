@@ -117,6 +117,13 @@ namespace Hidden.Editor
         const string UntoldSnitch = AsksMoney + "|trust=told:1,nico:0";
         const string FriendlyEd = AsksMoney + "|trust=told:31,ed:4";
         const string UntoldCover = AsksMoney + "|trust=told:1,ed:4";
+        const string UntoldHearts = AsksMoney + "|trust=told:5,doc:5";
+        const string UntoldCheaper = AsksMoney + "|trust=told:13,slick:5";
+        const string BestFriends = AsksMoney + "|trust=told:31,doc:5,slick:5";
+        const string KitCheaper = "1|money=cash:350|trust=told:31,slick:5";
+        const string LevelsCheaper = "1|money=cash:95|levels=level01,level02,level03|gift=day:1,next:2|trust=told:31,slick:5";
+        const int StandTicks = 60;
+        const int FourthLevel = 3;
         const int EdRoom = 9;
         const float AtTheDoor = 0.1f;
         const int BangTicks = 90;
@@ -581,6 +588,51 @@ namespace Hidden.Editor
             Ticks(controller, 1, home: true);
             if (!home.Screen.NoteOpen) throw new InvalidOperationException("The note about a friend's help did not open.");
             Pair(directory, "214-cover-note", "215-cover-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, UntoldHearts, out _);
+            Ticks(controller, 1, home: true);
+            if (!home.Screen.NoteOpen) throw new InvalidOperationException("The note about Doc's heart did not open.");
+            Pair(directory, "216-hearts-note", "217-hearts-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, UntoldCheaper, out _);
+            Ticks(controller, 1, home: true);
+            if (!home.Screen.NoteOpen) throw new InvalidOperationException("The note about Slick's prices did not open.");
+            Pair(directory, "218-cheaper-note", "219-cheaper-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, BestFriends, out _);
+            Ticks(controller, SettleTicks, home: true);
+            if (!home.Screen.SkillShown(DocRoom) || !home.Screen.SkillShown(SlickRoom)) throw new InvalidOperationException("The gift signs did not show.");
+            Pair(directory, "220-home-gifts", "221-home-gifts-9x16", controller, canvas, camera, home);
+
+            var kitModel = new KitModel(new PlayerSave(new MemoryWardrobeStore { Text = KitCheaper }, controller.Save.Economy));
+            KitScreen kit = controller.KitScreen;
+            kit.Bind(kitModel);
+            kit.Open();
+            SetScreen(controller, canvas, Width, TallHeight);
+            Save(directory, "222-kit-cheaper", Width, TallHeight, canvas, camera, null, kit);
+            SetScreen(controller, canvas, Width, Height);
+            Save(directory, "223-kit-cheaper-9x16", Width, Height, canvas, camera, null, kit);
+            kit.Close();
+            kit.Bind(controller.KitModel);
+
+            home = BindHome(controller, canvas, LevelsCheaper, out _);
+            home.OpenLevels();
+            if (!home.Levels.IsOpen) throw new InvalidOperationException("The level list did not open for the cheaper prices.");
+            Pair(directory, "224-levels-cheaper", "225-levels-cheaper-9x16", controller, canvas, camera, home);
+
+            // A long balance beside the longer row of hearts; this game's own save is only the capture's.
+            controller.Save.Earn("capture", controller.Save.Economy.maxMoney);
+            controller.Choose(FourthLevel);
+            foreach (int height in new[] { TallHeight, Height })
+            {
+                SetScreen(controller, canvas, Width, height);
+                controller.StartAttempt(Seed, new StealthConfig().lives.count + 1);
+                Ticks(controller, SettleTicks);
+                Save(directory, height == TallHeight ? "226-level-four-hearts" : "227-level-four-hearts-9x16", Width, height, canvas, camera);
+            }
+            controller.Choose(0);
+            // The level's camera is still on; the home must be fitted again before the sequences.
+            controller.GoHome();
         }
 
         static void RunUntil(GameController controller, Func<bool> reached, string what)
@@ -612,12 +664,31 @@ namespace Hidden.Editor
             CapturePeaceSequence(sequence, "22-throw", controller, canvas, camera, peace => peace.BackButton);
             CapturePeaceSequence(sequence, "23-peace", controller, canvas, camera, peace => peace.GiftButton);
 
+            CaptureGuardCall(sequence, "25-snitch", controller, canvas, camera, AngrySlick, 0, null);
+            CaptureGuardCall(sequence, "26-cover", controller, canvas, camera, FriendlyEd, EdRoom, at => at.Screen.CoverButton);
+
             HomeController home = BindHome(controller, canvas, MixedTrust, out _);
             int ticks = 0;
             CaptureSequence(sequence, "24-home-moods", controller, canvas, camera, () => ticks >= MoodSequenceTicks, () =>
             {
                 ticks++;
                 controller.HomeAdvance(Vec2.Zero, Tick);
+            }, home);
+        }
+
+        // From a pause until the guard has stood a second at the door of the room he was called to; a button, if any, is pressed at the pause.
+        static void CaptureGuardCall(string sequence, string prefix, GameController controller, Canvas canvas, Camera camera, string saved, int door, Func<HomeController, Button> pressed)
+        {
+            HomeController home = BindHome(controller, canvas, saved, out _);
+            SetScreen(controller, canvas, Width, Height);
+            controller.LayHome();
+            int ticks = 0;
+            int standing = 0;
+            CaptureSequence(sequence, prefix, controller, canvas, camera, () => standing >= StandTicks, () =>
+            {
+                if (pressed != null && ++ticks == PauseTicks) pressed(home).onClick.Invoke();
+                controller.HomeAdvance(Vec2.Zero, Tick);
+                standing = Vec2.Distance(home.Sim.Guard.Pose.Position, home.Sim.Map.Front(door)) < AtTheDoor ? standing + 1 : 0;
             }, home);
         }
 

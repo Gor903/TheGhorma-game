@@ -20,6 +20,9 @@ namespace Hidden.Game
         const float BillGap = 14f;
         const float ButtonBillGap = 24f;
         const float InfoLineSpacing = 1.15f;
+        // The line through an old price is this high and sticks out this far in all.
+        const float StrikeHeight = 3f;
+        const float StrikeOverhang = 8f;
 
         [SerializeField] HiddenConfig config;
         [SerializeField] ShopArtSet art;
@@ -29,8 +32,8 @@ namespace Hidden.Game
         sealed class Card
         {
             public KitItemDef Def;
-            public Image Frame, Face, Icon, Bill, Tag;
-            public Text Name, Price, Taken, TagLabel;
+            public Image Frame, Face, Icon, Bill, Tag, Strike;
+            public Text Name, Price, OldPrice, Taken, TagLabel;
             public Button Button;
         }
 
@@ -70,6 +73,8 @@ namespace Hidden.Game
         public Button CardButton(KitItem item) => cards[(int)item].Button;
         public string PriceText(KitItem item) => cards[(int)item].Price.text;
         public string TagText(KitItem item) => cards[(int)item].Tag.gameObject.activeSelf ? cards[(int)item].TagLabel.text : "";
+        public string OldPriceText(KitItem item) => cards[(int)item].OldPrice.text;
+        public bool StrikeShown(KitItem item) => cards[(int)item].Strike.enabled;
         public string TakenText(KitItem item) => cards[(int)item].Taken.text;
 
         public void Bind(KitModel model)
@@ -167,7 +172,9 @@ namespace Hidden.Game
             card.Icon = ShopUi.Picture(root, "Icon", art.Of(def.Item), Color.white);
             card.Name = Words(root, "Name", view.text, TextAnchor.MiddleCenter, Strings.Get(def.NameKey));
             ShopUi.ShrinkToFit(card.Name);
-            card.Price = Words(root, "Price", view.kit.money, TextAnchor.MiddleCenter, MoneyText.Of(kit.Price(def.Item)));
+            card.Price = Words(root, "Price", view.kit.money, TextAnchor.MiddleCenter);
+            card.OldPrice = Words(root, "OldPrice", view.shop.muted, TextAnchor.MiddleCenter);
+            card.Strike = ShopUi.Picture(root, "Strike", square, view.shop.muted);
             card.Bill = ShopUi.Picture(root, "Bill", art.ui_bill, Color.white);
             card.Taken = Words(root, "Taken", view.button, TextAnchor.MiddleCenter);
             card.Tag = ShopUi.Picture(root, "Tag", square, view.button);
@@ -200,6 +207,7 @@ namespace Hidden.Game
                 card.TagLabel.text = Strings.Get(Strings.Key.YouHave, owned);
                 ShopUi.Place(card.Tag.rectTransform, layout.CardTag(card.TagLabel.preferredWidth));
                 card.Taken.text = taking > 0 ? Strings.Get(Strings.Key.InPockets, taking) : "";
+                PlacePrice(card);
             }
 
             itemName.text = Strings.Get(kit.Selected.NameKey);
@@ -329,12 +337,33 @@ namespace Hidden.Game
             ShopUi.Place(card.Name, layout.CardName, KitScreenLayout.CardNameFont * unit);
             ShopUi.Place(card.Taken, layout.CardTaken, KitScreenLayout.TagFont * unit);
             card.TagLabel.fontSize = Mathf.RoundToInt(KitScreenLayout.TagFont * unit);
+        }
 
-            float extra = (PriceBillWidth + BillGap) * unit;
+        // The bill, the price and, when a friend lowers it, the old price struck through, centred together as one row.
+        void PlacePrice(Card card)
+        {
+            float unit = layout.Unit;
+            int item = (int)card.Def.Item;
+            int now = kit.Price(card.Def.Item);
+            bool cheaper = kit.FullPrice(card.Def.Item) != now;
+            card.Price.text = MoneyText.Of(now);
+            card.OldPrice.text = cheaper ? MoneyText.Of(kit.FullPrice(card.Def.Item)) : "";
+            card.Strike.enabled = cheaper;
+
             Box price = layout.CardPrice;
-            ShopUi.Place(card.Price, new Box(price.X + extra / 2f, price.Y, price.W, price.H),
-                KitScreenLayout.CardPriceFont * unit);
-            PlaceBill(card.Bill, PriceBillWidth, box.W / 2f - (card.Price.preferredWidth + BillGap * unit) / 2f, price.Y + price.H / 2f);
+            float width = layout.Card(item).W;
+            ShopUi.Place(card.Price, price, KitScreenLayout.CardPriceFont * unit);
+            ShopUi.Place(card.OldPrice, price, KitScreenLayout.CardOldPriceFont * unit);
+            float bill = PriceBillWidth * unit;
+            float gap = BillGap * unit;
+            float wide = card.Price.preferredWidth;
+            float old = cheaper ? gap + card.OldPrice.preferredWidth : 0f;
+            float oldCentre = price.X + price.W / 2f + (bill + gap + wide + gap) / 2f;
+            ShopUi.Place(card.Price, new Box(price.X + (bill + gap - old) / 2f, price.Y, price.W, price.H), KitScreenLayout.CardPriceFont * unit);
+            ShopUi.Place(card.OldPrice, new Box(price.X + (bill + gap + wide + gap) / 2f, price.Y, price.W, price.H), KitScreenLayout.CardOldPriceFont * unit);
+            float strike = cheaper ? card.OldPrice.preferredWidth + StrikeOverhang * unit : 0f;
+            ShopUi.Place(card.Strike.rectTransform, new Box(oldCentre - strike / 2f, price.Y + (price.H - StrikeHeight * unit) / 2f, strike, StrikeHeight * unit));
+            PlaceBill(card.Bill, PriceBillWidth, width / 2f - (wide + gap + old) / 2f, price.Y + price.H / 2f);
         }
 
         // The point is the bill's middle, from the parent's top left.

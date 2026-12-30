@@ -196,6 +196,36 @@ namespace Hidden.Editor
         [MenuItem("Hidden/Make Nico Angry", true)]
         static bool CanMakeNicoAngry() => AtHome() != null;
 
+        // Trust enough that Ed makes his noise when asked.
+        [MenuItem("Hidden/Make Ed a Friend")]
+        public static void MakeEdAFriend()
+        {
+            GameController game = AtHome();
+            Befriend(game, "ed", game.Save.Economy.relations.cover.trust);
+        }
+
+        // Trust enough that Doc gives a heart and Slick a lower price.
+        [MenuItem("Hidden/Make Doc and Slick Best Friends")]
+        public static void MakeDocAndSlickBestFriends()
+        {
+            GameController game = AtHome();
+            int trust = game.Save.Economy.relations.skillTrust;
+            Befriend(game, "doc", trust);
+            Befriend(game, "slick", trust);
+        }
+
+        [MenuItem("Hidden/Make Ed a Friend", true)]
+        [MenuItem("Hidden/Make Doc and Slick Best Friends", true)]
+        static bool CanBefriend() => AtHome() != null;
+
+        static void Befriend(GameController game, string id, int trust)
+        {
+            if (!Roster.TryRoom(id, out int room)) throw new InvalidOperationException("No prisoner is called '" + id + "'.");
+            game.Save.Befriend(room, trust);
+            game.Home.ShowChange();
+            Debug.Log("[Hidden] " + Roster.Name(room) + " trusts the player " + game.Save.Trust.Of(room) + " now");
+        }
+
         // Counts the loan down by one finished job, which also pays that job.
         [MenuItem("Hidden/Finish the Loan's Wait")]
         public static void FinishTheLoansWait()

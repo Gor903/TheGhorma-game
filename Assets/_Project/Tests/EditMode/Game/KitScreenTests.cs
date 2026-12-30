@@ -15,8 +15,9 @@ namespace Hidden.Tests.Game
     {
         KitScreen screen;
         MemoryWardrobeStore store;
+        PlayerSave save;
 
-        void Open(string money)
+        void Open(string money, string trust = null)
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             screen = Object.FindAnyObjectByType<KitScreen>(FindObjectsInactive.Include);
@@ -24,8 +25,9 @@ namespace Hidden.Tests.Game
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(1080f, 2400f);
-            store = new MemoryWardrobeStore { Text = "1|money=" + money };
-            screen.Bind(new KitModel(new PlayerSave(store, TestEconomy.Def())));
+            store = new MemoryWardrobeStore { Text = "1|money=" + money + (trust == null ? "" : "|trust=" + trust) };
+            save = new PlayerSave(store, TestEconomy.Def());
+            screen.Bind(new KitModel(save));
             screen.Open();
         }
 
@@ -39,6 +41,53 @@ namespace Hidden.Tests.Game
                 Assert.AreEqual(MoneyText.Of(TestEconomy.Def().Price(item.Item)), screen.PriceText(item.Item), item.Id);
                 screen.CardButton(item.Item).onClick.Invoke();
                 Assert.IsTrue(screen.BuyButton.interactable, item.Id);
+            }
+        }
+
+        [Test]
+        public void WithSlick_TheOldPriceIsStruckThrough()
+        {
+            Open("cash:100", "told:31,slick:4");
+            Assert.AreEqual("9", screen.PriceText(KitItem.Knife));
+            Assert.AreEqual("13", screen.OldPriceText(KitItem.Knife));
+            Assert.IsTrue(screen.StrikeShown(KitItem.Knife));
+
+            Open("cash:100");
+            Assert.AreEqual("13", screen.PriceText(KitItem.Knife));
+            Assert.AreEqual("", screen.OldPriceText(KitItem.Knife));
+            Assert.IsFalse(screen.StrikeShown(KitItem.Knife));
+        }
+
+        [Test]
+        public void APriceThatChanges_ShowsOnTheNextOpen()
+        {
+            Open("cash:100", "told:31,slick:3");
+            Assert.AreEqual("13", screen.PriceText(KitItem.Knife));
+            screen.Hide();
+
+            Assert.IsTrue(Roster.TryRoom("slick", out int slick));
+            save.Befriend(slick, 4);
+            screen.Open();
+
+            Assert.AreEqual("9", screen.PriceText(KitItem.Knife));
+            Assert.AreEqual("13", screen.OldPriceText(KitItem.Knife));
+            Assert.IsTrue(screen.StrikeShown(KitItem.Knife));
+        }
+
+        [Test]
+        public void TheOldPrice_StandsBesideTheNewOne_InsideTheCard()
+        {
+            Open("cash:1000", "told:31,slick:4");
+            Canvas.ForceUpdateCanvases();
+            foreach (Text old in screen.GetComponentsInChildren<Text>().Where(t => t.name == "OldPrice"))
+            {
+                RectTransform card = (RectTransform)old.transform.parent;
+                Text price = card.Find("Price").GetComponent<Text>();
+                Assert.AreNotEqual("", old.text, card.name);
+                float inner = card.rect.width - 2f * KitScreenLayout.CardBorder;
+                float bill = 63f + 14f + 14f;
+                Assert.LessOrEqual(bill + price.preferredWidth + old.preferredWidth, inner, card.name + ": the bill, the price and the old one in a row");
+                Assert.Less(CentreX(price), CentreX(old), card.name + ": the old price is on the right");
             }
         }
 
@@ -80,6 +129,21 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void EveryText_FitsItsPlace_WithTheOldPrices()
+        {
+            Open("cash:1000,bottle:5,shock:5,take:bottle.shock", "told:31,slick:4");
+            Canvas.ForceUpdateCanvases();
+            foreach (Text text in screen.GetComponentsInChildren<Text>())
+            {
+                if (text.text.Length == 0) continue;
+                Rect box = text.rectTransform.rect;
+                if (text.resizeTextForBestFit) Assert.IsTrue(ShowsAll(text), text.name + ": " + text.text);
+                else if (text.horizontalOverflow == HorizontalWrapMode.Overflow) Assert.LessOrEqual(text.preferredWidth, box.width + 1f, text.name + ": " + text.text);
+                else Assert.LessOrEqual(text.preferredHeight, box.height + 1f, text.name + ": " + text.text);
+            }
+        }
+
+        [Test]
         public void TheLongestInfo_FitsItsPlace()
         {
             Open("cash:0");
@@ -101,6 +165,13 @@ namespace Hidden.Tests.Game
             info.text = info.text + " " + info.text;
             Assert.Greater(info.preferredHeight, info.rectTransform.rect.height, "the setup needs a text that does not fit");
             Assert.IsTrue(ShowsAll(info));
+        }
+
+        static float CentreX(Text text)
+        {
+            var corners = new Vector3[4];
+            text.rectTransform.GetWorldCorners(corners);
+            return (corners[0].x + corners[2].x) / 2f;
         }
 
         static bool ShowsAll(Text text)

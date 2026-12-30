@@ -78,6 +78,24 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void WithAnExtraHeart_OneMayBeLost()
+        {
+            Run spare = Start(Level(1, null, Shooter()), save, 4);
+            LoseALife(spare);
+            Assert.AreEqual(3, spare.Lives);
+            WalkOut(spare);
+            CollectionAssert.Contains(Kinds(spare), RewardKind.Hearts, "three of four hearts is all of the usual ones");
+
+            var other = new PlayerSave(new MemoryWardrobeStore(), Economy());
+            Run lost = Start(Level(1, null, Shooter()), other, 4);
+            LoseALife(lost);
+            LoseALife(lost);
+            Assert.AreEqual(2, lost.Lives);
+            WalkOut(lost);
+            CollectionAssert.DoesNotContain(Kinds(lost), RewardKind.Hearts);
+        }
+
+        [Test]
         public void ANoticeInAnEarlierLife_Counts()
         {
             Run run = Start(Level(1, null, Shooter()), save);

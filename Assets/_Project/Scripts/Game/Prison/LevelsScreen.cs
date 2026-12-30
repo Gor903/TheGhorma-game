@@ -294,7 +294,11 @@ namespace Hidden.Game
         string LineOf(LevelCard level)
         {
             if (!level.Open) return Strings.Get(Strings.Key.LevelLocked, level.Number - 1);
-            if (level.Needs.Count > 0) return Strings.Get(Strings.Key.LevelNeedsItems);
+            if (level.Needs.Count > 0)
+            {
+                if (level.MissingPrice > 0 && save.PercentOff > 0) return Strings.Get(Strings.Key.LevelNeedsCheaper, Roster.Name(save.DiscountFrom), save.PercentOff);
+                return Strings.Get(Strings.Key.LevelNeedsItems);
+            }
             if (!level.HidesThing) return Strings.Get(Strings.Key.LevelNoItems);
             return Strings.Get(Strings.Key.LevelThing, Roster.Name(save.Help.Room), ThingCatalogue.Name(save.Help.Thing));
         }

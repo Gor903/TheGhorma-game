@@ -555,6 +555,36 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void WithDocsFriendship_TheRunHasOneHeartMore()
+        {
+            var store = new MemoryWardrobeStore { Text = "1|trust=told:31,doc:5" };
+            ShopServices.Override = () => new ShopServices(store, new EditorPurchaseService());
+            try
+            {
+                OpenAndStart();
+                Assert.AreEqual(4, controller.Run.Lives);
+                Assert.AreEqual(4, controller.Hud.HeartCount);
+                Assert.AreEqual(4, RedHearts());
+
+                LetHimShoot();
+                Assert.AreEqual(3, RedHearts());
+                Assert.AreEqual(1, GreyHearts());
+                WaitOutTheStun();
+
+                Assert.IsTrue(Roster.TryRoom("doc", out int doc));
+                controller.Save.Disappoint(doc);
+                controller.StartAttempt(Seed);
+                Assert.AreEqual(3, controller.Run.Lives);
+                Assert.AreEqual(3, controller.Hud.HeartCount);
+                Assert.AreEqual(3, RedHearts());
+            }
+            finally
+            {
+                ShopServices.Override = null;
+            }
+        }
+
+        [Test]
         public void Restart_GivesFullLives()
         {
             LetHimShoot();

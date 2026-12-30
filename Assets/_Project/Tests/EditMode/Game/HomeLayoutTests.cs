@@ -91,6 +91,16 @@ namespace Hidden.Tests.Game
                 float bubbleTop = layout.Block.Y + (PrisonPlan.LetterY(room) - 60f - PrisonPlan.BlockY) * layout.Unit;
                 Assert.Less(framed.Bottom, bubbleTop, "marks above the letter bubble " + room);
                 Assert.IsFalse(framed.Overlaps(new Box(layout.Block.X + (PrisonPlan.BarsX(room) - PrisonPlan.BarsWidth / 2f) * layout.Unit, cell.Y, PrisonPlan.BarsWidth * layout.Unit, cell.H)), "marks clear of the bars " + room);
+                // A name's text is as wide as its font, which shrinks with the screen.
+                Box giftTag = layout.Tag(room, tagText * layout.Unit);
+                Box giftRow = layout.Marks(room, tagText * layout.Unit);
+                var giftFrame = new Box(giftRow.X - pad, giftRow.Y - pad, giftRow.W + 2f * pad, giftRow.H + 2f * pad);
+                Box gift = layout.Gift(room, tagText * layout.Unit);
+                Assert.IsTrue(cell.Contains(gift), "gift sign inside cell " + room);
+                Assert.IsFalse(gift.Overlaps(giftTag), "gift sign clear of his name " + room);
+                Assert.IsFalse(gift.Overlaps(giftFrame), "gift sign clear of the marks " + room);
+                Assert.IsFalse(gift.Overlaps(new Box(layout.Block.X + (PrisonPlan.BarsX(room) - PrisonPlan.BarsWidth / 2f) * layout.Unit, cell.Y, PrisonPlan.BarsWidth * layout.Unit, cell.H)), "gift sign clear of the bars " + room);
+                Assert.AreEqual(giftRow.Y + giftRow.H / 2f, gift.Y + gift.H / 2f, Eps, "on the marks' middle line " + room);
                 Box speech = layout.Speech(room, 280f * layout.Unit);
                 Assert.IsTrue(cell.Contains(speech), "speech inside cell " + room);
                 Assert.IsFalse(speech.Overlaps(tag), "speech clear of his name " + room);

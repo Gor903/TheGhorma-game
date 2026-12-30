@@ -180,9 +180,14 @@ namespace Hidden.Game
             return seed;
         }
 
-        public void StartAttempt(ulong seed) => StartAttempt(seed, config.stealth.lives.count);
+        public void StartAttempt(ulong seed)
+        {
+            // The save is only there once the game has booted.
+            Boot();
+            StartAttempt(seed, config.stealth.lives.count + Save.ExtraHearts);
+        }
 
-        // The lives argument is the seam for tests and captures; the game always starts with the configured count.
+        // The lives argument is the seam for tests and captures; the game starts with the configured count and its friends' hearts.
         public void StartAttempt(ulong seed, int lives)
         {
             Boot();
@@ -210,7 +215,7 @@ namespace Hidden.Game
             levelView.Build(level.Map);
             actors.Bind(Sim, level, Run.Weapon, Run.Loot);
             LetGo();
-            hud.ShowLives(Run.Lives);
+            hud.StartLives(Run.Lives);
             hud.Hide();
             escaped.Hide();
             panelTimer = 0f;

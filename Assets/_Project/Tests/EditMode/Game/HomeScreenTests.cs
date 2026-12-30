@@ -163,6 +163,20 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheGift_ShowsOnlyWhenTold()
+        {
+            Open();
+            for (int room = 1; room < PrisonMap.Rooms; room++) Assert.IsFalse(screen.SkillShown(room), "none at first " + room);
+
+            screen.ShowSkill(4, true);
+            Assert.IsTrue(screen.SkillShown(4));
+            Assert.IsFalse(screen.SkillShown(3));
+
+            screen.ShowSkill(4, false);
+            Assert.IsFalse(screen.SkillShown(4));
+        }
+
+        [Test]
         public void TheCoverButton_NamesTheFriend_AndTellsOfThePress()
         {
             Open();

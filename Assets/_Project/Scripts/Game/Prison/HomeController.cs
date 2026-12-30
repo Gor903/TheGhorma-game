@@ -412,6 +412,7 @@ namespace Hidden.Game
                 int was = shownTrust[room];
                 shownTrust[room] = trust;
                 screen.ShowTrust(room, trust);
+                screen.ShowSkill(room, save.HasSkill(room));
                 prisonView.ShowTrust(room, trust);
                 if (!quiet) screen.Pop(room, trust - was);
             }

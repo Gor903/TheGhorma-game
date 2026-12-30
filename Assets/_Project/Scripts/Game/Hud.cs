@@ -32,6 +32,7 @@ namespace Hidden.Game
         [SerializeField] GameObject safeArea;
 
         Image[] hearts = new Image[0];
+        int usual;
         ViewConfig view;
 
         public event Action RestartRequested;
@@ -62,6 +63,7 @@ namespace Hidden.Game
         public void Bind(int levelNumber, int lives, ViewConfig view)
         {
             this.view = view;
+            usual = lives;
             BuildHearts(lives);
             ShowLives(lives);
             levelLabel.text = Strings.Get(Strings.Key.LevelNumber, levelNumber);
@@ -76,6 +78,18 @@ namespace Hidden.Game
             Listen(caughtKitButton, RaiseKit);
             Listen(caughtBackButton, RaiseBack);
             Hide();
+        }
+
+        // A friend's extra heart lengthens the row; a run that starts with fewer shows the usual ones lost.
+        public void StartLives(int lives)
+        {
+            int most = Math.Max(usual, lives);
+            if (most != hearts.Length)
+            {
+                BuildHearts(most);
+                PlaceMoney(most);
+            }
+            ShowLives(lives);
         }
 
         // Called only when the count changes, so the row is never rebuilt or recoloured per frame.

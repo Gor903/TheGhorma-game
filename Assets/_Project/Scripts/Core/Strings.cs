@@ -450,7 +450,7 @@ namespace Hidden.Core
             [Key.SnitchNoteEnd] = "Make peace with him and he stops.",
             [Key.CoverNoteTitle] = "{0} can help you",
             [Key.CoverNote] = "Press \"Ask {0} for help\". He makes noise and the guard goes to look at him.",
-            [Key.CoverNoteOnce] = "Each friend can do it once before your next level.",
+            [Key.CoverNoteOnce] = "Each friend helps once before a level.",
             [Key.SkillNoteTitle] = "{0} is your best friend",
             [Key.HeartsNote] = "He gives you +{0} heart in every level.",
             [Key.CheaperNote] = "Escape items cost {0}% less for you.",

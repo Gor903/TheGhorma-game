@@ -61,6 +61,7 @@ namespace Hidden.Game
         float youWidth;
         readonly Tag[] tags = new Tag[PrisonMap.Rooms];
         readonly TrustMarks[] marks = new TrustMarks[PrisonMap.Rooms];
+        readonly Image[] gifts = new Image[PrisonMap.Rooms];
         readonly Text[] pops = new Text[PrisonMap.Rooms];
         readonly Outline[] popEdges = new Outline[PrisonMap.Rooms];
         // Seconds into each pop's life; negative when it is not showing.
@@ -192,6 +193,14 @@ namespace Hidden.Game
             seenText.text = words;
             seen.gameObject.SetActive(true);
         }
+
+        // A present beside his marks while he gives the player what he is good at.
+        public void ShowSkill(int room, bool gives)
+        {
+            if (gifts[room] != null) gifts[room].enabled = gives;
+        }
+
+        public bool SkillShown(int room) => gifts[room] != null && gifts[room].enabled;
 
         public void ShowTrust(int room, int trust)
         {
@@ -330,7 +339,11 @@ namespace Hidden.Game
                     Strings.Get(room == 0 ? Strings.Key.PrisonYourCell : Roster.NameKeys[room]));
             you = NewTag("You", view.button, view.buttonText, Strings.Get(Strings.Key.PrisonYou));
             for (int room = 1; room < marks.Length; room++)
+            {
                 marks[room] = new TrustMarks(content, "Marks" + room, prisonArt.sign_mark, square, view, view.prison.tag);
+                gifts[room] = ShopUi.Picture(content, "Gift" + room, prisonArt.sign_present, Color.white);
+                gifts[room].enabled = false;
+            }
 
             speech = NewTag("Speech", view.text, view.background, Strings.Get(Strings.Key.SnitchSays));
             speechTail = ShopUi.Picture(speech.Face.transform, "Tail", prisonArt.sign_pointer, Color.white);
@@ -517,6 +530,9 @@ namespace Hidden.Game
         {
             Box row = layout.Marks(room, TextWidth(tags[room]));
             marks[room].Place(row.X, row.Y + row.H / 2f, HomeLayout.MarkWidth * layout.Unit, row.H, HomeLayout.MarkPitch * layout.Unit, layout.Unit);
+            Box gift = layout.Gift(room, TextWidth(tags[room]));
+            Rect parent = content.rect;
+            ShopUi.Fit(gifts[room], gift.W / HomeLayout.GiftArtUnits, gift.X + gift.W / 2f - parent.width / 2f, parent.height / 2f - (gift.Y + gift.H / 2f));
         }
 
         // Moves a showing pop to where its age puts it; a hidden one only keeps its size and font.

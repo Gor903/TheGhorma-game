@@ -76,7 +76,7 @@ namespace Hidden.Tests.Core
             Assert.AreEqual("Make peace with him and he stops.", Strings.Get(Strings.Key.SnitchNoteEnd));
             Assert.AreEqual("Nico can help you", Strings.Get(Strings.Key.CoverNoteTitle, "Nico"));
             Assert.AreEqual("Press \"Ask Nico for help\". He makes noise and the guard goes to look at him.", Strings.Get(Strings.Key.CoverNote, "Nico"));
-            Assert.AreEqual("Each friend can do it once before your next level.", Strings.Get(Strings.Key.CoverNoteOnce));
+            Assert.AreEqual("Each friend helps once before a level.", Strings.Get(Strings.Key.CoverNoteOnce));
             Assert.AreEqual("Nico is your best friend", Strings.Get(Strings.Key.SkillNoteTitle, "Nico"));
             Assert.AreEqual("He gives you +1 heart in every level.", Strings.Get(Strings.Key.HeartsNote, 1));
             Assert.AreEqual("Escape items cost 20% less for you.", Strings.Get(Strings.Key.CheaperNote, 20));

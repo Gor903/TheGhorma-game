@@ -13,6 +13,7 @@ namespace Hidden.Game
         public const float SubFont = 36f;
         public const float CardNameFont = 38f;
         public const float CardPriceFont = 44f;
+        public const float CardOldPriceFont = 32f;
         public const float TagFont = 32f;
         public const float NameFont = 58f;
         public const float InfoFont = 42f;

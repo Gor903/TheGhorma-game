@@ -996,6 +996,23 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheGift_ComesAtTrustFive_AndGoesBelowIt()
+        {
+            Boot("1|money=cash:40|trust=told:31,doc:4,slick:5");
+            Assert.IsFalse(home.Screen.SkillShown(4), "Doc is at four");
+            Assert.IsTrue(home.Screen.SkillShown(3), "Slick is at five");
+
+            controller.Save.Befriend(4, 5);
+            home.ShowChange();
+            Assert.IsTrue(home.Screen.SkillShown(4));
+
+            controller.Save.Disappoint(3);
+            home.ShowChange();
+            Assert.IsFalse(home.Screen.SkillShown(3), "the sign goes with the skill");
+            Assert.IsTrue(home.Screen.SkillShown(4));
+        }
+
+        [Test]
         public void TheCoverButton_SendsTheGuardToTheFriend()
         {
             Boot("1|money=cash:40|trust=told:31,ed:4");
