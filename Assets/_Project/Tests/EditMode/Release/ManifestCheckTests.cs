@@ -26,11 +26,11 @@ namespace Hidden.Tests.Release
             CollectionAssert.IsEmpty(Check(Shipped()));
         }
 
-        // The game opens no socket, so the build must not carry INTERNET even if Unity adds it.
+        // No ad can load without it, and nothing would say why.
         [Test]
-        public void InternetRemovalMissing_Fails()
+        public void InternetRemoved_Fails()
         {
-            string xml = Shipped().Replace("android.permission.INTERNET\" tools:node=\"remove\"", "android.permission.INTERNET\"");
+            string xml = Shipped().Replace("android.permission.INTERNET\"", "android.permission.INTERNET\" tools:node=\"remove\"");
             Assert.IsTrue(Check(xml).Any(p => p.Contains("INTERNET")));
         }
 

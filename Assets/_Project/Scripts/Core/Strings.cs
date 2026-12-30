@@ -303,6 +303,7 @@ namespace Hidden.Core
             public const string YoursToKeep = "yours_to_keep";
             public const string PaidWhenAdEnds = "paid_when_ad_ends";
             public const string AdsConnect = "ads_connect";
+            public const string AdPrivacy = "ad_privacy";
             public const string ItemPrisonCook = "item_outfit_cook";
             public const string ItemGreenSuit = "item_outfit_green";
             public const string ItemPaperHat = "item_cap_paper";
@@ -610,6 +611,7 @@ namespace Hidden.Core
             [Key.YoursToKeep] = "Yours to keep",
             [Key.PaidWhenAdEnds] = "Paid when the ad ends",
             [Key.AdsConnect] = "Connect to the internet first",
+            [Key.AdPrivacy] = "Ad privacy choices",
             [Key.ItemPrisonCook] = "Prison cook",
             [Key.ItemGreenSuit] = "Green work suit",
             [Key.ItemPaperHat] = "Paper hat",

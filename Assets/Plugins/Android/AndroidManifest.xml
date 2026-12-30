@@ -3,9 +3,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
           xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Unity adds these itself although the game opens no socket. -->
-    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" tools:node="remove" />
+    <!-- For the ads; what their libraries add on top is checked in the finished bundle. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <!-- false stores native libraries uncompressed in the bundle, loaded in place instead of copied out at install. -->
     <application android:extractNativeLibs="false">
