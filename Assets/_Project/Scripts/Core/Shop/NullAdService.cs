@@ -7,9 +7,19 @@ namespace Hidden.Core
     {
         public bool Offers => false;
 
+        public bool PrivacyRequired => false;
+
         public event Action ReadinessChanged { add { } remove { } }
 
         public void Init()
+        {
+        }
+
+        public void ShowPrivacy()
+        {
+        }
+
+        public void Tick(float seconds, bool quiet)
         {
         }
 

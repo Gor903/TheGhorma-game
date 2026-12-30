@@ -67,7 +67,7 @@ namespace Hidden.Game
             turnLeftIcon, turnRightIcon, messageBox, messageLine, balanceBill, amountBill, actionPlay, actionBill;
         BeamGraphic beam;
         FigurePicture figure;
-        Text title, itemName, note, actionLabel, actionAmount, restoreLabel, messageLabel, balance, amountName;
+        Text title, itemName, note, actionLabel, actionAmount, restoreLabel, privacyLabel, messageLabel, balance, amountName;
 
         public event Action Closed;
 
@@ -76,6 +76,8 @@ namespace Hidden.Game
         public Button BackButton { get; private set; }
         public Button ActionButton { get; private set; }
         public Button RestoreButton { get; private set; }
+        // Stands where Restore stands on the other tabs, and only where the law asks for it.
+        public Button PrivacyButton { get; private set; }
         public Button TurnLeftButton { get; private set; }
         public Button TurnRightButton { get; private set; }
         public string ActionText => actionLabel.text;
@@ -242,6 +244,9 @@ namespace Hidden.Game
             RestoreButton = ShopUi.Press(ShopUi.Picture(content, "Restore", square, Color.clear), shop.Restore);
             restoreLabel = ShopUi.Label(content, "RestoreLabel", font, view.shop.muted, TextAnchor.MiddleCenter);
             restoreLabel.text = Strings.Get(Strings.Key.RestorePurchases);
+            PrivacyButton = ShopUi.Press(ShopUi.Picture(content, "Privacy", square, Color.clear), shop.OpenPrivacy);
+            privacyLabel = ShopUi.Label(content, "PrivacyLabel", font, view.shop.muted, TextAnchor.MiddleCenter);
+            privacyLabel.text = Strings.Get(Strings.Key.AdPrivacy);
 
             messageBox = ShopUi.Picture(content, "Message", square, view.background);
             messageLine = ShopUi.Picture(messageBox.transform, "Line", square, view.button);
@@ -445,6 +450,8 @@ namespace Hidden.Game
             PlaceAction();
             ShopUi.Place((RectTransform)RestoreButton.transform, layout.RestoreTap);
             ShopUi.Place(restoreLabel, layout.RestoreText, ShopLayout.NoteFont * unit);
+            ShopUi.Place((RectTransform)PrivacyButton.transform, layout.RestoreTap);
+            ShopUi.Place(privacyLabel, layout.RestoreText, ShopLayout.NoteFont * unit);
             PlaceMoney();
         }
 
@@ -461,6 +468,8 @@ namespace Hidden.Game
             amountBill.gameObject.SetActive(pack);
             RestoreButton.gameObject.SetActive(!money);
             restoreLabel.gameObject.SetActive(!money);
+            PrivacyButton.gameObject.SetActive(shop.PrivacyShown);
+            privacyLabel.gameObject.SetActive(shop.PrivacyShown);
             Box message = layout.Message;
             if (money)
             {

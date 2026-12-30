@@ -9,11 +9,21 @@ namespace Hidden.Core
 
         public bool Offers => true;
 
+        public bool PrivacyRequired => false;
+
         public event Action ReadinessChanged;
 
         public EditorAdService(Func<AdAnswer> answer = null) => this.answer = answer ?? (() => AdAnswer.Finishes);
 
         public void Init()
+        {
+        }
+
+        public void ShowPrivacy()
+        {
+        }
+
+        public void Tick(float seconds, bool quiet)
         {
         }
 

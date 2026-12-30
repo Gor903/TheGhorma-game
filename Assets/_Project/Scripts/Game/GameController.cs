@@ -237,7 +237,14 @@ namespace Hidden.Game
             if (lines.Count > 0) kitHud.Teach(lines.ToArray());
         }
 
-        void Update() => Frame(Time.deltaTime);
+        void Update()
+        {
+            TickAds(Time.unscaledDeltaTime);
+            Frame(Time.deltaTime);
+        }
+
+        // A consent form may come only over the open prison with no finger steering, never over a level or another screen.
+        public void TickAds(float seconds) => Ads.Tick(seconds, home.CanLeave && !Covered && !stickInput.Stick.Active);
 
         // A finger that is still down through a pause must lift before it steers anything.
         void OnApplicationPause(bool paused)

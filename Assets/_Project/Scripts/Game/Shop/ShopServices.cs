@@ -42,13 +42,27 @@ namespace Hidden.Game
             return new ShopServices(store, purchases, Application.isPlaying ? (IDaySource)new EditorDays() : new UnknownDay(), ads);
         }
 #else
-        public static ShopServices Create() => new ShopServices(new PrefsWardrobeStore(PlayerSaveKey), new NullPurchaseService(), PlayerDays());
+        public static ShopServices Create() => new ShopServices(new PrefsWardrobeStore(PlayerSaveKey), new NullPurchaseService(), PlayerDays(), PlayerAds());
 
 #if UNITY_ANDROID
         static IDaySource PlayerDays() => new TrustedDays(new PlayTrustedClock(), () => Time.realtimeSinceStartupAsDouble);
+
+        // Without its two units a build has no ads to offer, and says so instead of failing at each load.
+        static IAdService PlayerAds()
+        {
+            var file = Resources.Load<TextAsset>(AdUnits.ResourceName);
+            AdUnits units = file == null ? new AdUnits() : JsonUtility.FromJson<AdUnits>(file.text);
+            if (!units.Complete) return new NullAdService();
+            // The phone's clock only ages a loaded ad here; it counts sleep, which Unity's own time may not.
+            return new RewardedAds(new GoogleAdNetwork(units), () => DateTime.UtcNow.Ticks / (double)TimeSpan.TicksPerSecond,
+                () => Application.internetReachability != NetworkReachability.NotReachable, Debug.LogException);
+        }
 #else
         // A desktop build has nobody to ask, and the computer's own clock is not trusted.
         static IDaySource PlayerDays() => new UnknownDay();
+
+        // The place for another platform's ads.
+        static IAdService PlayerAds() => new NullAdService();
 #endif
 #endif
     }

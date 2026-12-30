@@ -242,7 +242,7 @@ namespace Hidden.Editor
         static IEnumerable<string> VerifyTrustedTime()
         {
             if (!File.Exists(AndroidDependencies.MainTemplatePath))
-                yield return $"{AndroidDependencies.MainTemplatePath} is missing; the trusted time library would not be in the bundle.";
+                yield return $"{AndroidDependencies.MainTemplatePath} is missing; the trusted time and ads libraries would not be in the bundle.";
             else
                 foreach (string missing in AndroidDependencies.Missing(File.ReadAllText(AndroidDependencies.MainTemplatePath)))
                     yield return $"{AndroidDependencies.MainTemplatePath} lacks {missing}.";
@@ -454,6 +454,13 @@ namespace Hidden.Editor
                 return false;
             }
 
+            problems = VerifyAds();
+            if (problems.Count > 0)
+            {
+                Debug.LogError($"{Tag} BUILD REFUSED, {problems.Count} ad problem(s):\n  - " + string.Join("\n  - ", problems));
+                return false;
+            }
+
             Directory.CreateDirectory(ReleaseSettings.OutputDirectory);
 
             bool signed = ApplySigningFromEnvironment(out string signingNote);
@@ -463,6 +470,8 @@ namespace Hidden.Editor
             string output = Path.Combine(ReleaseSettings.OutputDirectory, fileName);
 
             Debug.Log($"{Tag} Building {output} ({signingNote})");
+            // An older bundle must not be taken for this build's.
+            File.Delete(output);
 
             var options = new BuildPlayerOptions
             {
@@ -493,8 +502,86 @@ namespace Hidden.Editor
             if (ok && File.Exists(output))
                 Debug.Log($"{Tag} Artifact on disk: {new FileInfo(output).Length} bytes");
 
-            return ok;
+            return ok && CheckBundle(output);
         }
+
+        // Not in VerifyCommitted: the tests run there with no IDs and no Android target.
+        static List<string> VerifyAds()
+        {
+            List<string> problems = AdIds.For(ReleaseSettings.ApplicationId, Environment.GetEnvironmentVariable).Problems(ReleaseSettings.ApplicationId);
+            problems.AddRange(VerifyAdSteps());
+            return problems;
+        }
+
+        // The plugin's own build steps are compiled only for an active Android target, and without them no app ID is written.
+        static IEnumerable<string> VerifyAdSteps()
+        {
+            if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
+                yield return $"The active target is {EditorUserBuildSettings.activeBuildTarget}; start Unity with -buildTarget Android.";
+            if (Type.GetType("GoogleMobileAds.Editor.ManifestProcessor, GoogleMobileAds.Editor") == null)
+                yield return "The ads plugin's manifest step is not compiled in.";
+        }
+
+        // A bundle that fails is renamed, so nothing that looks for the release file finds it.
+        static bool CheckBundle(string path)
+        {
+            List<string> problems;
+            using (FileStream bundle = File.OpenRead(path))
+                problems = BundleCheck.Problems(bundle, AdIds.For(ReleaseSettings.ApplicationId, Environment.GetEnvironmentVariable));
+            if (problems.Count == 0)
+            {
+                Debug.Log($"{Tag} BUNDLE CHECK OK: package, permissions, application ID and both ad units read from {path}");
+                return true;
+            }
+            string bad = Path.ChangeExtension(path, null) + "-FAILED-CHECK.aab";
+            File.Delete(bad);
+            File.Move(path, bad);
+            Debug.LogError($"{Tag} BUNDLE CHECK FAILED, {problems.Count} problem(s):\n  - " + string.Join("\n  - ", problems));
+            return false;
+        }
+
+        // Google's test ads on a phone: another package, debuggable, an APK and no upload key, so the store refuses it.
+        public static bool BuildAdTest()
+        {
+            List<string> problems = VerifyCommitted();
+            problems.AddRange(VerifyAdSteps());
+            if (problems.Count > 0)
+            {
+                Debug.LogError($"{Tag} BUILD REFUSED, {problems.Count} problem(s):\n  - " + string.Join("\n  - ", problems));
+                return false;
+            }
+
+            Directory.CreateDirectory(ReleaseSettings.OutputDirectory);
+            string output = Path.Combine(ReleaseSettings.OutputDirectory, ReleaseSettings.AdTestName);
+            File.Delete(output);
+            bool bundle = EditorUserBuildSettings.buildAppBundle;
+            try
+            {
+                EditorUserBuildSettings.buildAppBundle = false;
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ReleaseSettings.AdTestApplicationId);
+                PlayerSettings.productName = ReleaseSettings.AdTestProductName;
+                BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+                {
+                    scenes = ReleaseSettings.ScenePaths,
+                    locationPathName = output,
+                    target = BuildTarget.Android,
+                    targetGroup = BuildTargetGroup.Android,
+                    options = BuildOptions.Development
+                });
+                bool ok = report.summary.result == BuildResult.Succeeded;
+                Debug.Log($"{Tag} Build of the ad test {(ok ? "succeeded" : "FAILED")}: {output}");
+                return ok;
+            }
+            finally
+            {
+                PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, ReleaseSettings.ApplicationId);
+                PlayerSettings.productName = ReleaseSettings.ProductName;
+                EditorUserBuildSettings.buildAppBundle = bundle;
+                AssetDatabase.SaveAssets();
+            }
+        }
+
+        public static void CIBuildAdTest() => EditorApplication.Exit(BuildAdTest() ? 0 : 1);
 
         // An unsigned build is still produced, but named so nobody mistakes it for a releasable one.
         static bool ApplySigningFromEnvironment(out string note)

@@ -782,5 +782,25 @@ namespace Hidden.Tests.Game
                 foreach (Text text in screen.GetComponentsInChildren<Text>()) Assert.IsFalse(text.text.Contains("_"), "a key shows: " + text.text);
             }
         }
+
+        [Test]
+        public void ThePrivacyLine_TakesRestoresPlaceOnTheMoneyTab_OnlyWhereRequired()
+        {
+            UseAds();
+            PressTab(MoneyTab);
+            Assert.IsFalse(screen.PrivacyButton.gameObject.activeSelf);
+
+            ads.Privacy = true;
+            ads.Raise();
+            Assert.IsTrue(screen.PrivacyButton.gameObject.activeSelf);
+            Assert.IsFalse(screen.RestoreButton.gameObject.activeSelf);
+            Assert.AreEqual("Ad privacy choices", Named("PrivacyLabel").text);
+            screen.PrivacyButton.onClick.Invoke();
+            Assert.AreEqual(1, ads.PrivacyShows);
+
+            PressTab(CapsTab);
+            Assert.IsFalse(screen.PrivacyButton.gameObject.activeSelf);
+            Assert.IsTrue(screen.RestoreButton.gameObject.activeSelf);
+        }
     }
 }
