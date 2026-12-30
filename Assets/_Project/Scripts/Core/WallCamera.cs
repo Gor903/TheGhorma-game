@@ -34,6 +34,8 @@ namespace Hidden.Core
             meter.Tick(Vision.Exposure(map, Pose, view, player, rangeMultiplier, smoke), dt);
         }
 
+        internal bool WouldNotice(Vec2 at, float rangeMultiplier) => Vision.Exposure(map, Pose, view, at, rangeMultiplier, smoke) > 0f;
+
         // Switched off: it still swings, so its sweep is where it would have been when it comes back.
         public void TickBlind(float dt)
         {

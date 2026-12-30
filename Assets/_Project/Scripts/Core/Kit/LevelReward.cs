@@ -3,7 +3,7 @@ using System.Collections.Generic;
 namespace Hidden.Core
 {
     // In the order the end screen lists them.
-    public enum RewardKind { Unseen, Hearts, Fast, Envelope, Stolen }
+    public enum RewardKind { Unseen, Hearts, Fast, Envelope, Stolen, Together }
 
     // One thing a won level paid for; the count is the hearts, the seconds or the guards its words need.
     public readonly struct RewardLine
@@ -28,6 +28,7 @@ namespace Hidden.Core
                     case RewardKind.Unseen: return Strings.Get(Strings.Key.RewardUnseen);
                     case RewardKind.Hearts: return Strings.Get(Strings.Key.RewardHearts, MoneyText.Number(Count));
                     case RewardKind.Fast: return Strings.Get(Strings.Key.RewardFast, MoneyText.Number(Count));
+                    case RewardKind.Together: return Strings.Get(Strings.Key.RewardTogether);
                     case RewardKind.Envelope: return Strings.Get(Strings.Key.RewardEnvelope);
                     default: return Count > 1f ? Strings.Get(Strings.Key.RewardStolenMany, MoneyText.Number(Count)) : Strings.Get(Strings.Key.RewardStolen);
                 }

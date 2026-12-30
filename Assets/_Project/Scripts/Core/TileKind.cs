@@ -1,4 +1,4 @@
 namespace Hidden.Core
 {
-    public enum TileKind { Floor, Wall, Crate, Shadow, Start, Exit }
+    public enum TileKind { Floor, Wall, Crate, Shadow, Start, Exit, Door }
 }

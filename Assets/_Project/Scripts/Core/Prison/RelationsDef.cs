@@ -30,6 +30,7 @@ namespace Hidden.Core
         public ProtectionDef protection;
         // From this trust on he tells his story.
         public int storyTrust;
+        public TogetherDef together;
 
         // Whom he hates, or 0.
         public int RivalOf(int room) => Other(rivals, room);
@@ -116,6 +117,12 @@ namespace Hidden.Core
                     if (!KitCatalogue.TryGet(gift.item, out _)) problems.Add("relations.favor: unknown item '" + gift.item + "'");
                 }
             }
+            if (together == null) problems.Add("relations.together is missing");
+            else
+            {
+                if (together.trust <= startTrust || together.trust > TrustRecord.Most) problems.Add("relations.together.trust must be above startTrust and at most " + TrustRecord.Most);
+                if (together.pay < 1) problems.Add("relations.together.pay must be above 0");
+            }
             if (protection == null) problems.Add("relations.protection is missing");
             else
             {
@@ -183,6 +190,14 @@ namespace Hidden.Core
         public float holdSeconds;
     }
 
+    // The level for two: from which trust a friend comes along, and what the first escape with each one pays.
+    [Serializable]
+    public class TogetherDef
+    {
+        public int trust;
+        public int pay;
+    }
+
     [Serializable]
     public class PairDef
     {
@@ -230,8 +245,10 @@ namespace Hidden.Core
         public int noises;
         // How much more a finished job counts for the good name.
         public int doneMore;
+        // 1 for the one who pushes heavy doors open.
+        public int doors;
 
-        internal int Sum => hearts + percentOff + stealPercent + envelopePercent + jobPercent + giftMore + noises + doneMore;
-        internal int Least => Math.Min(Math.Min(Math.Min(hearts, percentOff), Math.Min(stealPercent, envelopePercent)), Math.Min(Math.Min(jobPercent, giftMore), Math.Min(noises, doneMore)));
+        internal int Sum => hearts + percentOff + stealPercent + envelopePercent + jobPercent + giftMore + noises + doneMore + doors;
+        internal int Least => Math.Min(Math.Min(Math.Min(hearts, percentOff), Math.Min(stealPercent, envelopePercent)), Math.Min(Math.Min(jobPercent, giftMore), Math.Min(Math.Min(noises, doors), doneMore)));
     }
 }

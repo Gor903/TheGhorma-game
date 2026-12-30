@@ -24,6 +24,10 @@ namespace Hidden.Core
         public bool Hidden { get; private set; }
         public Outcome Outcome { get; private set; }
         public float Elapsed { get; private set; }
+        // The friend who escapes too, or null when the player is alone.
+        public Companion Friend { get; }
+        // The player is at the exit and his friend is not.
+        public bool FriendMissing => Friend != null && Outcome == Outcome.Playing && map.IsExit(Cell.Of(PlayerPosition));
         public IReadOnlyList<Officer> Officers => officers;
         public IReadOnlyList<WallCamera> Cameras => cameras;
         public IReadOnlyList<Flight> Flights => flights;
@@ -32,11 +36,12 @@ namespace Hidden.Core
         // The share of the jam still to come, from 1 down to 0.
         public float JamLeft => Jammed ? 1f - jammedSeconds / jammedFor : 0f;
 
-        public StealthSim(GeneratedLevel level, StealthConfig config)
+        public StealthSim(GeneratedLevel level, StealthConfig config, bool together = false)
         {
             this.config = config;
             map = level.Map;
             PlayerPosition = map.Start.Center;
+            if (together) Friend = new Companion(map, config);
             var officerList = new List<Officer>();
             var cameraList = new List<WallCamera>();
             foreach (EnemySpec enemy in level.Enemies)
@@ -53,7 +58,9 @@ namespace Hidden.Core
             if (Outcome != Outcome.Playing) return;
 
             float rangeMultiplier = MovePlayer(stick, dt);
-            if (map.IsExit(Cell.Of(PlayerPosition)))
+            Friend?.Tick(PlayerPosition, Stance, dt);
+            // Two leave together or not at all.
+            if (map.IsExit(Cell.Of(PlayerPosition)) && (Friend == null || Vec2.Distance(Friend.Position, PlayerPosition) <= Companion.TogetherDistance))
             {
                 Outcome = Outcome.Won;
                 return;
@@ -64,7 +71,12 @@ namespace Hidden.Core
             // Before the officers, so a guard already turns on the tick he hears it.
             for (int i = 0; i < flights.Count; i++)
                 if (flights[i].Tick(dt)) Land(flights[i]);
-            for (int i = 0; i < officers.Length; i++) officers[i].Tick(PlayerPosition, rangeMultiplier, dt);
+            for (int i = 0; i < officers.Length; i++)
+            {
+                bool friend = Friend != null && officers[i].WouldNotice(Friend.Position, Friend.RangeMultiplier)
+                    && (!officers[i].WouldNotice(PlayerPosition, rangeMultiplier) || Nearer(officers[i].Pose.Position));
+                officers[i].Tick(friend ? Friend.Position : PlayerPosition, friend ? Friend.RangeMultiplier : rangeMultiplier, dt);
+            }
             bool jammed = Jammed;
             if (jammed) jammedSeconds += dt;
             for (int i = 0; i < cameras.Length; i++)
@@ -74,16 +86,28 @@ namespace Hidden.Core
                     cameras[i].TickBlind(dt);
                     continue;
                 }
-                cameras[i].Tick(PlayerPosition, rangeMultiplier, dt);
-                if (cameras[i].Alarmed) AlertOfficersNear(cameras[i].Pose.Position);
+                bool friend = Friend != null && cameras[i].WouldNotice(Friend.Position, Friend.RangeMultiplier) && !cameras[i].WouldNotice(PlayerPosition, rangeMultiplier);
+                cameras[i].Tick(friend ? Friend.Position : PlayerPosition, friend ? Friend.RangeMultiplier : rangeMultiplier, dt);
+                if (cameras[i].Alarmed) AlertOfficersNear(cameras[i].Pose.Position, friend ? Friend.Position : PlayerPosition);
             }
 
             for (int i = 0; i < officers.Length; i++)
             {
-                if (officers[i].Catches(PlayerPosition)) Outcome = Outcome.Caught;
+                if (officers[i].Catches(PlayerPosition) || Friend != null && officers[i].Catches(Friend.Position)) Outcome = Outcome.Caught;
                 else if (officers[i].Fired && Outcome == Outcome.Playing) Outcome = Outcome.Shot;
             }
         }
+
+        // Tells the friend to stay or to come; false when there is none.
+        public bool ToggleFriend()
+        {
+            if (Friend == null || Outcome != Outcome.Playing) return false;
+            Friend.ToggleWait();
+            return true;
+        }
+
+        // Whether the friend is the closer of the two to that place.
+        bool Nearer(Vec2 to) => Vec2.Distance(Friend.Position, to) < Vec2.Distance(PlayerPosition, to);
 
         // Sends every guard within the radius to look, walls or not; anything loud can call it.
         public void MakeNoise(Vec2 at, float radius)
@@ -256,11 +280,11 @@ namespace Hidden.Core
             return rangeMultiplier;
         }
 
-        void AlertOfficersNear(Vec2 camera)
+        void AlertOfficersNear(Vec2 camera, Vec2 seen)
         {
             for (int i = 0; i < officers.Length; i++)
                 if (Vec2.Distance(camera, officers[i].Pose.Position) <= config.camera.alarmRadius)
-                    officers[i].RaiseAlert(PlayerPosition);
+                    officers[i].RaiseAlert(seen);
         }
     }
 }

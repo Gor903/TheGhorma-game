@@ -50,7 +50,7 @@ namespace Hidden.Tests.Core
             relations = new RelationsDef { startTrust = 1, peacePrice = 8, peaceJob = "dishes", ranks = new[] { new RankDef { jobs = 2, percent = 20 }, new RankDef { jobs = 4, percent = 60 } },
                 snitch = new SnitchDef { firstSeconds = 2f, everySeconds = 9f, holdSeconds = 5f }, cover = new CoverDef { trust = 3, holdSeconds = 6f },
                 skillTrust = 4, skills = new[] { new SkillDef { id = "doc", hearts = 2 }, new SkillDef { id = "slick", percentOff = 30 } },
-                rivals = new PairDef[0], friends = new PairDef[0], gossipTrust = 3, gossipMost = 2, honestShare = 0.5f, storyTrust = 3,
+                rivals = new PairDef[0], friends = new PairDef[0], gossipTrust = 3, gossipMost = 2, honestShare = 0.5f, storyTrust = 3, together = new TogetherDef { trust = 4, pay = 12 },
                 favor = new FavorDef { trust = 3, gifts = new[] { new GiverDef { id = "ed", item = "smoke" } } }, protection = new ProtectionDef { id = "sam", price = 6 } },
             packs = new[]
             {

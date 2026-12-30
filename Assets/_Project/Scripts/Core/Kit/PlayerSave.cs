@@ -377,6 +377,12 @@ namespace Hidden.Core
             Write();
         }
 
+        // Whether he trusts the player enough to go with him.
+        public bool EscapesWith(int room) => room > NoRoom && Trust.Of(room) >= Economy.relations.together.trust;
+
+        // Heavy doors in a level stand open for him.
+        public bool OpensDoors => Skill(s => s.doors) > 0;
+
         public int StealPercent => Skill(s => s.stealPercent);
         public int EnvelopePercent => Skill(s => s.envelopePercent);
         // How often each friend makes a noise before the next level.

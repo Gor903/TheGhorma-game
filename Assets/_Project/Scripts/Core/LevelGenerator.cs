@@ -15,13 +15,15 @@ namespace Hidden.Core
         // Null for a level that can be won without items.
         readonly ItemPlanner planner;
         readonly bool jammer;
+        readonly bool together;
 
-        public LevelGenerator(LevelDef def, StealthConfig config, EconomyDef economy = null)
+        public LevelGenerator(LevelDef def, StealthConfig config, EconomyDef economy = null, bool doorsOpen = false)
         {
             List<string> problems = def.Validate();
             if (problems.Count > 0) throw new ArgumentException("Level '" + def.id + "' is broken: " + string.Join("; ", problems));
             this.config = config;
-            map = GridMap.Parse(def.map);
+            map = GridMap.Parse(def.map, doorsOpen);
+            together = def.together;
             solver = new RouteSolver(map, config);
             envelopeSpots = EnvelopeSpots.In(map, config.generation.envelopeStartSteps);
             if (def.NeedsItems)
@@ -57,10 +59,32 @@ namespace Hidden.Core
                 Cell? envelope = EnvelopeSpots.Pick(envelopeSpots, seed);
                 level = new GeneratedLevel(seed, map, enemies, solution, attempt, envelope, EnvelopeSpots.PickThing(envelopeSpots, seed, envelope), plan);
                 if (planner != null && !planner.Works(level)) continue;
+                if (together && !WorksForTwo(level)) continue;
                 return true;
             }
             level = null;
             return false;
+        }
+
+        // Walks the way out with the friend behind; he comes a moment later, so an unseen way for one is not always one for two.
+        bool WorksForTwo(GeneratedLevel level)
+        {
+            const int ticksPerStep = 20;
+            var sim = new StealthSim(level, config, true);
+            IReadOnlyList<Cell> route = level.Solution.Route;
+            float push = (config.move.walkFrom + config.move.runFrom) / 2f;
+            float dt = solver.StepSeconds / ticksPerStep;
+            for (int step = 0; step + 1 < route.Count; step++)
+            {
+                Vec2 stick = (route[step + 1].Center - route[step].Center) * push;
+                for (int tick = 0; tick < ticksPerStep; tick++)
+                {
+                    sim.Tick(stick, dt);
+                    if (sim.Seen) return false;
+                }
+            }
+            for (int tick = 0; tick < ticksPerStep && sim.Outcome == Outcome.Playing; tick++) sim.Tick(Vec2.Zero, dt);
+            return sim.Outcome == Outcome.Won;
         }
 
         // The order of the draws is part of what a seed means: changing it changes every level.

@@ -4,16 +4,17 @@ using System.Globalization;
 
 namespace Hidden.Core
 {
-    // What the player and the prisoners owe each other beyond trust: jobs for favors, told stories, the safe ways still to be shown and the day of protection; "owe_ed:1,story_tom:1,ways:2,guard:20800" in the save.
+    // What the player and the prisoners owe each other beyond trust: jobs for favors, told stories, the safe ways still to be shown, the friends he escaped with and the day of protection; "owe_ed:1,story_tom:1,ways:2,guard:20800" in the save.
     public sealed class TiesRecord
     {
         const string OwePrefix = "owe_";
         const string StoryPrefix = "story_";
+        const string FreePrefix = "free_";
         const string WaysWord = "ways";
         const string GuardWord = "guard";
         const char EntrySeparator = ',';
         const char ValueSeparator = ':';
-        // A damaged or hostile save stays small; every tie at once needs about 250 characters.
+        // A damaged or hostile save stays small; every tie at once needs about 350 characters.
         const int MaxLength = 1024;
 
         // In the order they were made; words this build does not know stay, so a newer save is not lost.
@@ -25,6 +26,9 @@ namespace Hidden.Core
 
         // He told his story, which he does once.
         public bool KnowsStory(int room) => Of(StoryPrefix + Roster.Ids[room]) > 0;
+
+        // They were out together once, which pays the first time.
+        public bool EscapedWith(int room) => Of(FreePrefix + Roster.Ids[room]) > 0;
 
         // Levels whose safe way is still to be shown; one is used up by a win.
         public int Ways => Math.Min(Of(WaysWord), PrisonMap.Rooms);
@@ -46,6 +50,8 @@ namespace Hidden.Core
             Set(StoryPrefix + Roster.Ids[room], 1);
             Set(WaysWord, Ways + 1);
         }
+
+        internal void Escape(int room) => Set(FreePrefix + Roster.Ids[room], 1);
 
         internal void UseWay()
         {

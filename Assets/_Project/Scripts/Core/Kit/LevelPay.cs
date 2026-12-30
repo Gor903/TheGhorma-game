@@ -15,6 +15,8 @@ namespace Hidden.Core
         readonly LevelDef level;
         readonly int fullHearts;
         readonly bool wonBefore;
+        // The friend who comes along, or 0.
+        readonly int friend;
 
         // What a prisoner misses and this level hides, or null.
         internal string Thing { get; }
@@ -22,8 +24,9 @@ namespace Hidden.Core
         internal int Envelope => Share(RelationsDef.Raise(save.Economy.rewards.envelope, save.EnvelopePercent));
         internal int Pocket(int amount) => Share(RelationsDef.Raise(amount, save.StealPercent));
 
-        public LevelPay(PlayerSave save, LevelDef level, int fullHearts)
+        public LevelPay(PlayerSave save, LevelDef level, int fullHearts, int friend = 0)
         {
+            this.friend = friend;
             this.save = save;
             this.level = level;
             this.fullHearts = fullHearts;
@@ -47,7 +50,9 @@ namespace Hidden.Core
             Once(level.fastSeconds > 0f && run.PlayedSeconds <= level.fastSeconds, FastId, new RewardLine(RewardKind.Fast, pay.fast, level.fastSeconds), lines, once);
             if (loot.EnvelopeTaken) lines.Add(new RewardLine(RewardKind.Envelope, loot.EnvelopeWorth));
             if (loot.Thefts > 0) lines.Add(new RewardLine(RewardKind.Stolen, loot.Stolen, loot.Thefts));
+            if (friend > 0 && !save.Ties.EscapedWith(friend)) lines.Add(new RewardLine(RewardKind.Together, save.Economy.relations.together.pay));
             var reward = new LevelReward(lines);
+            if (friend > 0) save.Ties.Escape(friend);
             save.Win(level.id, reward.Total, once, loot.ThingTaken);
             return reward;
         }

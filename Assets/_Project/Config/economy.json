@@ -68,7 +68,8 @@
             { "id": "red", "envelopePercent": 50 },
             { "id": "rookie", "noises": 1 },
             { "id": "chef", "jobPercent": 20 },
-            { "id": "ed", "doneMore": 1 }
+            { "id": "ed", "doneMore": 1 },
+            { "id": "sam", "doors": 1 }
         ],
         "rivals": [
             { "a": "nico", "b": "slick" },
@@ -97,7 +98,8 @@
             ]
         },
         "protection": { "id": "sam", "price": 20 },
-        "storyTrust": 4
+        "storyTrust": 4,
+        "together": { "trust": 5, "pay": 60 }
     },
     "packs": [
         { "id": "money_small", "money": 200, "editorPrice": "$0.99" },

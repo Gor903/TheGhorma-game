@@ -7,6 +7,7 @@ namespace Hidden.Core
     {
         readonly StealthConfig config;
         readonly LevelPay pay;
+        readonly bool together;
         float pauseLeft;
 
         public GeneratedLevel Level { get; }
@@ -24,12 +25,13 @@ namespace Hidden.Core
         // Null until the run is won, and for good in one that pays nothing.
         public LevelReward Reward { get; private set; }
 
-        public Run(GeneratedLevel level, StealthConfig config, int lives, Kit kit = null, LevelPay pay = null)
+        public Run(GeneratedLevel level, StealthConfig config, int lives, Kit kit = null, LevelPay pay = null, bool together = false)
         {
             Level = level;
             Kit = kit ?? new Kit();
             this.config = config;
             this.pay = pay;
+            this.together = together;
             Loot = new Loot(level, pay);
             Lives = Math.Max(0, lives);
             Over = Lives == 0;
@@ -103,7 +105,7 @@ namespace Hidden.Core
         {
             StealthSim earlier = Sim;
             Kit.NewLife();
-            Sim = new StealthSim(Level, config);
+            Sim = new StealthSim(Level, config, together);
             if (earlier != null) Sim.KeepDown(earlier);
             Weapon = Lives > 1 ? Weapon.Taser : Weapon.Gun;
         }

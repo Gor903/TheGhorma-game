@@ -5,7 +5,7 @@ using System.Globalization;
 namespace Hidden.Core
 {
     // What the home screen explains once; each one's place is its bit in the save, so never reorder them.
-    public enum HomeNote { Trust, Snitch, Cover, Hearts, Cheaper, Rivals, Gossip, Favor, Debt, Protection, Story, Stealing, Gift, JobPay, Noise, Name, Envelope }
+    public enum HomeNote { Trust, Snitch, Cover, Hearts, Cheaper, Rivals, Gossip, Favor, Debt, Protection, Story, Stealing, Gift, JobPay, Noise, Name, Envelope, Doors, Together }
 
     // How much each prisoner trusts the player and how many of their jobs he finished; its part of the save text reads "done:7,nico:3,tom:0".
     public sealed class TrustRecord
