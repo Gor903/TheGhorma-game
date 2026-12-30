@@ -52,7 +52,7 @@ namespace Hidden.Game
         Vector2Int homeFitted;
         Rect homeFittedSafe;
         float buttonsDeadHeight;
-        // The same with the button that asks a friend for help above them.
+        // The same with the row of a friend's buttons above them.
         float coverDeadHeight;
         bool homeWasBlocked;
 
@@ -238,7 +238,8 @@ namespace Hidden.Game
             }
             else if (!Save.HasWon(Def.id))
             {
-                lines.Add(Strings.Get(Strings.Key.HintSteal, Save.Economy.steal.min, Save.Economy.steal.max));
+                StealDef steal = Save.Economy.steal;
+                lines.Add(Strings.Get(Strings.Key.HintSteal, RelationsDef.Raise(steal.min, Save.StealPercent), RelationsDef.Raise(steal.max, Save.StealPercent)));
                 lines.Add(Strings.Get(Strings.Key.HintStealTurns));
             }
             if (lines.Count > 0) kitHud.Teach(lines.ToArray());
@@ -381,7 +382,7 @@ namespace Hidden.Game
                 stickInput.Absorb();
                 homeWasBlocked = false;
             }
-            Vec2 stick = stickInput.Poll(screenWidth, screenHeight, true, null, home.Screen.CoverShown ? coverDeadHeight : buttonsDeadHeight);
+            Vec2 stick = stickInput.Poll(screenWidth, screenHeight, true, null, home.Screen.HelperShown ? coverDeadHeight : buttonsDeadHeight);
             HomeAdvance(stick, dt);
         }
 

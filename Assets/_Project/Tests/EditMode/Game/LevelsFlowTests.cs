@@ -242,14 +242,14 @@ namespace Hidden.Tests.Game
         [Test]
         public void WithSlick_AMissingItem_SaysWhyItIsCheaper()
         {
-            Boot("1|money=cash:0,bottle:0" + ThreeWon + "|trust=told:31,slick:5");
+            Boot("1|money=cash:0,bottle:0" + ThreeWon + "|trust=told:524287,slick:5");
             Assert.AreEqual("You need these items. Slick: -20%", list.LineText(3));
             Assert.AreEqual("No items needed", list.LineText(0));
 
-            Boot("1|money=cash:0,bottle:5,jammer:5" + ThreeWon + "|trust=told:31,slick:5");
+            Boot("1|money=cash:0,bottle:5,jammer:5" + ThreeWon + "|trust=told:524287,slick:5");
             Assert.AreEqual("You can't win this one without these items", list.LineText(3), "nothing is missing, so there is no price to be cheaper");
 
-            Boot("1|money=cash:0" + ThreeWon + "|trust=told:31,slick:4");
+            Boot("1|money=cash:0" + ThreeWon + "|trust=told:524287,slick:4");
             Assert.AreEqual("You can't win this one without these items", list.LineText(3), "he does not give it yet");
         }
 

@@ -178,6 +178,23 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void InTheCorridor_NoFriendBringsTheGuardNearer()
+        {
+            foreach ((string trust, int inCell, int outside) in new[] { ("slick:3", Slick, -1), ("slick:3,ed:3", Ed, Ed) })
+            {
+                PrisonSim sim = Sim(Load("1|trust=" + trust));
+                RestUntil(sim, () => sim.Guard.Pose.Position.Y < 9f);
+                Assert.AreEqual(inCell, sim.CoverFrom(), "in his cell the furthest friend helps: " + trust);
+                int ticks = 0;
+                Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Door(0), ref ticks));
+                Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Front(0), ref ticks));
+                float guard = sim.Guard.Pose.Position.Y;
+                Assert.That(guard, Is.InRange(sim.Map.Front(Ed).Y, sim.Map.Front(Slick).Y), "the guard is past Slick and not past Ed");
+                Assert.AreEqual(outside, sim.CoverFrom(), trust);
+            }
+        }
+
+        [Test]
         public void AGlimpse_EndsTheCover()
         {
             PrisonSim sim = Sim(Load("1|trust=ed:3"));

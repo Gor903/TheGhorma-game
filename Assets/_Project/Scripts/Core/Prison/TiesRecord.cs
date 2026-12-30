@@ -17,18 +17,30 @@ namespace Hidden.Core
         // A damaged or hostile save stays small; every tie at once needs about 350 characters.
         const int MaxLength = 1024;
 
+        // Made once, since the home asks about them every frame.
+        static readonly string[] OweWords = Words(OwePrefix);
+        static readonly string[] StoryWords = Words(StoryPrefix);
+        static readonly string[] FreeWords = Words(FreePrefix);
+
         // In the order they were made; words this build does not know stay, so a newer save is not lost.
         readonly List<string> words = new List<string>();
         readonly List<int> values = new List<int>();
 
+        static string[] Words(string prefix)
+        {
+            var made = new string[Roster.Ids.Count];
+            for (int i = 0; i < made.Length; i++) made[i] = prefix + Roster.Ids[i];
+            return made;
+        }
+
         // He gave an item for free and waits for one job for it.
-        public bool Owes(int room) => Of(OwePrefix + Roster.Ids[room]) > 0;
+        public bool Owes(int room) => Of(OweWords[room]) > 0;
 
         // He told his story, which he does once.
-        public bool KnowsStory(int room) => Of(StoryPrefix + Roster.Ids[room]) > 0;
+        public bool KnowsStory(int room) => Of(StoryWords[room]) > 0;
 
         // They were out together once, which pays the first time.
-        public bool EscapedWith(int room) => Of(FreePrefix + Roster.Ids[room]) > 0;
+        public bool EscapedWith(int room) => Of(FreeWords[room]) > 0;
 
         // Levels whose safe way is still to be shown; one is used up by a win.
         public int Ways => Math.Min(Of(WaysWord), PrisonMap.Rooms);
@@ -43,15 +55,15 @@ namespace Hidden.Core
             }
         }
 
-        internal void Owe(int room, bool owes) => Set(OwePrefix + Roster.Ids[room], owes ? 1 : 0);
+        internal void Owe(int room, bool owes) => Set(OweWords[room], owes ? 1 : 0);
 
         internal void Tell(int room)
         {
-            Set(StoryPrefix + Roster.Ids[room], 1);
+            Set(StoryWords[room], 1);
             Set(WaysWord, Ways + 1);
         }
 
-        internal void Escape(int room) => Set(FreePrefix + Roster.Ids[room], 1);
+        internal void Escape(int room) => Set(FreeWords[room], 1);
 
         internal void UseWay()
         {
@@ -59,6 +71,8 @@ namespace Hidden.Core
         }
 
         internal void Guard(int? day) => Set(GuardWord, day ?? 0, true);
+
+        internal void EndGuard() => Set(GuardWord, 0);
 
         int Of(string word)
         {

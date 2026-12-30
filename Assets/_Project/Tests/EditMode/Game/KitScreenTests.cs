@@ -4,6 +4,7 @@ using Hidden.Editor;
 using Hidden.Game;
 using Hidden.Tests.Core;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -17,16 +18,16 @@ namespace Hidden.Tests.Game
         MemoryWardrobeStore store;
         PlayerSave save;
 
-        void Open(string money, string trust = null)
+        void Open(string money, string trust = null, float height = 2400f, EconomyDef def = null)
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             screen = Object.FindAnyObjectByType<KitScreen>(FindObjectsInactive.Include);
             var canvas = Object.FindAnyObjectByType<Canvas>();
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
-            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1080f, 2400f);
+            ((RectTransform)canvas.transform).sizeDelta = new Vector2(1080f, height);
             store = new MemoryWardrobeStore { Text = "1|money=" + money + (trust == null ? "" : "|trust=" + trust) };
-            save = new PlayerSave(store, TestEconomy.Def());
+            save = new PlayerSave(store, def ?? TestEconomy.Def());
             screen.Bind(new KitModel(save));
             screen.Open();
         }
@@ -47,7 +48,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void WithSlick_TheOldPriceIsStruckThrough()
         {
-            Open("cash:100", "told:31,slick:4");
+            Open("cash:100", "told:524287,slick:4");
             Assert.AreEqual("9", screen.PriceText(KitItem.Knife));
             Assert.AreEqual("13", screen.OldPriceText(KitItem.Knife));
             Assert.IsTrue(screen.StrikeShown(KitItem.Knife));
@@ -61,7 +62,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void APriceThatChanges_ShowsOnTheNextOpen()
         {
-            Open("cash:100", "told:31,slick:3");
+            Open("cash:100", "told:524287,slick:3");
             Assert.AreEqual("13", screen.PriceText(KitItem.Knife));
             screen.Hide();
 
@@ -74,18 +75,25 @@ namespace Hidden.Tests.Game
             Assert.IsTrue(screen.StrikeShown(KitItem.Knife));
         }
 
-        [Test]
-        public void TheOldPrice_StandsBesideTheNewOne_InsideTheCard()
+        // The shipped gun costs 160 instead of 200, the widest pair there is.
+        [TestCase(2400f, false)]
+        [TestCase(1920f, false)]
+        [TestCase(2400f, true)]
+        [TestCase(1920f, true)]
+        public void TheOldPrice_StandsBesideTheNewOne_InsideTheCard(float height, bool shipped)
         {
-            Open("cash:1000", "told:31,slick:4");
+            EconomyDef def = shipped ? JsonUtility.FromJson<EconomyDef>(AssetDatabase.LoadAssetAtPath<TextAsset>(SceneBuilder.EconomyPath).text) : TestEconomy.Def();
+            Open("cash:1000", "told:524287,slick:5", height, def);
+            if (shipped) Assert.AreEqual(("160", "200"), (screen.PriceText(KitItem.Gun), screen.OldPriceText(KitItem.Gun)));
+            float unit = new KitScreenLayout(1080f, height).Unit;
             Canvas.ForceUpdateCanvases();
             foreach (Text old in screen.GetComponentsInChildren<Text>().Where(t => t.name == "OldPrice"))
             {
                 RectTransform card = (RectTransform)old.transform.parent;
                 Text price = card.Find("Price").GetComponent<Text>();
                 Assert.AreNotEqual("", old.text, card.name);
-                float inner = card.rect.width - 2f * KitScreenLayout.CardBorder;
-                float bill = 63f + 14f + 14f;
+                float inner = card.rect.width - 2f * KitScreenLayout.CardBorder * unit;
+                float bill = (63f + 14f + 14f) * unit;
                 Assert.LessOrEqual(bill + price.preferredWidth + old.preferredWidth, inner, card.name + ": the bill, the price and the old one in a row");
                 Assert.Less(CentreX(price), CentreX(old), card.name + ": the old price is on the right");
             }
@@ -131,7 +139,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void EveryText_FitsItsPlace_WithTheOldPrices()
         {
-            Open("cash:1000,bottle:5,shock:5,take:bottle.shock", "told:31,slick:4");
+            Open("cash:1000,bottle:5,shock:5,take:bottle.shock", "told:524287,slick:4");
             Canvas.ForceUpdateCanvases();
             foreach (Text text in screen.GetComponentsInChildren<Text>())
             {

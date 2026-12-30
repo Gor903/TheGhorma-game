@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Hidden.Game
 {
-    // What the four prisoner screens share: the header, his cell with him in it and what he says; each builds its own pieces and decides nothing.
+    // What the prisoner screens share: the header, his cell with him in it and what he says; each builds its own pieces and decides nothing.
     public abstract class TalkScreen : MonoBehaviour
     {
         const float BackIconUnits = 24f;
@@ -65,6 +65,25 @@ namespace Hidden.Game
         protected abstract void BuildOwn();
 
         protected abstract void PlaceOwn();
+
+        // A screen the scene does not hold, with the art of one it does.
+        public static T Beside<T>(TalkScreen from) where T : TalkScreen
+        {
+            var made = new GameObject(typeof(T).Name, typeof(RectTransform));
+            made.SetActive(false);
+            made.layer = from.gameObject.layer;
+            var rect = (RectTransform)made.transform;
+            rect.SetParent(from.transform.parent, false);
+            ShopUi.Stretch(rect);
+            rect.SetSiblingIndex(from.transform.GetSiblingIndex() + 1);
+            T screen = made.AddComponent<T>();
+            screen.config = from.config;
+            screen.art = from.art;
+            screen.prisonArt = from.prisonArt;
+            screen.square = from.square;
+            screen.font = from.font;
+            return screen;
+        }
 
         public void Bind(PlayerSave playerSave)
         {
@@ -274,6 +293,25 @@ namespace Hidden.Game
             float left = right.Right - Measured(amount) - Gap - BillWidth(billHeight);
             PlaceBill(bill, billHeight, left + BillWidth(billHeight) / 2f, right.Y + right.H / 2f);
             return left;
+        }
+
+        // On a button that costs money the words, the bill and the price stand in one row, centred together.
+        protected void PlacePriced(Box face, Text label, Image bill, Text price)
+        {
+            float font = TalkLayout.ButtonFont * layout.Unit;
+            var whole = new Box(0f, 0f, face.W, face.H);
+            ShopUi.Place(label, whole, font);
+            ShopUi.Place(price, whole, font);
+            float gap = TalkLayout.PriceGap * layout.Unit;
+            float billWidth = BillWidth(TalkLayout.PriceBillHeight);
+            float labelWidth = Measured(label);
+            float priceWidth = Measured(price);
+            float x = (face.W - labelWidth - gap - billWidth - gap - priceWidth) / 2f;
+            ShopUi.Place(label, new Box(x, 0f, labelWidth, face.H), font);
+            x += labelWidth + gap;
+            PlaceBill(bill, TalkLayout.PriceBillHeight, x + billWidth / 2f, face.H / 2f);
+            x += billWidth + gap;
+            ShopUi.Place(price, new Box(x, 0f, priceWidth, face.H), font);
         }
 
         // A bill's middle goes at x from the parent's left edge and y from its top.

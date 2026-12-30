@@ -54,12 +54,16 @@ namespace Hidden.Tests.Game
             AssertInside(help.Pay, help.PayText, help.PayAmount);
 
             var loan = new LoanLayout(width, height);
-            var pieces = new List<Box> { loan.Noticed, loan.Lend, loan.Refuse };
+            var pieces = new List<Box> { loan.Noticed, loan.Honest, loan.Lend, loan.Refuse };
             for (int i = 0; i < Offer.ClueCount; i++) pieces.Add(loan.Clue(i));
             for (int i = 0; i < LoanDef.Cards; i++) pieces.Add(loan.Card(i));
             Check(loan, width, height, pieces.ToArray());
             AssertInside(loan.Clue(0), loan.ClueDot, loan.ClueText);
             AssertInside(loan.Card(0), loan.CardInside);
+
+            var friend = new FriendLayout(width, height);
+            Check(friend, width, height, friend.Note, friend.Row, friend.Slot(0), friend.Slot(1), friend.Slot(2));
+            AssertInside(friend.Row, friend.RowIcon, friend.RowText);
 
             var outcome = new OutcomeLayout(width, height);
             Check(outcome, width, height, outcome.Note, outcome.Ok);

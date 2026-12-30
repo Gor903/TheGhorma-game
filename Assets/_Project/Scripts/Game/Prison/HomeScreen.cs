@@ -68,12 +68,15 @@ namespace Hidden.Game
         readonly float[] popAge = new float[PrisonMap.Rooms];
         Tag speech;
         Image speechTail;
-        Image coverFace;
-        Text coverLabel;
+        Image coverFace, talkFace;
+        Text coverLabel, talkLabel;
         // The friend the button names, or -1 while it is hidden.
         int coverRoom = Nobody;
+        // Whom the player can talk to, or -1 while that button is hidden.
+        int talkRoom = Nobody;
         // Made once, since the friend can change from one frame to the next.
         readonly string[] coverWords = new string[PrisonMap.Rooms];
+        readonly string[] talkWords = new string[PrisonMap.Rooms];
         Image badgeStar;
         Text badgeName, badgePay;
         Tag you;
@@ -100,6 +103,7 @@ namespace Hidden.Game
         public event Action KitRequested;
         public event Action ShopRequested;
         public event Action CoverRequested;
+        public event Action TalkRequested;
         public event Action SeenRead;
 
         public event Action NoteRead;
@@ -123,6 +127,11 @@ namespace Hidden.Game
         public bool CoverShown => coverRoom != Nobody;
         public string CoverText => coverLabel.text;
         public Button CoverButton { get; private set; }
+        public bool TalkShown => talkRoom != Nobody;
+        public string TalkText => talkLabel.text;
+        public Button TalkButton { get; private set; }
+        // A button stands in the row over the four, so a finger there is not for the stick.
+        public bool HelperShown => CoverShown || TalkShown;
         public string TitleText => title.text;
         public string BalanceText => balance.text;
         public string HintText => hint.text;
@@ -265,6 +274,17 @@ namespace Hidden.Game
             coverRoom = room;
             CoverButton.gameObject.SetActive(CoverShown);
             if (CoverShown) coverLabel.text = coverWords[room];
+            PlaceHelpers();
+        }
+
+        // The button that talks to the friend beside the player, or -1 while there is nothing to talk about.
+        public void ShowTalk(int room)
+        {
+            if (room == talkRoom) return;
+            talkRoom = room;
+            TalkButton.gameObject.SetActive(TalkShown);
+            if (TalkShown) talkLabel.text = talkWords[room];
+            PlaceHelpers();
         }
 
         // What trust is; it opens over the prison until the player reads it.
@@ -370,7 +390,14 @@ namespace Hidden.Game
             buttons[3] = NewButton(3, view.wallFront, view.text, Strings.Get(Strings.Key.Shop), () => ShopRequested?.Invoke(), prisonArt.clothes_prisoners);
             for (int i = 1; i < Buttons; i++) labels[i].name = "ButtonLabel" + i;
 
-            BuildCover();
+            for (int room = 1; room < coverWords.Length; room++)
+            {
+                coverWords[room] = Strings.Get(Strings.Key.CoverAsk, Roster.Name(room));
+                talkWords[room] = Strings.Get(Strings.Key.TalkTo, Roster.Name(room));
+            }
+            CoverButton = BuildHelper("CoverButton", view.prison.trustUp, () => CoverRequested?.Invoke(), out coverFace, out coverLabel);
+            TalkButton = BuildHelper("TalkButton", view.text, () => TalkRequested?.Invoke(), out talkFace, out talkLabel);
+            coverRoom = talkRoom = Nobody;
 
             // Above the prison and the marks, under the popup.
             for (int room = 1; room < pops.Length; room++)
@@ -386,17 +413,17 @@ namespace Hidden.Game
             BuildNote();
         }
 
-        void BuildCover()
+        // One of the two buttons between the hint and the four; hidden until there is somebody to name.
+        Button BuildHelper(string name, Color words, UnityEngine.Events.UnityAction pressed, out Image face, out Text label)
         {
-            for (int room = 1; room < coverWords.Length; room++) coverWords[room] = Strings.Get(Strings.Key.CoverAsk, Roster.Name(room));
-            Image tap = ShopUi.Picture(content, "CoverButton", square, Color.clear);
-            CoverButton = ShopUi.Press(tap, () => CoverRequested?.Invoke());
-            coverFace = ShopUi.Picture(tap.transform, "Face", square, view.wallFront);
-            coverLabel = ShopUi.Words(coverFace.transform, "Label", font, view.prison.trustUp, TextAnchor.MiddleCenter);
-            ShopUi.Stretch(coverLabel.rectTransform);
-            ShopUi.ShrinkToFit(coverLabel);
+            Image tap = ShopUi.Picture(content, name, square, Color.clear);
+            Button button = ShopUi.Press(tap, pressed);
+            face = ShopUi.Picture(tap.transform, "Face", square, view.wallFront);
+            label = ShopUi.Words(face.transform, "Label", font, words, TextAnchor.MiddleCenter);
+            ShopUi.Stretch(label.rectTransform);
+            ShopUi.ShrinkToFit(label);
             tap.gameObject.SetActive(false);
-            coverRoom = Nobody;
+            return button;
         }
 
         Tag NewTag(string name, Color face, Color text, string words)
@@ -510,7 +537,7 @@ namespace Hidden.Game
 
             PlaceSpeech();
             for (int i = 0; i < Buttons; i++) PlaceButton(i);
-            PlaceCoverButton();
+            PlaceHelpers();
             PlaceSeen();
             PlaceNote();
             PlaceBalanceBill();
@@ -567,14 +594,21 @@ namespace Hidden.Game
             ShopUi.Fit(speechTail, TailUnit * layout.Unit, layout.SpeechTailX(SpeechRoom) - box.X - box.W / 2f, -box.H / 2f);
         }
 
-        void PlaceCoverButton()
+        // Each takes the whole row alone and half of it beside the other.
+        void PlaceHelpers()
         {
-            Box tap = layout.CoverTap;
-            Box face = layout.CoverFace;
-            ShopUi.Place((RectTransform)CoverButton.transform, tap);
-            ShopUi.Place(coverFace.rectTransform, new Box(face.X - tap.X, face.Y - tap.Y, face.W, face.H));
-            coverLabel.fontSize = coverLabel.resizeTextMaxSize = Mathf.RoundToInt(HomeLayout.CoverFont * layout.Unit);
-            coverLabel.resizeTextMinSize = coverLabel.fontSize / 2;
+            if (layout == null) return;
+            bool both = CoverShown && TalkShown;
+            PlaceHelper(CoverButton, coverFace, coverLabel, both ? layout.CoverTapHalf : layout.CoverTap, both ? layout.CoverFaceHalf : layout.CoverFace);
+            PlaceHelper(TalkButton, talkFace, talkLabel, both ? layout.TalkTapHalf : layout.CoverTap, both ? layout.TalkFaceHalf : layout.CoverFace);
+        }
+
+        void PlaceHelper(Button button, Image face, Text label, Box tap, Box drawn)
+        {
+            ShopUi.Place((RectTransform)button.transform, tap);
+            ShopUi.Place(face.rectTransform, new Box(drawn.X - tap.X, drawn.Y - tap.Y, drawn.W, drawn.H));
+            label.fontSize = label.resizeTextMaxSize = Mathf.RoundToInt(HomeLayout.CoverFont * layout.Unit);
+            label.resizeTextMinSize = label.fontSize / 2;
         }
 
         void PlaceButton(int i)

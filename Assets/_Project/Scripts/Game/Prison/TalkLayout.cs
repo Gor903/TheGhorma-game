@@ -10,6 +10,9 @@ namespace Hidden.Game
         public const float NameFont = 36f;
         public const float SpeechFont = 48f;
         public const float ButtonFont = 56f;
+        // The bill in a button that costs money, and the gap to the words on both sides of it.
+        public const float PriceBillHeight = 52f;
+        public const float PriceGap = 22f;
         // Pixels per art unit of the drawings.
         public const float WindowUnit = 8f;
         public const float PointerUnit = 4f;

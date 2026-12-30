@@ -155,6 +155,13 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void ThePickpocketsFriend_IsToldHisBiggerShare()
+        {
+            Boot("1|money=cash:0|trust=told:524287,nico:5");
+            StringAssert.Contains("steal 15 to 75", controller.KitHud.HintText);
+        }
+
+        [Test]
         public void AnItemHint_ReplacesTheTeaching()
         {
             controller.KitHud.Say(Strings.Key.HintShock);

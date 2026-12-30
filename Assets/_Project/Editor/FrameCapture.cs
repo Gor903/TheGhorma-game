@@ -107,21 +107,24 @@ namespace Hidden.Editor
         const int GhormaEvery = 4;
         // Long enough for the whole trick from the wait to the next start.
         const int GhormaTicks = 600;
-        const string MixedTrust = AsksMoney + "|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
-        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=told:31,nico:0";
-        const string AngryNico = AsksMoney + "|trust=told:31,nico:0";
+        const string MixedTrust = AsksMoney + "|trust=told:524287,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
+        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=told:524287,nico:0";
+        const string AngryNico = AsksMoney + "|trust=told:524287,nico:0";
         const string UntoldTrust = AsksMoney + "|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3";
-        const string CarriesRadio = FoundRadio + "|trust=told:31,nico:3";
-        const string FriendlyNico = AsksMoney + "|trust=told:31,nico:5";
-        const string AngrySlick = AsksMoney + "|trust=told:31,slick:0";
-        const string UntoldSnitch = AsksMoney + "|trust=told:1,nico:0";
-        const string FriendlyEd = AsksMoney + "|trust=told:31,ed:4";
-        const string UntoldCover = AsksMoney + "|trust=told:1,ed:4";
-        const string UntoldHearts = AsksMoney + "|trust=told:5,doc:5";
-        const string UntoldCheaper = AsksMoney + "|trust=told:13,slick:5";
-        const string BestFriends = AsksMoney + "|trust=told:31,doc:5,slick:5";
-        const string KitCheaper = "1|money=cash:350|trust=told:31,slick:5";
-        const string LevelsCheaper = "1|money=cash:95|levels=level01,level02,level03|gift=day:1,next:2|trust=told:31,slick:5";
+        const string CarriesRadio = FoundRadio + "|trust=told:524287,nico:3";
+        const string FriendlyNico = AsksMoney + "|trust=told:524287,nico:5";
+        const string AngrySlick = AsksMoney + "|trust=told:524287,slick:0";
+        const string UntoldSnitch = AsksMoney + "|trust=told:129,nico:0";
+        const string FriendlyEd = AsksMoney + "|trust=told:524287,ed:4";
+        const string UntoldCover = AsksMoney + "|trust=told:129,ed:4";
+        const string UntoldHearts = AsksMoney + "|trust=told:133,doc:5";
+        const string UntoldCheaper = AsksMoney + "|trust=told:141,slick:5";
+        const string BestFriends = AsksMoney + "|trust=told:524287,doc:5,slick:5";
+        const string AllTold = AsksMoney + "|trust=told:524287";
+        const string UntoldRivals = AsksMoney + "|trust=told:524255,nico:2,slick:3";
+        const string UntoldGossip = AsksMoney + "|trust=told:524223,tom:4,ed:1";
+        const string KitCheaper = "1|money=cash:350|trust=told:524287,slick:5";
+        const string LevelsCheaper = "1|money=cash:95|levels=level01,level02,level03|gift=day:1,next:2|trust=told:524287,slick:5";
         const int StandTicks = 60;
         const int FourthLevel = 3;
         const int EdRoom = 9;
@@ -135,6 +138,7 @@ namespace Hidden.Editor
         const float TakenSeconds = 0.5f;
         const float PeaceSeconds = 1.6f;
         const int PopTicks = 40;
+        const float TalkSeconds = 1f;
         const int PauseTicks = 30;
         const int MoodSequenceTicks = 360;
         const string MoneySave = "1|money=cash:95";
@@ -561,6 +565,7 @@ namespace Hidden.Editor
             Pair(directory, "204-jobs-no-trust", "205-jobs-no-trust-9x16", controller, canvas, camera, home);
 
             CaptureFriends(directory, controller, canvas, camera);
+            CaptureBonds(directory, controller, canvas, camera);
             CaptureRelationSequences(directory, controller, canvas, camera);
         }
 
@@ -633,6 +638,76 @@ namespace Hidden.Editor
             controller.Choose(0);
             // The level's camera is still on; the home must be fitted again before the sequences.
             controller.GoHome();
+        }
+
+        // Who minds and who hears of it, the friend's bigger honesty, and the talk with him.
+        static void CaptureBonds(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            HomeController home = AfterAJob(controller, canvas, UntoldRivals, NicoRoom);
+            Ticks(controller, PopTicks, home: true);
+            if (!home.Screen.PopShown(NicoRoom) || !home.Screen.PopShown(SlickRoom)) throw new InvalidOperationException("Nico and Slick show no change.");
+            Pair(directory, "230-rivals-pop", "231-rivals-pop-9x16", controller, canvas, camera, home);
+            RunUntil(controller, () => home.Screen.NoteOpen, "the note about enemies");
+            Pair(directory, "232-rivals-note", "233-rivals-note-9x16", controller, canvas, camera, home);
+
+            home = AfterAJob(controller, canvas, UntoldGossip, TomRoom);
+            RunUntil(controller, () => home.Screen.NoteOpen, "the note about friends who talk");
+            Pair(directory, "234-gossip-note", "235-gossip-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, AllTold + ",nico:4", out _);
+            Ask(home, NicoRoom, LetterKind.Loan);
+            WalkUp(controller, home, NicoRoom, () => home.Loan.IsOpen, "his loan");
+            if (!home.Loan.HonestShown) throw new InvalidOperationException("Nico does not say that he lies less.");
+            Pair(directory, "236-loan-honest", "237-loan-honest-9x16", controller, canvas, camera, home);
+
+            home = BesideNico(controller, canvas, AllTold + ",nico:4");
+            if (home.Screen.CoverShown) throw new InvalidOperationException("Somebody offers help beside the talk.");
+            Pair(directory, "238-talk-button", "239-talk-button-9x16", controller, canvas, camera, home);
+
+            home = BesideNico(controller, canvas, AllTold + ",nico:4,ed:4");
+            RunUntil(controller, () => home.Screen.CoverShown && home.Screen.TalkShown, "both buttons");
+            Pair(directory, "240-talk-and-cover", "241-talk-and-cover-9x16", controller, canvas, camera, home);
+
+            PlayerSave save = TalkToNico(controller, canvas);
+            Pair(directory, "242-talk-open", "243-talk-open-9x16", controller, canvas, camera, home);
+            home.Friend.FavorButton.onClick.Invoke();
+            if (!save.Ties.Owes(NicoRoom)) throw new InvalidOperationException("Nico gave nothing.");
+            Pair(directory, "244-favor-given", "245-favor-given-9x16", controller, canvas, camera, home);
+
+            save = TalkToNico(controller, canvas);
+            home.Friend.StoryButton.onClick.Invoke();
+            if (save.Ties.Ways == 0) throw new InvalidOperationException("Nico told no story.");
+            Pair(directory, "246-story", "247-story-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, AllTold + ",nico:4|ties=owe_nico:1", out _);
+            Ticks(controller, SettleTicks, home: true);
+            Pair(directory, "248-owed-hint", "249-owed-hint-9x16", controller, canvas, camera, home);
+        }
+
+        static HomeController AfterAJob(GameController controller, Canvas canvas, string saved, int room)
+        {
+            HomeController home = BindHome(controller, canvas, saved, out PlayerSave save);
+            save.FinishJob(JobCatalogue.Laundry, room);
+            home.ShowChange();
+            return home;
+        }
+
+        static HomeController BesideNico(GameController controller, Canvas canvas, string saved)
+        {
+            HomeController home = BindHome(controller, canvas, saved, out _);
+            WalkUp(controller, home, NicoRoom, () => home.Screen.TalkShown, "the button to talk");
+            return home;
+        }
+
+        // Past the moment in which presses do nothing.
+        static PlayerSave TalkToNico(GameController controller, Canvas canvas)
+        {
+            HomeController home = BindHome(controller, canvas, AllTold + ",nico:4", out PlayerSave save);
+            WalkUp(controller, home, NicoRoom, () => home.Screen.TalkShown, "the button to talk");
+            home.Screen.TalkButton.onClick.Invoke();
+            if (!home.Friend.IsOpen) throw new InvalidOperationException("The talk with Nico did not open.");
+            home.Friend.Step(TalkSeconds);
+            return save;
         }
 
         static void RunUntil(GameController controller, Func<bool> reached, string what)

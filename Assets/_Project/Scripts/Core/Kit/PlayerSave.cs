@@ -20,13 +20,19 @@ namespace Hidden.Core
         readonly PaidRecord paid;
         readonly AdRecord ads;
         readonly IDaySource days;
+        // He heard a no and waits for the next win before he asks again; not saved.
+        bool refused;
 
         public Wardrobe Wardrobe { get; }
         public EconomyDef Economy { get; }
         public HelpRecord Help { get; }
         public LoanRecord Loan { get; }
-        public TrustRecord Trust { get; }
-        public TiesRecord Ties { get; }
+        public TrustRecord Trust { get; private set; }
+        public TiesRecord Ties { get; private set; }
+        // Whom the player helped last and who minded it, for the home to tell; not saved.
+        public (int Room, int Other) Rivalry { get; private set; }
+        // And who heard of it from his friend.
+        public (int Room, int Other) Gossip { get; private set; }
         public int Money => wallet.Money;
 
         // Money or items changed.
@@ -121,6 +127,9 @@ namespace Hidden.Core
             Loan.CountDown();
             if (thingFound) Help.Find();
             Ties.UseWay();
+            refused = false;
+            // Without a day to end it, protection would last for ever.
+            if (!days.Today.HasValue) Ties.EndGuard();
             levels.Win(level);
             foreach (string reward in onceOnly) levels.Pay(level, reward);
             if (Earn(level, amount)) return;
@@ -130,7 +139,7 @@ namespace Hidden.Core
         // What finishing the job would pay now; halves round up.
         public int JobPay(string job)
         {
-            int pay = RelationsDef.Raise(Economy.JobPay(job), Skill(s => s.jobPercent));
+            int pay = RelationsDef.Raise(Economy.JobPay(job), JobPercent);
             if (jobs.Done(job, days.Today) < Economy.jobsAtFullPayPerDay) return pay;
             return (int)Math.Round((double)pay * Economy.laterJobShare, MidpointRounding.AwayFromZero);
         }
@@ -167,7 +176,7 @@ namespace Hidden.Core
         public int GiftIndex => gift.IndexOn(days.Today);
 
         // What that one of the seven gifts gives this player.
-        public int GiftPay(int index) => Economy.dailyGift[index] + Skill(s => s.giftMore);
+        public int GiftPay(int index) => Economy.dailyGift[index] + GiftMore;
 
         // The money and the day go in one write, so closing the game neither loses a gift nor gives it twice; false when none is ready.
         public bool TakeGift()
@@ -248,15 +257,26 @@ namespace Hidden.Core
         }
 
         // Who gives more hearts or a lower price now, or no room.
-        public int HeartsFrom => Giver(s => s.hearts > 0);
-        public int DiscountFrom => Giver(s => s.percentOff > 0);
+        public int HeartsFrom => SkillFrom(s => s.hearts);
+        public int DiscountFrom => SkillFrom(s => s.percentOff);
         public int PercentOff => Skill(s => s.percentOff);
 
-        int Giver(Func<SkillDef, bool> gives)
+        // Who gives something of this kind now, or no room.
+        public int SkillFrom(Func<SkillDef, int> of)
         {
             foreach (SkillDef skill in Economy.relations.skills)
-                if (gives(skill) && Roster.TryRoom(skill.id, out int room) && HasSkill(room)) return room;
+                if (of(skill) > 0 && Roster.TryRoom(skill.id, out int room) && HasSkill(room)) return room;
             return NoRoom;
+        }
+
+        // For the editor's menu.
+        public void ForgetRelations()
+        {
+            Trust = TrustRecord.Load("", Economy.relations);
+            Ties = TiesRecord.Load("");
+            refused = false;
+            Rivalry = Gossip = default;
+            Write();
         }
 
         // For the editor's menu; the game itself raises trust one job at a time.
@@ -278,12 +298,19 @@ namespace Hidden.Core
         {
             RelationsDef relations = Economy.relations;
             Trust.Raise(room);
-            Trust.Finish(1 + Skill(s => s.doneMore));
+            Trust.Finish(DoneTimes);
             // His enemy minds, but never so much that helping gets the player thrown out.
             int rival = relations.RivalOf(room);
-            if (rival != NoRoom && Trust.Of(rival) > 1) Trust.Lower(rival);
+            if (rival != NoRoom && Trust.Of(rival) > 1)
+            {
+                Trust.Lower(rival);
+                Rivalry = (room, rival);
+            }
             int friend = relations.FriendOf(room);
-            if (friend != NoRoom && Trust.Of(room) >= relations.gossipTrust && Trust.Of(friend) < relations.gossipMost) Trust.Raise(friend);
+            // Praise opens no door: with an angry one the player must make peace himself.
+            if (friend == NoRoom || Trust.Angry(friend) || Trust.Of(room) < relations.gossipTrust || Trust.Of(friend) >= relations.gossipMost) return;
+            Trust.Raise(friend);
+            Gossip = (room, friend);
         }
 
         // The guard caught the player on an errand for him.
@@ -293,7 +320,11 @@ namespace Hidden.Core
             Trust.Lower(room);
             // His friend hears of it, but only the one who was let down can get angry.
             int friend = Economy.relations.FriendOf(room);
-            if (friend != NoRoom && Trust.Of(friend) > 1) Trust.Lower(friend);
+            if (friend != NoRoom && Trust.Of(friend) > 1)
+            {
+                Trust.Lower(friend);
+                Gossip = (room, friend);
+            }
             Write();
         }
 
@@ -328,6 +359,9 @@ namespace Hidden.Core
             return true;
         }
 
+        // Whether there is anything to talk about with him; asked every frame, so it makes nothing.
+        public bool CanTalk(int room) => FavorFrom(room).HasValue || HasStory(room);
+
         public int ProtectorRoom => Roster.TryRoom(Economy.relations.protection.id, out int room) ? room : NoRoom;
 
         // Nobody tells the guard until the day is over; while the day is unknown it cannot be over.
@@ -346,12 +380,26 @@ namespace Hidden.Core
             get
             {
                 int protector = ProtectorRoom;
-                if (Protected || Trust.Angry(protector)) return false;
+                if (refused || Protected || Trust.Angry(protector)) return false;
                 for (int room = 1; room < PrisonMap.Rooms; room++)
                     if (room != protector && Trust.Angry(room)) return true;
                 return false;
             }
         }
+
+        // Protection bought before the day was known lasts through that day, and an old one is forgotten; true when something changed.
+        public bool SettleProtection()
+        {
+            int? until = Ties.GuardDay;
+            int? today = days.Today;
+            if (!until.HasValue || !today.HasValue || until == today) return false;
+            if (until == 0) Ties.Guard(today);
+            else Ties.EndGuard();
+            Write();
+            return true;
+        }
+
+        public bool CanPayProtection => NeedsProtection && Money >= Economy.relations.protection.price;
 
         public bool PayProtection()
         {
@@ -373,6 +421,7 @@ namespace Hidden.Core
         public void RefuseProtection()
         {
             int protector = ProtectorRoom;
+            refused = true;
             if (Trust.Of(protector) > 1) Trust.Lower(protector);
             Write();
         }
@@ -383,8 +432,12 @@ namespace Hidden.Core
         // Heavy doors in a level stand open for him.
         public bool OpensDoors => Skill(s => s.doors) > 0;
 
+        public int GiftMore => Skill(s => s.giftMore);
+        public int JobPercent => Skill(s => s.jobPercent);
         public int StealPercent => Skill(s => s.stealPercent);
         public int EnvelopePercent => Skill(s => s.envelopePercent);
+        // How often a finished job counts for his good name.
+        public int DoneTimes => 1 + Skill(s => s.doneMore);
         // How often each friend makes a noise before the next level.
         public int Noises => 1 + Skill(s => s.noises);
 

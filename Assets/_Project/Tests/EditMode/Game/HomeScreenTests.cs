@@ -197,6 +197,36 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TalkAndCover_ShareTheRow_OrTakeItAlone()
+        {
+            Open();
+            int asked = 0;
+            screen.TalkRequested += () => asked++;
+            Assert.IsFalse(screen.TalkShown || screen.HelperShown);
+
+            screen.ShowCover(9);
+            Rect alone = WorldBox(new[] { (RectTransform)screen.CoverButton.transform });
+            Assert.IsTrue(screen.HelperShown);
+
+            screen.ShowTalk(1);
+            Assert.AreEqual((true, "Talk to Nico"), (screen.TalkShown, screen.TalkText));
+            Rect cover = WorldBox(new[] { (RectTransform)screen.CoverButton.transform });
+            Rect talk = WorldBox(new[] { (RectTransform)screen.TalkButton.transform });
+            Assert.AreEqual((alone.xMin, alone.xMax), (cover.xMin, talk.xMax));
+            Assert.LessOrEqual(cover.xMax, talk.xMin + Eps);
+            screen.TalkButton.onClick.Invoke();
+            Assert.AreEqual(1, asked);
+
+            screen.ShowCover(-1);
+            Assert.AreEqual(alone, WorldBox(new[] { (RectTransform)screen.TalkButton.transform }));
+            Assert.IsTrue(screen.HelperShown);
+            screen.ShowTalk(-1);
+            Assert.IsFalse(screen.TalkShown || screen.HelperShown);
+            screen.ShowCover(9);
+            Assert.AreEqual(alone, WorldBox(new[] { (RectTransform)screen.CoverButton.transform }));
+        }
+
+        [Test]
         public void AShortNote_ShowsItsWords_WithoutMarks_AndTheTrustNoteStillHasThem()
         {
             Open();
@@ -472,6 +502,7 @@ namespace Hidden.Tests.Game
             Open();
             screen.ShowSpeech(withHelpers ? 3 : -1);
             screen.ShowCover(withHelpers ? 9 : -1);
+            screen.ShowTalk(withHelpers ? 9 : -1);
             foreach (Graphic graphic in screen.GetComponentsInChildren<Graphic>().Where(g => g.raycastTarget))
                 Assert.IsNotNull(graphic.GetComponentInParent<Button>(), graphic.name + " would stop the stick");
         }
@@ -484,6 +515,7 @@ namespace Hidden.Tests.Game
             screen.ShowNote();
             screen.ShowSpeech(3);
             screen.ShowCover(9);
+            screen.ShowTalk(9);
             screen.ShowRank(3, 50);
             for (int room = 1; room < PrisonMap.Rooms; room++) screen.ShowTrust(room, room % 6);
             screen.Pop(2, 1);
@@ -503,6 +535,17 @@ namespace Hidden.Tests.Game
             AssertEveryTextFits();
             screen.ShowNote(Strings.Get(Strings.Key.SkillNoteTitle, name), Strings.Get(Strings.Key.CheaperNote, 20), Strings.Get(Strings.Key.SkillNoteEnd));
             AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.RivalsTitle, name), Strings.Get(Strings.Key.NoteRivals, Roster.Name(5), name));
+            AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.GossipTitle), Strings.Get(Strings.Key.NoteGossip, Roster.Name(2), name));
+            AssertEveryTextFits();
+            screen.ShowNote(Strings.Get(Strings.Key.FavorTitle, name), Strings.Get(Strings.Key.FavorNote, name), Strings.Get(Strings.Key.FavorNoteEnd));
+            AssertEveryTextFits();
+            foreach (string key in new[] { Strings.Key.SkillSteal, Strings.Key.SkillGift, Strings.Key.SkillJobs, Strings.Key.SkillNoise, Strings.Key.SkillName, Strings.Key.SkillEnvelope })
+            {
+                screen.ShowNote(Strings.Get(Strings.Key.SkillNoteTitle, name), Strings.Get(key, 50), Strings.Get(Strings.Key.SkillNoteEnd));
+                AssertEveryTextFits();
+            }
         }
 
         void AssertEveryTextFits()

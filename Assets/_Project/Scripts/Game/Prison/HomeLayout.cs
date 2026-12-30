@@ -56,6 +56,8 @@ namespace Hidden.Game
         const float CoverFaceHeight = 84f;
         const float CoverTapAboveBottom = 420f;
         const float CoverTapHeight = 132f;
+        const float HelperGap = 20f;
+        const float HelperHalf = 490f;
         const float ButtonBottom = 48f;
         const float ButtonHeight = 240f;
         const float ButtonGap = 18f;
@@ -208,7 +210,13 @@ namespace Hidden.Game
         public Box CoverFace => Bottom(Side, ConceptWidth - 2f * Side, CoverFaceAboveBottom, CoverFaceHeight);
         public Box CoverTap => Bottom(Side, ConceptWidth - 2f * Side, CoverTapAboveBottom, CoverTapHeight);
 
-        // ButtonsHeight while a friend can be asked for help.
+        // Asking for help and talking share the row when both are there: help on the left, the talk on the right.
+        public Box CoverFaceHalf => Bottom(Side, HelperHalf, CoverFaceAboveBottom, CoverFaceHeight);
+        public Box TalkFaceHalf => Bottom(Side + HelperHalf + HelperGap, HelperHalf, CoverFaceAboveBottom, CoverFaceHeight);
+        public Box CoverTapHalf => Bottom(Side, HelperHalf + HelperGap / 2f, CoverTapAboveBottom, CoverTapHeight);
+        public Box TalkTapHalf => Bottom(Side + HelperHalf + HelperGap / 2f, HelperHalf + HelperGap / 2f, CoverTapAboveBottom, CoverTapHeight);
+
+        // ButtonsHeight while that row has a button.
         public float CoverHeight => CoverTapAboveBottom * Unit;
 
         // The pieces of a button are measured from the button's own corner.

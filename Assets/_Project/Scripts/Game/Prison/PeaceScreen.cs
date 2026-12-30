@@ -226,32 +226,17 @@ namespace Hidden.Game
             Draw();
         }
 
-        // The words, the bill and the price stand in one row, centred together; grey when he cannot pay.
+        // Grey when he cannot pay.
         void PlaceGift()
         {
-            float unit = layout.Unit;
             bool able = save.CanMakePeace(room);
             giftFace.color = able ? view.button : view.wall;
             GiftButton.interactable = able;
             giftLabel.color = giftPrice.color = able ? view.buttonText : view.shop.muted;
             giftBill.color = able ? Color.white : Faded(Color.white);
 
-            Box face = Own.Gift;
-            float font = TalkLayout.ButtonFont * unit;
-            var whole = new Box(0f, 0f, face.W, face.H);
-            ShopUi.Place(giftFace.rectTransform, face);
-            ShopUi.Place(giftLabel, whole, font);
-            ShopUi.Place(giftPrice, whole, font);
-            float gap = PeaceLayout.GiftGap * unit;
-            float bill = BillWidth(PeaceLayout.GiftBillHeight);
-            float labelWidth = Measured(giftLabel);
-            float priceWidth = Measured(giftPrice);
-            float x = (face.W - labelWidth - gap - bill - gap - priceWidth) / 2f;
-            ShopUi.Place(giftLabel, new Box(x, 0f, labelWidth, face.H), font);
-            x += labelWidth + gap;
-            PlaceBill(giftBill, PeaceLayout.GiftBillHeight, x + bill / 2f, face.H / 2f);
-            x += bill + gap;
-            ShopUi.Place(giftPrice, new Box(x, 0f, priceWidth, face.H), font);
+            ShopUi.Place(giftFace.rectTransform, Own.Gift);
+            PlacePriced(Own.Gift, giftLabel, giftBill, giftPrice);
         }
 
         // Puts everything where the scene has it at this moment, so a new screen size changes nothing about the time.

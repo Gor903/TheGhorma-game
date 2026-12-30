@@ -8,7 +8,26 @@ namespace Hidden.Game
     // Owns the prison home, its screens and the job in progress; the game controller only switches between home and a level.
     public sealed class HomeController : MonoBehaviour
     {
+        sealed class SkillNote
+        {
+            public HomeNote Note;
+            public string Key;
+            public Func<SkillDef, int> Of;
+            public Func<PlayerSave, int> Number;
+        }
+
         static readonly string[] NoLevels = new string[0];
+
+        // The order they are told in.
+        static readonly SkillNote[] SkillNotes =
+        {
+            new SkillNote { Note = HomeNote.Stealing, Key = Strings.Key.SkillSteal, Of = s => s.stealPercent, Number = p => p.StealPercent },
+            new SkillNote { Note = HomeNote.Gift, Key = Strings.Key.SkillGift, Of = s => s.giftMore, Number = p => p.GiftMore },
+            new SkillNote { Note = HomeNote.JobPay, Key = Strings.Key.SkillJobs, Of = s => s.jobPercent, Number = p => p.JobPercent },
+            new SkillNote { Note = HomeNote.Noise, Key = Strings.Key.SkillNoise, Of = s => s.noises, Number = p => p.Noises },
+            new SkillNote { Note = HomeNote.Name, Key = Strings.Key.SkillName, Of = s => s.doneMore, Number = p => p.DoneTimes },
+            new SkillNote { Note = HomeNote.Envelope, Key = Strings.Key.SkillEnvelope, Of = s => s.envelopePercent, Number = p => p.EnvelopePercent },
+        };
 
         [SerializeField] HiddenConfig config;
         [SerializeField] PrisonView prisonView;
@@ -23,6 +42,8 @@ namespace Hidden.Game
         [SerializeField] PeaceScreen peace;
         [SerializeField] OutcomeScreen outcome;
 
+        // Made here, since the scene has no such screen.
+        FriendScreen friend;
         PlayerSave save;
         Rng seeds;
         Look look = Look.Default;
@@ -46,6 +67,8 @@ namespace Hidden.Game
         HomeNote telling;
         // Free time since a note was read.
         float sinceNote;
+        // One note about what a friend gives was said on this visit, which is enough.
+        bool extraTold;
 
         // The place in the list of the level he starts, from 0.
         public event Action<int> LevelRequested;
@@ -71,7 +94,8 @@ namespace Hidden.Game
         public LoanScreen Loan => loan;
         public PeaceScreen Peace => peace;
         public OutcomeScreen Outcome => outcome;
-        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen || screen.NoteOpen;
+        public FriendScreen Friend => friend;
+        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen || friend != null && friend.IsOpen || screen.NoteOpen;
         // Set by the game: true while a screen of its own, such as the shop, lies over the prison.
         public Func<bool> Covered { get; set; }
         // Set by the game: true while money is on sale, which is when the level list may lead to the shop.
@@ -122,6 +146,8 @@ namespace Hidden.Game
             peace.Bind(save);
             peace.Wear(look);
             outcome.Bind(save);
+            if (friend == null) friend = TalkScreen.Beside<FriendScreen>(outcome);
+            friend.Bind(save);
             screen.Wear(look);
             screen.ShowMoney(save.Money);
             Hook();
@@ -159,6 +185,10 @@ namespace Hidden.Game
             peace.PeaceMade += MakePeace;
             peace.ThrownOut += ThrowOut;
             outcome.Left += LeaveOutcome;
+            screen.TalkRequested += AskToTalk;
+            friend.FavorPressed += TakeFavor;
+            friend.StoryPressed += HearStory;
+            friend.Left += LeaveFriend;
         }
 
         void Unhook()
@@ -192,6 +222,10 @@ namespace Hidden.Game
             peace.PeaceMade -= MakePeace;
             peace.ThrownOut -= ThrowOut;
             outcome.Left -= LeaveOutcome;
+            screen.TalkRequested -= AskToTalk;
+            friend.FavorPressed -= TakeFavor;
+            friend.StoryPressed -= HearStory;
+            friend.Left -= LeaveFriend;
         }
 
         // Stays on through a rebuild and shows on the player already standing there.
@@ -222,6 +256,7 @@ namespace Hidden.Game
             list?.Refresh();
             ShowAsks();
             open = true;
+            extraTold = false;
             RefreshGift(0f);
             prisonView.Refresh(Sim, 0f);
             screen.HideSeen();
@@ -257,6 +292,7 @@ namespace Hidden.Game
                 Sim.EndJob(peace.Paid);
             }
             outcome.Hide();
+            if (friend.IsOpen) HideFriend();
             if (gift.IsOpen)
             {
                 gift.Hide();
@@ -306,6 +342,7 @@ namespace Hidden.Game
             if (loan.IsOpen) loan.Relayout();
             if (peace.IsOpen) peace.Relayout();
             if (outcome.IsOpen) outcome.Relayout();
+            if (friend.IsOpen) friend.Relayout();
         }
 
         // The envelope lies on his bed while a gift is ready, and once the day stays unknown past the grace, so the bed can ask for internet.
@@ -333,11 +370,46 @@ namespace Hidden.Game
             return true;
         }
 
-        // Who tells the guard now, and which friend the player can ask for help.
+        // Who tells the guard now, which friend the player can ask for help and whom he can talk to.
         void ShowHelpers()
         {
             screen.ShowSpeech(prisonView.SpeakingRoom);
             screen.ShowCover(Sim.CoverFrom());
+            int beside = Sim.BesideRoom;
+            screen.ShowTalk(save.CanTalk(beside) ? beside : -1);
+        }
+
+        // The walk goes on under the talk, since he came by himself and nobody asked.
+        void AskToTalk()
+        {
+            int beside = Sim.BesideRoom;
+            if (Free && save.CanTalk(beside)) friend.OpenTalk(beside);
+        }
+
+        void TakeFavor()
+        {
+            KitItem? item = save.FavorFrom(friend.Room);
+            if (!save.TakeFavor(friend.Room)) return;
+            friend.ShowFavor(item.Value);
+            ShowAsks();
+        }
+
+        void HearStory()
+        {
+            if (save.HearStory(friend.Room)) friend.ShowStory();
+        }
+
+        void LeaveFriend()
+        {
+            HideFriend();
+            ShowChange();
+        }
+
+        // One who asked for something himself keeps his bubble until it is settled.
+        void HideFriend()
+        {
+            friend.Hide();
+            if (Sim.State == PrisonState.AtPrisoner) Sim.EndJob(friend.Paid);
         }
 
         // The friend the button names is the one who helps, since both come from the same state.
@@ -366,6 +438,37 @@ namespace Hidden.Game
                 return Say(HomeNote.Hearts, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.HeartsNote, save.ExtraHearts), Strings.Get(Strings.Key.SkillNoteEnd));
             if (Untold(HomeNote.Cheaper) && (room = save.DiscountFrom) > 0)
                 return Say(HomeNote.Cheaper, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(Strings.Key.CheaperNote, save.PercentOff), Strings.Get(Strings.Key.SkillNoteEnd));
+            // The +1 or -1 that a note is about is seen first.
+            (int helped, int other) = save.Rivalry;
+            if (Untold(HomeNote.Rivals) && other > 0 && !screen.PopShown(other))
+                return Say(HomeNote.Rivals, Strings.Get(Strings.Key.RivalsTitle, Roster.Name(other)), Strings.Get(Strings.Key.NoteRivals, Roster.Name(helped), Roster.Name(other)));
+            (helped, other) = save.Gossip;
+            if (Untold(HomeNote.Gossip) && other > 0 && !screen.PopShown(other))
+                return Say(HomeNote.Gossip, Strings.Get(Strings.Key.GossipTitle), Strings.Get(Strings.Key.NoteGossip, Roster.Name(helped), Roster.Name(other)));
+            return !extraTold && (TellOfFavor() || TellOfSkill());
+        }
+
+        bool TellOfFavor()
+        {
+            if (!Untold(HomeNote.Favor)) return false;
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+            {
+                if (!save.CanTalk(room)) continue;
+                extraTold = true;
+                return Say(HomeNote.Favor, Strings.Get(Strings.Key.FavorTitle, Roster.Name(room)), Strings.Get(Strings.Key.FavorNote, Roster.Name(room)), Strings.Get(Strings.Key.FavorNoteEnd));
+            }
+            return false;
+        }
+
+        bool TellOfSkill()
+        {
+            foreach (SkillNote skill in SkillNotes)
+            {
+                int room = Untold(skill.Note) ? save.SkillFrom(skill.Of) : 0;
+                if (room == 0) continue;
+                extraTold = true;
+                return Say(skill.Note, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(skill.Key, skill.Number(save)), Strings.Get(Strings.Key.SkillNoteEnd));
+            }
             return false;
         }
 
@@ -509,7 +612,14 @@ namespace Hidden.Game
         void NewTask()
         {
             Task = JobTasks.New(job.Job, config.prison, seeds.NextULong());
-            job.Open(Task, save.JobPay(job.Job, PayerRoom), forPeace ? Strings.Get(Strings.Key.JobForgiven, Roster.Name(PayerRoom)) : null);
+            job.Open(Task, save.JobPay(job.Job, PayerRoom), FreeWords());
+        }
+
+        // What the end of a job for nothing says, or null when it pays.
+        string FreeWords()
+        {
+            if (forPeace) return Strings.Get(Strings.Key.JobForgiven, Roster.Name(PayerRoom));
+            return PayerRoom > 0 && save.Ties.Owes(PayerRoom) ? Strings.Get(Strings.Key.JobPaidBack, Roster.Name(PayerRoom)) : null;
         }
 
         // Time ran out: a new one at once, with the letter and the list as they were.

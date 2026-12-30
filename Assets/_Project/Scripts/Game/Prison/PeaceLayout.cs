@@ -12,8 +12,6 @@ namespace Hidden.Game
         public const int BarCount = 11;
         public const int StreakCount = 4;
         public const float NoteFont = 44f;
-        public const float GiftBillHeight = 52f;
-        public const float GiftGap = 22f;
         public const float PropUnit = 4.6f;
         // Pixels per unit of the star's drawing, and the gift's size next to the hands that hold it.
         public const float StarUnit = 1.07f;

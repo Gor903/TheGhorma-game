@@ -85,6 +85,33 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void RelationTexts_AreWorded()
+        {
+            Assert.AreEqual("Nico is not happy", Strings.Get(Strings.Key.RivalsTitle, "Nico"));
+            Assert.AreEqual("Friends talk", Strings.Get(Strings.Key.GossipTitle));
+            Assert.AreEqual("He trusts you, so he lies less. Still look at the signs.", Strings.Get(Strings.Key.LoanHonest));
+            Assert.AreEqual("The steps show a safe way. Still watch the guards.", Strings.Get(Strings.Key.HintWay));
+            Assert.AreEqual("Talk to Nico", Strings.Get(Strings.Key.TalkTo, "Nico"));
+            Assert.AreEqual("Hey, friend. What do you need?", Strings.Get(Strings.Key.TalkHello));
+            Assert.AreEqual("Nico has something for you", Strings.Get(Strings.Key.FavorTitle, "Nico"));
+            Assert.AreEqual("Go to his cell, stand next to him and press \"Talk to Nico\".", Strings.Get(Strings.Key.FavorNote, "Nico"));
+            Assert.AreEqual("Good friends give you things and tell you their stories.", Strings.Get(Strings.Key.FavorNoteEnd));
+            Assert.AreEqual("He can give you one thing now. You pay with one job, not with money.", Strings.Get(Strings.Key.FavorOffer));
+            Assert.AreEqual("You got: Smoke can", Strings.Get(Strings.Key.FavorGot, "Smoke can"));
+            Assert.AreEqual("Your next job for him pays nothing. After it he can give you another thing.", Strings.Get(Strings.Key.FavorPayBack));
+            Assert.AreEqual("Done! You owe Nico nothing now.", Strings.Get(Strings.Key.JobPaidBack, "Nico"));
+            Assert.AreEqual("You are safe from him until the day ends. The shield at your cell shows it.", Strings.Get(Strings.Key.ProtectionNote));
+            Assert.AreEqual("If you say no, he trusts you 1 less.", Strings.Get(Strings.Key.ProtectionAskNote));
+            Assert.AreEqual("Done! Nico keeps them quiet today.", Strings.Get(Strings.Key.JobGuarded, "Nico"));
+            Assert.AreEqual("Ask for: Smoke can", Strings.Get(Strings.Key.FavorAsk, "Smoke can"));
+            Assert.AreEqual("Listen to his story", Strings.Get(Strings.Key.StoryAsk));
+            Assert.AreEqual("He also showed you a safe way. You will see the steps in your next level.", Strings.Get(Strings.Key.StoryWay));
+            Assert.AreEqual("Rookie asks everybody to help you. Each friend can make noise 2 times.", Strings.Get(Strings.Key.SkillNoise, 2));
+            Assert.AreEqual("Quiet Ed speaks well of you. Your good name grows 2 times faster.", Strings.Get(Strings.Key.SkillName, 2));
+            Assert.AreEqual("You owe Nico one free job", Strings.Get(Strings.Key.FavorOwed, "Nico"));
+        }
+
+        [Test]
         public void RewardTexts_AreWorded()
         {
             Assert.AreEqual("Level 3: escaped!", Strings.Get(Strings.Key.LevelEscaped, 3));

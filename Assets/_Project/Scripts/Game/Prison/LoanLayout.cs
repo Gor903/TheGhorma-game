@@ -7,6 +7,7 @@ namespace Hidden.Game
     {
         public const float NoticedFont = 44f;
         public const float ClueFont = 42f;
+        public const float HonestFont = 40f;
         public const float AmountFont = 50f;
         public const float AmountBillHeight = 40f;
         public const float LendBillHeight = 52f;
@@ -37,6 +38,7 @@ namespace Hidden.Game
 
         public Box Card(int i) => At(Side + i * (CardWidth + CardGap), 1737f, CardWidth, CardHeight);
         public Box CardInside => Inside(CardBorder, CardBorder, CardWidth - 2f * CardBorder, CardHeight - 2f * CardBorder);
+        public Box Honest => At(Side, 1876f, Inner, 110f);
 
         public Box Lend => Button(230f);
         public Box Refuse => Button(64f);

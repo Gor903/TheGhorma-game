@@ -75,6 +75,34 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void Praise_NeverOpensAnAngryMansDoor()
+        {
+            PlayerSave save = Load("1|trust=tom:3,ed:0");
+            save.FinishJob(Laundry, Tom);
+            Assert.AreEqual((4, 0), (save.Trust.Of(Tom), save.Trust.Of(Ed)));
+        }
+
+        [Test]
+        public void WhoWasHelped_AndWhoMinded_IsRemembered()
+        {
+            PlayerSave save = Load("1|trust=nico:2,slick:3");
+            save.FinishJob(Laundry, Nico);
+            Assert.AreEqual((Nico, Slick), save.Rivalry);
+
+            save = Load("1|trust=nico:2,slick:1");
+            save.FinishJob(Laundry, Nico);
+            Assert.AreEqual((0, 0), save.Rivalry, "his trust did not move");
+
+            save = Load("1|trust=tom:3,ed:1");
+            save.FinishJob(Laundry, Tom);
+            Assert.AreEqual((Tom, Ed), save.Gossip);
+
+            save = Load("1|trust=tom:3,ed:2");
+            save.Disappoint(Tom);
+            Assert.AreEqual((Tom, Ed), save.Gossip);
+        }
+
+        [Test]
         public void ABrokenPromise_IsHeardByHisFriend_WhoNeverGetsAngryForIt()
         {
             PlayerSave save = Load("1|trust=tom:3,ed:2");
@@ -131,6 +159,31 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void CanTalk_NeedsAFavorOrAStory()
+        {
+            Assert.IsFalse(Load("1|trust=ed:2").CanTalk(Ed));
+            PlayerSave save = Load("1|trust=ed:3");
+            Assert.IsTrue(save.CanTalk(Ed));
+            Assert.IsFalse(save.CanTalk(-1) || save.CanTalk(0));
+            Assert.IsTrue(save.TakeFavor(Ed));
+            Assert.IsTrue(save.CanTalk(Ed), "the story is left");
+            Assert.IsTrue(save.HearStory(Ed));
+            Assert.IsFalse(save.CanTalk(Ed));
+        }
+
+        [Test]
+        public void AskingAboutTies_DoesNotAllocate()
+        {
+            PlayerSave save = Load("1|trust=ed:3|ties=guard:100,story_tom:1");
+            bool any = save.CanTalk(Ed);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < 100; i++) any |= save.FavorFrom(Ed).HasValue | save.HasStory(Ed) | save.CanTalk(Ed) | save.Ties.Owes(Ed) | save.SettleProtection();
+            }));
+            Assert.IsTrue(any);
+        }
+
+        [Test]
         public void EveryPrisoner_HasAStory()
         {
             var stories = Enumerable.Range(1, PrisonMap.Rooms - 1).Select(Roster.Story).ToArray();
@@ -180,15 +233,67 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
-        public void ProtectionOfAnUnknownDay_EndsWhenTheDayIsKnown()
+        public void ProtectionOfAnUnknownDay_LastsThroughTheDayThatBecomesKnown()
         {
             PlayerSave save = Load("1|money=cash:9|trust=nico:0");
             day.Today = null;
             save.PayProtection();
             Assert.IsTrue(Again().Protected);
+
             day.Today = 100;
-            Assert.IsFalse(Again().Protected);
+            Assert.IsTrue(save.SettleProtection());
+            Assert.IsTrue(save.Protected && Again().Protected);
+            StringAssert.Contains("guard:100", store.Text);
+
+            day.Today = 101;
+            Assert.IsTrue(save.SettleProtection());
+            Assert.IsFalse(save.Protected);
+            StringAssert.DoesNotContain("guard", store.Text);
         }
+
+        [Test]
+        public void AnOldProtection_IsForgottenOnceTheDayIsKnown()
+        {
+            PlayerSave save = Load("1|trust=nico:0|ties=guard:50");
+            Assert.IsTrue(save.SettleProtection());
+            StringAssert.DoesNotContain("guard", store.Text);
+            int saves = store.Saves;
+            Assert.IsFalse(save.SettleProtection());
+            Assert.AreEqual(saves, store.Saves);
+        }
+
+        [Test]
+        public void WithoutADay_ProtectionEndsWithTheNextWin()
+        {
+            PlayerSave save = Load("1|money=cash:9|trust=nico:0");
+            day.Today = null;
+            Assert.IsTrue(save.PayProtection());
+            save.Win("level01", 0, new string[0]);
+            Assert.IsFalse(save.Protected || Again().Protected);
+
+            day.Today = 100;
+            save = Load("1|money=cash:9|trust=nico:0");
+            Assert.IsTrue(save.PayProtection());
+            save.Win("level01", 0, new string[0]);
+            Assert.IsTrue(save.Protected && Again().Protected, "a known day lasts to its end");
+        }
+
+        [Test]
+        public void AfterANo_SamWaitsForTheNextWin()
+        {
+            PlayerSave save = Load("1|trust=nico:0,sam:3");
+            Assert.IsTrue(save.NeedsProtection);
+            save.RefuseProtection();
+            Assert.IsFalse(save.NeedsProtection);
+            save.Win("level01", 0, new string[0]);
+            Assert.IsTrue(save.NeedsProtection);
+        }
+
+        [TestCase("nico:0", 6, true)]
+        [TestCase("nico:0", 5, false)]
+        [TestCase("nico:1", 6, false)]
+        public void ProtectionCanBePaid_OnlyWhileHeOffersIt_WithTheMoney(string trust, int money, bool can) =>
+            Assert.AreEqual(can, Load("1|money=cash:" + money + "|trust=" + trust).CanPayProtection);
 
         [Test]
         public void ANo_CostsTrust_ButNotTheLast()
@@ -220,8 +325,35 @@ namespace Hidden.Tests.Core
             Assert.AreEqual((50, 40, 2, 7, 6), (all.StealPercent, all.EnvelopePercent, all.Noises, all.GiftPay(0), all.JobPay(Laundry)));
             Assert.IsTrue(all.TakeGift());
             Assert.AreEqual(7, all.Money);
+            Assert.AreEqual((1, 3), (none.DoneTimes, all.DoneTimes));
+            Assert.AreEqual((0, 0, 5, 100), (none.GiftMore, none.JobPercent, all.GiftMore, all.JobPercent));
             all.FinishJob(Laundry, Doc);
             Assert.AreEqual(3, all.Trust.Done);
+        }
+
+        [Test]
+        public void ASkill_SaysWhoGivesIt()
+        {
+            def.relations.skills = new[] { new SkillDef { id = "nico", stealPercent = 50 } };
+            Assert.AreEqual(Nico, Load("1|trust=nico:4").SkillFrom(s => s.stealPercent));
+            Assert.AreEqual(0, Load("1|trust=nico:3").SkillFrom(s => s.stealPercent));
+            Assert.AreEqual(0, Load("1|trust=nico:4").SkillFrom(s => s.hearts));
+        }
+
+        [Test]
+        public void StartingRelationsOver_ForgetsTrustNotesAndTies()
+        {
+            PlayerSave save = Load("1|money=cash:9|trust=told:3,done:6,nico:0,slick:3,ed:4|ties=owe_ed:1,ways:2,guard:100");
+            save.FinishJob(Laundry, Nico);
+            int money = save.Money;
+            save.ForgetRelations();
+            foreach (PlayerSave now in new[] { save, Again() })
+            {
+                Assert.AreEqual((1, 1, 0), (now.Trust.Of(Nico), now.Trust.Of(Ed), now.Trust.Done));
+                Assert.AreEqual((false, false, 0), (now.Trust.NeedsTelling, now.Trust.Told, now.Ties.Ways));
+                Assert.IsFalse(now.Ties.Owes(Ed) || now.Protected);
+                Assert.AreEqual(((0, 0), money), (now.Rivalry, now.Money));
+            }
         }
 
         [Test]

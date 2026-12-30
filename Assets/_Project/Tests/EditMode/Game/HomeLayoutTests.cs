@@ -125,6 +125,25 @@ namespace Hidden.Tests.Game
             Assert.LessOrEqual(height - layout.ButtonsHeight, layout.Button(0).Y + Eps, "every button is below the stick's reach");
         }
 
+        [TestCase(1080f, 2400f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(1600f, 2560f)]
+        public void TheTwoHelpers_ShareTheRow(float width, float height)
+        {
+            var layout = new HomeLayout(width, height);
+            Assert.IsTrue(layout.CoverTapHalf.Contains(layout.CoverFaceHalf));
+            Assert.IsTrue(layout.TalkTapHalf.Contains(layout.TalkFaceHalf));
+            Assert.IsFalse(layout.CoverFaceHalf.Overlaps(layout.TalkFaceHalf));
+            Assert.LessOrEqual(layout.CoverTapHalf.Right, layout.TalkTapHalf.X + Eps);
+            Assert.AreEqual(20f * layout.Unit, layout.TalkFaceHalf.X - layout.CoverFaceHalf.Right, Eps);
+            foreach ((Box left, Box right, Box whole) in new[] { (layout.CoverFaceHalf, layout.TalkFaceHalf, layout.CoverFace), (layout.CoverTapHalf, layout.TalkTapHalf, layout.CoverTap) })
+            {
+                Assert.AreEqual((whole.X, whole.Y, whole.Bottom), (left.X, left.Y, left.Bottom));
+                Assert.AreEqual((whole.Y, whole.Bottom), (right.Y, right.Bottom));
+                Assert.AreEqual(whole.Right, right.Right, Eps);
+            }
+        }
+
         [Test]
         public void ThePiecesOfThePopupAndTheButtons_StayInside_AndApart()
         {

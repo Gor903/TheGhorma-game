@@ -166,12 +166,13 @@ namespace Hidden.Core
             float y = outside ? PlayerPosition.Y : Map.Front(here).Y;
             float guard = Guard.Pose.Position.Y - y;
             float furthest = 0f;
+            int most = maker.Noises;
             for (int room = 1; room < PrisonMap.Rooms; room++)
             {
                 float way = Map.Front(room).Y - y;
                 float distance = Math.Abs(way);
-                // Too near, or past the player, and the noise would bring the guard to him.
-                if (covered[room] >= maker.Noises || !maker.Covers(room) || distance < stealth.officer.range || outside && way * guard < 0f) continue;
+                // Too near, past the player or nearer than the guard, and the noise would bring the guard to him.
+                if (covered[room] >= most || !maker.Covers(room) || distance < stealth.officer.range || outside && (way * guard < 0f || distance < Math.Abs(guard))) continue;
                 if (best != Nobody && distance <= furthest) continue;
                 best = room;
                 furthest = distance;

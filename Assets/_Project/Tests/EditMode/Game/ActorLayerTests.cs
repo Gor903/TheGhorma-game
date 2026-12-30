@@ -557,7 +557,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void WithDocsFriendship_TheRunHasOneHeartMore()
         {
-            var store = new MemoryWardrobeStore { Text = "1|trust=told:31,doc:5" };
+            var store = new MemoryWardrobeStore { Text = "1|trust=told:524287,doc:5" };
             ShopServices.Override = () => new ShopServices(store, new EditorPurchaseService());
             try
             {

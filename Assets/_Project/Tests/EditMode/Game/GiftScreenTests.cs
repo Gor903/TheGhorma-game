@@ -30,7 +30,7 @@ namespace Hidden.Tests.Game
         Days days;
         int closed;
 
-        void Open(int? today, string gift = ThirdComing, float width = 1080f, float height = 2400f)
+        void Open(int? today, string gift = ThirdComing, float width = 1080f, float height = 2400f, EconomyDef def = null)
         {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             screen = Object.FindAnyObjectByType<GiftScreen>(FindObjectsInactive.Include);
@@ -40,7 +40,7 @@ namespace Hidden.Tests.Game
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
             days = new Days { Today = today };
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet + gift }, TestEconomy.Def(), days);
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet + gift }, def ?? TestEconomy.Def(), days);
             closed = 0;
             screen.Closed += () => closed++;
             screen.Bind(save);
@@ -154,6 +154,22 @@ namespace Hidden.Tests.Game
             screen.TakeButton.onClick.Invoke();
 
             Assert.AreEqual(Wallet + Amount(GiftRecord.Round - 1), save.Money);
+        }
+
+        [Test]
+        public void AFriendsBiggerGift_IsWhatTheCardsAndTheButtonShow()
+        {
+            const int more = 9;
+            EconomyDef def = TestEconomy.Def();
+            def.relations.skills = new[] { new SkillDef { id = "tom", giftMore = more } };
+            Open(2, ThirdComing + "|trust=tom:4", def: def);
+            string shown = MoneyText.Of(Amount(ThirdGift) + more);
+            Assert.AreEqual(shown, screen.WorthText(ThirdGift));
+            Assert.AreEqual(MoneyText.Of(Amount(ThirdGift + 1) + more), screen.WorthText(ThirdGift + 1));
+            Assert.AreEqual(shown, screen.GetComponentsInChildren<Text>().First(t => t.name == "TakeAmount").text);
+
+            screen.TakeButton.onClick.Invoke();
+            Assert.AreEqual(Wallet + Amount(ThirdGift) + more, save.Money);
         }
 
         [Test]

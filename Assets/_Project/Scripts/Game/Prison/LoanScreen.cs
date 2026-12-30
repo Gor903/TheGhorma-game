@@ -22,7 +22,7 @@ namespace Hidden.Game
         }
 
         Image window, prop, lendFace, lendBillLeft, lendBillRight, refuseFace;
-        Text noticed, lendLabel, lendAmount, lendBack, refuseLabel;
+        Text noticed, honest, lendLabel, lendAmount, lendBack, refuseLabel;
         readonly ClueRow[] clues = new ClueRow[Offer.ClueCount];
         readonly Card[] cards = new Card[LoanDef.Cards];
         int[] amounts;
@@ -36,6 +36,7 @@ namespace Hidden.Game
         public Button LendButton { get; private set; }
         public Button RefuseButton { get; private set; }
         public int SelectedAmount => amounts[selected];
+        public bool HonestShown => honest.gameObject.activeSelf;
         public string NoticedText => noticed.text;
         public string LendText => lendBack.gameObject.activeSelf ? lendLabel.text + " " + lendAmount.text + " " + lendBack.text : lendLabel.text;
 
@@ -62,6 +63,7 @@ namespace Hidden.Game
                 clues[i].Words.text = clue.Text;
                 clues[i].Dot.color = clue.Bad ? view.alert : view.button;
             }
+            honest.gameObject.SetActive(save.Trust.Of(prisoner) > save.Economy.relations.startTrust);
             OpenFor(prisoner);
         }
 
@@ -90,6 +92,7 @@ namespace Hidden.Game
                 clues[i] = clue;
             }
             for (int i = 0; i < cards.Length; i++) cards[i] = BuildCard(i);
+            honest = Words(content, "Honest", view.prison.trustUp, TextAnchor.MiddleLeft, Strings.Get(Strings.Key.LoanHonest));
 
             lendFace = ShopUi.Picture(content, "Lend", square, view.button);
             LendButton = ShopUi.Press(lendFace, PressLend);
@@ -127,6 +130,7 @@ namespace Hidden.Game
                 ShopUi.Place(clues[i].Dot.rectTransform, own.ClueDot);
                 ShopUi.Place(clues[i].Words, own.ClueText, LoanLayout.ClueFont * unit);
             }
+            ShopUi.Place(honest, own.Honest, LoanLayout.HonestFont * unit);
             ShopUi.Place(lendFace.rectTransform, own.Lend);
             ShopUi.Place(refuseFace.rectTransform, own.Refuse);
             ShopUi.Place(refuseLabel, new Box(0f, 0f, own.Refuse.W, own.Refuse.H), TalkLayout.ButtonFont * unit);

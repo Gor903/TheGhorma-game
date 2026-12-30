@@ -27,7 +27,7 @@ namespace Hidden.Tests.Game
         const int Tom = 2;
         const int Slick = 3;
         const int Doc = 4;
-        const string Rich = "1|money=cash:100|trust=told:1";
+        const string Rich = "1|money=cash:100|trust=told:524287";
         const string FoundRadio = Rich + "|help=who:nico,what:radio,where:level01,pay:40,found:1";
         const string LostRadio = Rich + "|help=who:nico,what:radio,where:level01,pay:40,found:0";
         const string DuePaid = Rich + "|loan=who:nico,lent:50,back:60,left:0,pays:1";

@@ -309,7 +309,7 @@ namespace Hidden.Game
             card.Inside.enabled = current;
             card.Name.color = Faded(view.text, alpha);
             bool done = before || current && taken;
-            card.Worth.text = done ? Strings.Get(Strings.Key.GiftTaken) : MoneyText.Of(save.Economy.dailyGift[i]);
+            card.Worth.text = done ? Strings.Get(Strings.Key.GiftTaken) : MoneyText.Of(save.GiftPay(i));
             card.Worth.color = Faded(done ? view.button : view.kit.money, alpha);
         }
 
@@ -323,7 +323,7 @@ namespace Hidden.Game
             TakeButton.interactable = ready || taken && okLeft <= 0f;
             takeLabel.text = Strings.Get(taken ? Strings.Key.Ok : Strings.Key.GiftTake);
             takeLabel.color = words;
-            takeAmount.text = taken ? string.Empty : MoneyText.Of(save.Economy.dailyGift[index]);
+            takeAmount.text = taken ? string.Empty : MoneyText.Of(save.GiftPay(index));
             takeAmount.color = words;
             takeBill.enabled = !taken;
             takeBill.color = new Color(1f, 1f, 1f, state == GiftState.NoDay ? view.kit.unlitAlpha : 1f);

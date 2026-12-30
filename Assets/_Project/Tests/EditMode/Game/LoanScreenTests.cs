@@ -162,6 +162,15 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(trust == 0 ? MoodPlay.SteamCount : 0, TalkChecks.SteamShown(screen));
         }
 
+        [TestCase(1, false)]
+        [TestCase(2, true)]
+        public void AManWhoTrustsYou_SaysSo(int trust, bool says)
+        {
+            trusts = "|trust=nico:" + trust;
+            Open(Nico, 95);
+            Assert.AreEqual(says, screen.HonestShown);
+        }
+
         [Test]
         public void TrustTwo_DrawsHimAsBefore_WithNoMood()
         {
@@ -177,9 +186,11 @@ namespace Hidden.Tests.Game
         [TestCase(1080f, 1920f, 5)]
         public void EveryText_FitsItsPlace(float width, float height, int money)
         {
+            trusts = "|trust=nico:5,tom:5,slick:5";
             foreach (int room in new[] { Nico, Tom, Slick })
             {
                 Open(room, money, true, width, height);
+                Assert.IsTrue(screen.HonestShown, "room " + room);
                 TalkChecks.EveryTextFits(screen);
             }
         }

@@ -29,7 +29,7 @@ namespace Hidden.Tests.Game
         const float WalkPush = 0.5f;
         const float Eps = 1e-3f;
         const string Untold = "1|money=cash:40";
-        const string Start = "1|money=cash:40|trust=told:1";
+        const string Start = "1|money=cash:40|trust=told:524287";
         const string MovedTrust = "1|money=cash:40|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3";
 
         static IEnumerable<string> ReadyJobs => JobCatalogue.Ready;
@@ -316,7 +316,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TrustAtFive_DoesNotPop()
         {
-            Boot("1|money=cash:40|trust=told:31,nico:5");
+            Boot("1|money=cash:40|trust=told:524287,nico:5");
             Assert.IsTrue(GoToAPrisoner(out int room));
             Assert.AreEqual(1, room);
 
@@ -329,7 +329,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheMarks_ShowTheSavedTrust_FromTheFirstFrame()
         {
-            Boot("1|money=cash:95|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
+            Boot("1|money=cash:95|trust=told:524287,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
             AskQuickly(1);
             Assert.AreEqual(0, home.Screen.Marks(1).Lit);
             Assert.IsTrue(home.Screen.Marks(1).FrameShown);
@@ -708,7 +708,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void AHomeFrame_WithPopsAndMixedTrust_DoesNotAllocate()
         {
-            Boot("1|money=cash:95|trust=told:31,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
+            Boot("1|money=cash:95|trust=told:524287,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
             AskQuickly(1);
             Rest(0.5f);
             home.Screen.Pop(2, 1);
@@ -998,7 +998,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheGift_ComesAtTrustFive_AndGoesBelowIt()
         {
-            Boot("1|money=cash:40|trust=told:31,doc:4,slick:5");
+            Boot("1|money=cash:40|trust=told:524287,doc:4,slick:5");
             Assert.IsFalse(home.Screen.SkillShown(4), "Doc is at four");
             Assert.IsTrue(home.Screen.SkillShown(3), "Slick is at five");
 
@@ -1015,7 +1015,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheCoverButton_SendsTheGuardToTheFriend()
         {
-            Boot("1|money=cash:40|trust=told:31,ed:4");
+            Boot("1|money=cash:40|trust=told:524287,ed:4");
             controller.Frame(Tick);
             Assert.IsTrue(home.Screen.CoverShown);
             Assert.AreEqual("Ask Quiet Ed for help", home.Screen.CoverText);
@@ -1029,7 +1029,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheCoverButton_ComesBackAfterALevel()
         {
-            Boot("1|money=cash:40|trust=told:31,ed:4");
+            Boot("1|money=cash:40|trust=told:524287,ed:4");
             home.Screen.CoverButton.onClick.Invoke();
             Assert.IsFalse(home.Screen.CoverShown);
             controller.StartAttempt(Seed);
@@ -1040,14 +1040,14 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheCoverButton_DoesNothingBehindTheShopOrANote()
         {
-            Boot("1|money=cash:40|trust=told:31,ed:4");
+            Boot("1|money=cash:40|trust=told:524287,ed:4");
             controller.Frame(Tick);
             controller.OpenShop();
             home.Screen.CoverButton.onClick.Invoke();
             Assert.AreEqual(-1, home.Sim.CoverRoom, "behind the shop");
             controller.Shop.Close();
 
-            Boot("1|money=cash:40|trust=told:1,ed:4");
+            Boot("1|money=cash:40|trust=told:129,ed:4");
             controller.Frame(Tick);
             Assert.IsTrue(home.Screen.NoteOpen);
             home.Screen.CoverButton.onClick.Invoke();
@@ -1063,7 +1063,7 @@ namespace Hidden.Tests.Game
         {
             Box tap = new HomeLayout(1080f, 2400f).CoverTap;
             var middle = new Vector2(tap.X + tap.W / 2f, 2400f - tap.Y - tap.H / 2f);
-            Boot("1|money=cash:40|trust=told:31,ed:4");
+            Boot("1|money=cash:40|trust=told:524287,ed:4");
             controller.Frame(Tick);
             controller.Frame(Tick);
             BeginTouch(1, middle, screen: screen);
@@ -1082,7 +1082,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheNotes_ComeOneByOne_InOrder_WithAPause()
         {
-            Boot("1|money=cash:40|trust=told:1,ed:4,doc:5,slick:5");
+            Boot("1|money=cash:40|trust=told:129,ed:4,doc:5,slick:5");
             controller.Frame(Tick);
             Assert.AreEqual((true, "Quiet Ed can help you"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
             StringAssert.Contains("Press \"Ask Quiet Ed for help\"", home.Screen.NoteText);
@@ -1104,12 +1104,245 @@ namespace Hidden.Tests.Game
             home.Screen.NoteOkButton.onClick.Invoke();
             Run(8f);
             Assert.IsFalse(home.Screen.NoteOpen);
-            StringAssert.Contains("told:29", store.Text);
+            StringAssert.Contains("told:157", store.Text);
+        }
+
+        [Test]
+        public void HelpingAnEnemy_FloatsMinusOneAtTheOther_ThenExplainsOnce()
+        {
+            Boot("1|money=cash:40|trust=told:524255,nico:2,slick:3");
+            Assert.IsTrue(GoToAPrisoner(out int room));
+            Assert.AreEqual(1, room);
+            JobHands.PlayAll(home.Job);
+            home.Job.OkButton.onClick.Invoke();
+            Assert.AreEqual((true, "+1 trust"), (home.Screen.PopShown(1), home.Screen.PopText(1)));
+            Assert.AreEqual((true, "-1 trust"), (home.Screen.PopShown(3), home.Screen.PopText(3)));
+
+            Run(1f);
+            Assert.IsFalse(home.Screen.NoteOpen, "first the -1 floats up");
+            Run(8f);
+            Assert.AreEqual((true, "Slick is not happy"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("Nico and Slick are enemies", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+
+            Assert.IsTrue(GoToAPrisoner(out _));
+            JobHands.PlayAll(home.Job);
+            home.Job.OkButton.onClick.Invoke();
+            Assert.IsTrue(home.Screen.PopShown(3));
+            Run(10f);
+            Assert.IsFalse(home.Screen.NoteOpen, "it was read");
+        }
+
+        [Test]
+        public void GossipIsExplainedOnce()
+        {
+            Boot("1|money=cash:40|trust=told:524223,tom:4,ed:1");
+            controller.Save.FinishJob(JobCatalogue.Laundry, 2);
+            home.ShowChange();
+            Run(8f);
+            Assert.AreEqual((true, "Friends talk"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("Old Tom and Quiet Ed are friends", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+
+            controller.Save.FinishJob(JobCatalogue.Laundry, 2);
+            home.ShowChange();
+            Assert.IsTrue(home.Screen.PopShown(9));
+            Run(10f);
+            Assert.IsFalse(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void EachNewSkill_IsExplained_OneAVisit()
+        {
+            Boot("1|money=cash:40|trust=told:514047,nico:5,chef:5");
+            controller.Frame(Tick);
+            Assert.AreEqual((true, "Nico is your best friend"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("50%", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+            Run(10f);
+            Assert.IsFalse(home.Screen.NoteOpen, "one a visit is enough");
+
+            controller.StartAttempt(Seed);
+            controller.GoHome();
+            Run(8f);
+            Assert.AreEqual((true, "Chef is your best friend"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("20%", home.Screen.NoteText);
+        }
+
+        [Test]
+        public void AFriendWithSomethingToGive_IsExplained()
+        {
+            Boot("1|money=cash:40|trust=told:524159,ed:4");
+            controller.Frame(Tick);
+            Assert.AreEqual((true, "Quiet Ed has something for you"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("Talk to Quiet Ed", home.Screen.NoteText);
+        }
+
+        [Test]
+        public void ASkillSign_ShowsForEveryPrisoner()
+        {
+            Boot("1|money=cash:40|trust=told:524287,nico:5,tom:5,slick:5,doc:5,sam:5,red:5,rookie:5,chef:5,ed:5");
+            for (int room = 1; room < PrisonMap.Rooms; room++) Assert.IsTrue(home.Screen.SkillShown(room), "room " + room);
+        }
+
+        // A prison where nobody asks by himself.
+        void Quiet()
+        {
+            var serialized = new SerializedObject(home);
+            var config = Object.Instantiate(AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath));
+            config.prison.firstLetterSeconds = 100000f;
+            serialized.FindProperty("config").objectReferenceValue = config;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+            home.Bind(controller.Save, new UnknownDay(), 1, controller.ListFor(controller.Save));
+            home.Open();
+        }
+
+        const string Friend = "1|money=cash:40|trust=told:524287,nico:4";
+
+        void StandBesideNico(string saved = Friend)
+        {
+            Boot(saved);
+            Quiet();
+            Assert.IsTrue(WalkTo(home.Sim.Map.Door(0)));
+            Assert.IsFalse(home.Screen.TalkShown, "not from afar");
+            Assert.IsTrue(WalkTo(home.Sim.Map.Spot(1)));
+            Assert.IsTrue(home.Screen.TalkShown);
+        }
+
+        void OpenTheTalk()
+        {
+            StandBesideNico();
+            home.Screen.TalkButton.onClick.Invoke();
+            Assert.IsTrue(home.Friend.IsOpen);
+            home.Friend.Step(1f);
+        }
+
+        [Test]
+        public void BesideAFriend_TheTalkButtonShows_AndLeavesWithHim()
+        {
+            StandBesideNico();
+            Assert.AreEqual("Talk to Nico", home.Screen.TalkText);
+            Assert.AreEqual((PrisonState.Walking, false), (home.Sim.State, home.Blocked), "nothing opens by itself");
+            Assert.IsTrue(WalkTo(home.Sim.Map.Door(1)));
+            Assert.IsFalse(home.Screen.TalkShown);
+
+            StandBesideNico();
+            home.Screen.TalkButton.onClick.Invoke();
+            Vec2 stood = home.Sim.PlayerPosition;
+            Assert.IsTrue(home.Friend.IsOpen && home.Blocked);
+            home.Friend.BackButton.onClick.Invoke();
+            Assert.IsFalse(home.Friend.IsOpen || home.Blocked);
+            Assert.AreEqual((PrisonState.Walking, stood.X, stood.Y), (home.Sim.State, home.Sim.PlayerPosition.X, home.Sim.PlayerPosition.Y));
+        }
+
+        [Test]
+        public void ATalk_GivesTheItem_AndOwesAJob()
+        {
+            OpenTheTalk();
+            store.Saves = 0;
+            home.Friend.FavorButton.onClick.Invoke();
+            Assert.AreEqual((1, 1), (store.Saves, controller.Save.Owned(KitItem.Smoke)));
+            Assert.AreEqual("You got: Smoke can", home.Friend.RowText);
+            Assert.AreEqual("You owe Nico one free job", home.Screen.HintText);
+            home.Friend.FavorButton.onClick.Invoke();
+            home.Friend.Step(1f);
+            home.Friend.FavorButton.onClick.Invoke();
+            Assert.AreEqual(1, controller.Save.Owned(KitItem.Smoke), "one thing for one job");
+        }
+
+        [Test]
+        public void AStory_GivesAWay()
+        {
+            OpenTheTalk();
+            store.Saves = 0;
+            home.Friend.StoryButton.onClick.Invoke();
+            Assert.AreEqual((1, 1), (store.Saves, controller.Save.Ties.Ways));
+            Assert.AreEqual(Roster.Story(1), home.Friend.SpeechText);
+
+            home.Friend.Step(1f);
+            home.Friend.FavorButton.onClick.Invoke();
+            home.Friend.Step(1f);
+            home.Friend.OkButton.onClick.Invoke();
+            controller.Frame(Tick);
+            Assert.IsFalse(home.Friend.IsOpen || home.Screen.TalkShown, "there is nothing left to talk about");
+        }
+
+        [Test]
+        public void TheOwedJob_IsFree_AndSaysSo()
+        {
+            Boot(Friend + "|ties=owe_nico:1");
+            Assert.AreEqual("You owe Nico one free job", home.Screen.HintText);
+            Assert.IsTrue(GoToAPrisoner(out int room));
+            Assert.AreEqual((1, "Free"), (room, home.Job.PayText));
+            int money = controller.Save.Money;
+            JobHands.PlayAll(home.Job);
+            Assert.AreEqual("Done! You owe Nico nothing now.", home.Job.CountText);
+            Assert.AreEqual((money, 5), (controller.Save.Money, controller.Save.Trust.Of(1)));
+            Assert.AreEqual(Strings.Get(Strings.Key.PrisonHint), home.Screen.HintText);
+        }
+
+        [Test]
+        public void TheTalkButton_DoesNothingBehindTheShop()
+        {
+            StandBesideNico();
+            controller.OpenShop();
+            Assert.IsTrue(controller.Shop.IsOpen);
+            home.Screen.TalkButton.onClick.Invoke();
+            Assert.IsFalse(home.Friend.IsOpen);
+            controller.Shop.Close();
+            home.Screen.TalkButton.onClick.Invoke();
+            Assert.IsTrue(home.Friend.IsOpen);
+        }
+
+        [Test]
+        public void APressOnTheTalkButton_DoesNotStartTheStick()
+        {
+            StandBesideNico();
+            Box tap = new HomeLayout(1080f, 2400f).CoverTap;
+            controller.Frame(Tick);
+            controller.Frame(Tick);
+            BeginTouch(1, new Vector2(tap.X + tap.W / 2f, 2400f - tap.Y - tap.H / 2f), screen: screen);
+            controller.Frame(Tick);
+            Assert.IsFalse(controller.Stick.Stick.Active);
+        }
+
+        [Test]
+        public void ClosingHomeInATalk_LeavesNothingOpen()
+        {
+            OpenTheTalk();
+            home.Close();
+            Assert.IsFalse(home.Friend.IsOpen || home.Blocked);
+            home.Open();
+            Assert.AreEqual((PrisonState.Walking, true, false), (home.Sim.State, home.CanLeave, home.Screen.TalkShown));
+        }
+
+        [Test]
+        public void AHomeFrameBesideAFriend_DoesNotAllocate()
+        {
+            StandBesideNico();
+            for (int i = 0; i < 5; i++) controller.Frame(Tick);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            }));
+            Assert.IsTrue(home.Screen.TalkShown);
+        }
+
+        [Test]
+        public void AHomeFrame_WithNotesStillToCome_DoesNotAllocate()
+        {
+            Boot("1|money=cash:40|trust=told:1,nico:3,ed:3");
+            for (int i = 0; i < 5; i++) controller.Frame(Tick);
+            Assert.AreEqual(0L, Allocations.During(() =>
+            {
+                for (int i = 0; i < Frames; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            }));
         }
 
         [Test]
         public void ANoteOtherThanTrust_WaitsUntilHeIsInACell()
         {
+            Boot("1|money=cash:40|trust=told:1");
             Assert.IsTrue(WalkTo(new Vec2(home.Sim.Map.CorridorX, home.Sim.Map.Door(0).Y)));
             controller.Save.Befriend(4, 5);
             home.ShowChange();
@@ -1125,7 +1358,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void AHomeFrame_WithASnitchAndACover_DoesNotAllocate()
         {
-            Boot("1|money=cash:40|trust=told:31,nico:0,ed:4");
+            Boot("1|money=cash:40|trust=told:524287,nico:0,ed:4");
             for (int i = 0; i < 600 && home.Screen.SpeechRoom != 1; i++) controller.Frame(Tick);
             Assert.AreEqual(1, home.Screen.SpeechRoom);
             Assert.AreEqual(0L, Allocations.During(() =>
