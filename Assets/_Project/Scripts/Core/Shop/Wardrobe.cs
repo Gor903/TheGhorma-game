@@ -18,6 +18,7 @@ namespace Hidden.Core
         const string LoanPrefix = "loan=";
         const string LiarsPrefix = "liars=";
         const string PaidPrefix = "paid=";
+        const string TrustPrefix = "trust=";
         const string AdsPrefix = "ads=";
         const char PartSeparator = '|';
         const char ItemSeparator = ',';
@@ -55,6 +56,9 @@ namespace Hidden.Core
 
         // The marks of the purchases that already paid, null or empty before the first one; only carried too.
         public string Paid { get; set; }
+
+        // What the prisoners think of the player, null or empty until one changes his mind; only carried too.
+        public string Trust { get; set; }
 
         // The ads that paid today, null or empty before the first one; only carried too.
         public string Ads { get; set; }
@@ -113,6 +117,7 @@ namespace Hidden.Core
             if (!string.IsNullOrEmpty(Loan) && Loan.Length <= MaxKeptLength) sections.Add(LoanPrefix + Loan);
             if (!string.IsNullOrEmpty(Liars) && Liars.Length <= MaxKeptLength) sections.Add(LiarsPrefix + Liars);
             if (!string.IsNullOrEmpty(Paid) && Paid.Length <= MaxKeptLength) sections.Add(PaidPrefix + Paid);
+            if (!string.IsNullOrEmpty(Trust) && Trust.Length <= MaxKeptLength) sections.Add(TrustPrefix + Trust);
             if (!string.IsNullOrEmpty(Ads) && Ads.Length <= MaxKeptLength) sections.Add(AdsPrefix + Ads);
             sections.AddRange(kept);
             return string.Join(PartSeparator.ToString(), sections);
@@ -138,6 +143,7 @@ namespace Hidden.Core
                 else if (section.StartsWith(GiftPrefix, StringComparison.Ordinal)) wardrobe.ReadGift(section.Substring(GiftPrefix.Length));
                 else if (section.StartsWith(HelpPrefix, StringComparison.Ordinal)) wardrobe.Help = Joined(wardrobe.Help, section.Substring(HelpPrefix.Length));
                 else if (section.StartsWith(LoanPrefix, StringComparison.Ordinal)) wardrobe.Loan = Joined(wardrobe.Loan, section.Substring(LoanPrefix.Length));
+                else if (section.StartsWith(TrustPrefix, StringComparison.Ordinal)) wardrobe.Trust = Joined(wardrobe.Trust, section.Substring(TrustPrefix.Length));
                 else if (section.StartsWith(LiarsPrefix, StringComparison.Ordinal)) wardrobe.Liars = Joined(wardrobe.Liars, section.Substring(LiarsPrefix.Length));
                 else if (section.StartsWith(PaidPrefix, StringComparison.Ordinal)) wardrobe.Paid = Joined(wardrobe.Paid, section.Substring(PaidPrefix.Length));
                 else if (section.StartsWith(AdsPrefix, StringComparison.Ordinal)) wardrobe.Ads = Joined(wardrobe.Ads, section.Substring(AdsPrefix.Length));

@@ -125,6 +125,34 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(0L, least);
         }
 
+        [Test]
+        public void AFreeJob_SaysFree_AndANormalOneAfterIt_PaysAgain()
+        {
+            const string forgiven = "Done! Nico forgives you.";
+            JobScreen screen = JobStage.Open(JobCatalogue.Cleaning);
+            string paid = screen.PayText;
+            Assert.IsTrue(screen.PayBillShown);
+
+            screen.Open(JobTasks.New(JobCatalogue.Cleaning, new PrisonConfig(), 8), 0, forgiven);
+            Assert.AreEqual(Strings.Get(Strings.Key.JobFree), screen.PayText);
+            Assert.IsFalse(screen.PayBillShown);
+            StringAssert.DoesNotContain("paid", Hint(screen), "nobody pays for this one");
+            Assert.IsNotEmpty(Hint(screen));
+            JobHands.PlayAll(screen);
+            screen.ShowPaid(0);
+            Assert.AreEqual(forgiven, screen.CountText);
+            AssertFits(screen);
+
+            screen.Open(JobTasks.New(JobCatalogue.Cleaning, new PrisonConfig(), 8), JobStage.Pay);
+            Assert.AreEqual(paid, screen.PayText);
+            Assert.IsTrue(screen.PayBillShown);
+            StringAssert.Contains("paid", Hint(screen));
+            JobHands.PlayAll(screen);
+            StringAssert.EndsWith("You earned " + JobStage.Pay, screen.CountText);
+        }
+
+        static string Hint(JobScreen screen) => screen.GetComponentsInChildren<Text>().First(t => t.name == "Hint").text;
+
         static IEnumerable<object[]> LimitedOnScreens => Limited.SelectMany(job => new[] { new object[] { job, 1080f, 2400f }, new object[] { job, 1080f, 1920f } });
 
         static readonly string[] Limited = { JobCatalogue.Dishes, JobCatalogue.Garden };

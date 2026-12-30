@@ -25,6 +25,7 @@ namespace Hidden.Tests.Game
         PlayerSave save;
         ViewConfig view;
         int left;
+        string trusts = "";
 
         void Scene(float width = 1080f, float height = 2400f)
         {
@@ -36,7 +37,7 @@ namespace Hidden.Tests.Game
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
             view = AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet }, TestEconomy.Def());
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet + trusts }, TestEconomy.Def());
             left = 0;
             screen.Left += () => left++;
             screen.Bind(save);
@@ -79,6 +80,48 @@ namespace Hidden.Tests.Game
             screen.ShowThanks(Nico, "book", ThingPay);
             Assert.IsFalse(screen.NoteShown, "the lie's note does not stay for the next one");
             Assert.AreEqual(view.shop.stageWall, screen.WallColor);
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(3, 3)]
+        [TestCase(5, 5)]
+        public void TheMarks_AndTheFace_MatchTheTrust(int trust, int lit)
+        {
+            trusts = "|trust=nico:" + trust;
+            Scene();
+            screen.ShowThanks(Nico, "radio", ThingPay);
+            Assert.AreEqual(lit, screen.Marks.Lit);
+            Assert.IsTrue(TalkChecks.HasMood(screen));
+        }
+
+        [Test]
+        public void TrustTwo_DrawsHimAsBefore_WithNoMood()
+        {
+            trusts = "|trust=nico:2";
+            Scene();
+            screen.ShowThanks(Nico, "radio", ThingPay);
+            Assert.IsFalse(TalkChecks.HasMood(screen));
+        }
+
+        [Test]
+        public void AMoodHere_NeverTakesTheArmThatHoldsTheBill()
+        {
+            trusts = "|trust=nico:5";
+            Scene();
+            screen.ShowThanks(Nico, "radio", ThingPay);
+
+            Transform arm = TalkChecks.Named(screen, "NearArm");
+            Assert.AreEqual(OutcomeLayout.PaidNearTurn, Mathf.DeltaAngle(0f, arm.localEulerAngles.z), 0.5f);
+            Assert.IsTrue(arm.GetComponent<Image>().enabled);
+        }
+
+        [Test]
+        public void WhenHeLied_HeShowsNoMood()
+        {
+            trusts = "|trust=slick:5";
+            Scene();
+            screen.ShowEnd(new LoanEnd(Slick, false, Lost));
+            Assert.IsFalse(TalkChecks.HasMood(screen));
         }
 
         [Test]

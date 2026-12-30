@@ -27,7 +27,7 @@ namespace Hidden.Editor
         // Ends in the corridor in front of his own cell.
         public static PrisonScript ToCorridor(PrisonSim sim) => new PrisonScript(sim, new[] { new Vec2(sim.Map.CorridorX, sim.Map.Door(0).Y) });
 
-        // Ends in front of the prisoner of that room.
+        // Straight from his own door, so only rooms 1 and 3 are reached; further ones need a turn in the corridor.
         public static PrisonScript ToPrisoner(PrisonSim sim, int room) => new PrisonScript(sim, new[] { sim.Map.Door(0), sim.Map.Spot(room) });
 
         // The stick for this tick; zero while waiting, and once the route is done or the walk was interrupted.

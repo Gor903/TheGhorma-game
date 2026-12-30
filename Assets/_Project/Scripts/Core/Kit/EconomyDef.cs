@@ -34,6 +34,7 @@ namespace Hidden.Core
         public HelpDef help;
         public LoanDef loan;
         public LettersDef letters;
+        public RelationsDef relations;
         public PackDef[] packs;
         public AdsDef ads;
 
@@ -161,6 +162,9 @@ namespace Hidden.Core
                 Above(problems, "letters.job", letters.job);
                 if (letters.help < 0 || letters.loan < 0) problems.Add("letters.help and letters.loan must not be negative");
             }
+
+            if (relations == null) problems.Add("relations is missing");
+            else relations.Validate(problems);
 
             if (packs != null && (packs.Length < 1 || packs.Length > MostPacks)) problems.Add("packs must list 1 to " + MostPacks);
             var packIds = new HashSet<string>();

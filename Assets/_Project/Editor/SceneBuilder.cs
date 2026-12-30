@@ -112,9 +112,10 @@ namespace Hidden.Editor
             GiftScreen giftScreen;
             HelpScreen helpScreen;
             LoanScreen loanScreen;
+            PeaceScreen peaceScreen;
             OutcomeScreen outcomeScreen;
             BuildUi(config, square, disc, heart, shopArt, prisonArt, jobArt, out hud, out stickView, out kitHud, out escaped, out kitScreen, out shop,
-                out homeScreen, out levelsScreen, out jobsScreen, out jobScreens, out giftScreen, out helpScreen, out loanScreen, out outcomeScreen);
+                out homeScreen, out levelsScreen, out jobsScreen, out jobScreens, out giftScreen, out helpScreen, out loanScreen, out peaceScreen, out outcomeScreen);
 
             // Asleep until the game opens it, so the level's own world is the only one drawn before that.
             var prison = Child(game, "Prison");
@@ -137,6 +138,7 @@ namespace Hidden.Editor
             Set(home, "gift", giftScreen);
             Set(home, "help", helpScreen);
             Set(home, "loan", loanScreen);
+            Set(home, "peace", peaceScreen);
             Set(home, "outcome", outcomeScreen);
             BuildEventSystem();
 
@@ -163,7 +165,7 @@ namespace Hidden.Editor
 
         static void BuildUi(HiddenConfig config, Sprite square, Sprite disc, Sprite heart, ShopArtSet shopArt, PrisonArtSet prisonArt, JobArtSet jobArt,
             out Hud hud, out StickView stickView, out KitHud kitHud, out EscapedScreen escaped, out KitScreen kitScreen, out ShopScreen shop,
-            out HomeScreen homeScreen, out LevelsScreen levelsScreen, out JobsScreen jobsScreen, out JobScreen[] jobScreens, out GiftScreen giftScreen, out HelpScreen helpScreen, out LoanScreen loanScreen,
+            out HomeScreen homeScreen, out LevelsScreen levelsScreen, out JobsScreen jobsScreen, out JobScreen[] jobScreens, out GiftScreen giftScreen, out HelpScreen helpScreen, out LoanScreen loanScreen, out PeaceScreen peaceScreen,
             out OutcomeScreen outcomeScreen)
         {
             ViewConfig view = config.view;
@@ -307,6 +309,8 @@ namespace Hidden.Editor
             helpScreen.gameObject.SetActive(false);
             loanScreen = FullScreen<LoanScreen>(canvasObject, "Loan", config, square, font, shopArt, prisonArt);
             loanScreen.gameObject.SetActive(false);
+            peaceScreen = FullScreen<PeaceScreen>(canvasObject, "Peace", config, square, font, shopArt, prisonArt);
+            peaceScreen.gameObject.SetActive(false);
             outcomeScreen = FullScreen<OutcomeScreen>(canvasObject, "Outcome", config, square, font, shopArt, prisonArt);
             outcomeScreen.gameObject.SetActive(false);
 

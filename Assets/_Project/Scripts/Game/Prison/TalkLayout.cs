@@ -13,6 +13,10 @@ namespace Hidden.Game
         // Pixels per art unit of the drawings.
         public const float WindowUnit = 8f;
         public const float PointerUnit = 4f;
+        // The five trust marks in the name row: each one's size and the step between them.
+        public const float MarkWidth = 47f;
+        public const float MarkHeight = 31f;
+        public const float MarkPitch = 58f;
 
         protected const float Side = 48f;
         protected const float Inner = ConceptWidth - 2f * Side;
@@ -27,20 +31,22 @@ namespace Hidden.Game
         const float TitleWidth = 500f;
         const float BalanceWidth = 370f;
         const float SkirtingHeight = 30f;
-        const float FeetX = 540f;
+        const float MarksGap = 24f;
+        // The pointer stands this far left of his feet.
+        const float PointerLeftOfFeet = 46f;
         // The glow and the shadow under him, per pixel of his art unit.
-        const float SpotHalfWidth = 26.875f;
-        const float SpotHalfHeight = 6.5f;
-        const float ShadowHalfWidth = 14f;
-        const float ShadowHalfHeight = 3.25f;
+        protected const float SpotHalfWidth = 26.875f;
+        protected const float SpotHalfHeight = 6.5f;
+        protected const float ShadowHalfWidth = 14f;
+        protected const float ShadowHalfHeight = 3.25f;
         const float SpotAboveFeet = 12f;
         const float SpeechInset = 44f;
         const float NameY = 30f;
         const float NameHeight = 48f;
         const float WordsY = 84f;
         const float WordsAboveBottom = 28f;
-        const float PointerX = 494f;
 
+        readonly float feetX;
         readonly float width;
         readonly float height;
         readonly float columnX;
@@ -55,8 +61,9 @@ namespace Hidden.Game
         // Pixels per art unit of the prisoner, already in this screen's own size.
         public float FigureUnit { get; }
 
-        protected TalkLayout(float width, float height, float floorY, float floorHeight, float feetY, float figureUnit, float speechY, float speechHeight)
+        protected TalkLayout(float width, float height, float floorY, float floorHeight, float feetY, float figureUnit, float speechY, float speechHeight, float feetX = 540f)
         {
+            this.feetX = feetX;
             this.width = width;
             this.height = height;
             this.floorY = floorY;
@@ -80,26 +87,37 @@ namespace Hidden.Game
         public Box Skirting => Across(floorY - SkirtingHeight, SkirtingHeight);
         public Box Floor => Across(floorY, floorHeight);
         // The points where a drawing's own pivot goes have no size.
-        public Box Feet => At(FeetX, feetY, 0f, 0f);
-        public Box Spot => Under(SpotHalfWidth, SpotHalfHeight);
-        public Box FootShadow => Under(ShadowHalfWidth, ShadowHalfHeight);
+        public Box Feet => At(feetX, feetY, 0f, 0f);
+        public Box Spot => Under(feetX, SpotHalfWidth, SpotHalfHeight);
+        public Box FootShadow => Under(feetX, ShadowHalfWidth, ShadowHalfHeight);
 
         public Box Speech => At(Side, speechY, Inner, speechHeight);
         // The pieces of the speech are measured from its own corner.
-        public Box SpeechPointer => Inside(PointerX, 0f, 0f, 0f);
-        public Box SpeechName => Inside(SpeechInset, NameY, Inner - 2f * SpeechInset, NameHeight);
+        public Box SpeechPointer => Inside(feetX - PointerLeftOfFeet, 0f, 0f, 0f);
+        public Box SpeechName => Inside(SpeechInset, NameY, Inner - 2f * SpeechInset - MarksWidth - MarksGap, NameHeight);
+        // The trust marks end at the name row's right inset, in the row's middle.
+        public Box Marks => Inside(Inner - SpeechInset - MarksWidth, NameY + (NameHeight - MarkHeight) / 2f, MarksWidth, MarkHeight);
         public Box SpeechWords => Inside(SpeechInset, WordsY, Inner - 2f * SpeechInset, speechHeight - WordsY - WordsAboveBottom);
 
-        Box Under(float halfWidth, float halfHeight)
+        static float MarksWidth => (TrustMarks.Count - 1) * MarkPitch + MarkWidth;
+
+        protected Box Under(float x, float halfWidth, float halfHeight)
         {
             float artUnit = FigureUnit / Unit;
-            return At(FeetX - halfWidth * artUnit, feetY - SpotAboveFeet - halfHeight * artUnit, 2f * halfWidth * artUnit, 2f * halfHeight * artUnit);
+            return At(x - halfWidth * artUnit, feetY - SpotAboveFeet - halfHeight * artUnit, 2f * halfWidth * artUnit, 2f * halfHeight * artUnit);
         }
 
         // The stage's flat colours reach both edges on a screen wider than the concept.
         Box Across(float y, float h) => new Box(0f, y * Unit, width, h * Unit);
 
         protected Box At(float x, float y, float w, float h) => new Box(columnX + x * Unit, y * Unit, w * Unit, h * Unit);
+
+        // From a place on the floor plan to the screen's right edge, however wide the screen is.
+        protected Box ToTheEdge(float x, float y, float h)
+        {
+            Box from = At(x, y, 0f, h);
+            return new Box(from.X, from.Y, width - from.X, from.H);
+        }
 
         protected Box Inside(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
 

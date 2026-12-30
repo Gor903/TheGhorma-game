@@ -10,6 +10,19 @@ namespace Hidden.Tests.Game
     {
         const int MostCopies = 40;
 
+        // The pieces of his face and arms are made only for a man who feels something.
+        public static bool HasMood(Component screen) => Named(screen, "Mood") != null;
+
+        public static int SteamShown(Component screen)
+        {
+            int shown = 0;
+            foreach (Image image in screen.GetComponentsInChildren<Image>())
+                if (image.name.StartsWith("Steam") && image.enabled) shown++;
+            return shown;
+        }
+
+        public static Transform Named(Component screen, string name) => screen.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == name);
+
         public static void EveryTextFits(Component screen)
         {
             Canvas.ForceUpdateCanvases();

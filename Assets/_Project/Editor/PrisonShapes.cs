@@ -8,7 +8,8 @@ namespace Hidden.Editor
     // The prison home, its people, the jobs and the laundry, on an atlas of their own; furniture is drawn at half the concept's pixels.
     public static class PrisonShapes
     {
-        public const int AtlasSize = 2048;
+        public const int AtlasWidth = 2048;
+        public const int AtlasHeight = 2560;
         public const int PixelsPerUnit = 6;
 
         const float NoClip = float.PositiveInfinity;
@@ -16,6 +17,30 @@ namespace Hidden.Editor
 
         // The word that names each neighbour's sprites, in the roster's order after the player.
         public static readonly string[] Neighbours = { "nico", "tom", "slick", "doc", "sam", "red", "rookie", "chef", "ed" };
+
+        static readonly string[] Bearded = { "tom", "sam" };
+
+        // The colour of the mouth as it is seen, over a beard where there is one.
+        public static string MouthOf(string name)
+        {
+            switch (name)
+            {
+                case "nico": return "#3d2214";
+                case "slick":
+                case "chef": return "#7a4a2f";
+                case "sam": return "#5a3524";
+                case "rookie": return "#6b3f25";
+                default: return "#8a5a42";
+            }
+        }
+
+        public static string BrowOf(string name) => name == "tom" ? "#8d9099" : "#1b120c";
+
+        // A bare dark eye is lost on the darkest faces once it has to show a feeling.
+        public static bool HasEyeWhites(string name) => name == "nico" || name == "sam";
+
+        // Between the glasses and the hair, and out from under the cap.
+        public static float BrowUpOf(string name) => name == "doc" ? 1.5f : name == "rookie" ? -0.5f : 0f;
 
         internal static Rgba H(string hex) => Rgba.Hex(hex);
 
@@ -52,20 +77,19 @@ namespace Hidden.Editor
         }
 
         public static IReadOnlyList<PartArt> All() => People().Concat(Props()).Concat(Cell()).Concat(Jobs()).Concat(Laundry()).Concat(Things()).Concat(Signs())
+            .Concat(Moods()).Concat(PrisonerShapes.Scared())
             .Concat(FigureShapes.All().Where(p => p.Name.StartsWith("officer_", StringComparison.Ordinal))).ToList();
 
         static IEnumerable<PartArt> People()
         {
             return Person("nico", "#7d4c2e", "#643a22", "#704328", "#17100b", "#3d2214")
                 .Concat(Person("tom", "#dcae8c", "#c2926f", "#c99573", "#b9bcc4", "#8a5a42",
-                    new ShapePath(-9.6f, -6).Quad(-9, 3.5f, 0, 3.5f).Quad(9, 3.5f, 9.6f, -6).Quad(6, -4, 4, -4).To(-4, -4).Quad(-6, -4, -9.6f, -6).Fill(H("#b9bcc4")),
-                    R(-2, -2.5f, 4, 1, 0, "#8a5a42")))
+                    new ShapePath(-9.6f, -6).Quad(-9, 3.5f, 0, 3.5f).Quad(9, 3.5f, 9.6f, -6).Quad(6, -4, 4, -4).To(-4, -4).Quad(-6, -4, -9.6f, -6).Fill(H("#b9bcc4"))))
                 .Concat(Person("slick", "#c58d62", "#a9744d", "#b57f56", "#a8682a", "#7a4a2f",
                     new ShapePath(-4, -4).Quad(0, -6.6f, 4, -4).Quad(0, -4.8f, -4, -4).Fill(H("#7a4a1c"))))
                 .Concat(Person("doc", "#e0b08a", "#c8966f", "#d3a37c", "#5b4a3a", "#8a5a42", Glasses()))
                 .Concat(Person("sam", "#54321f", "#402515", "#4a2b1a", "#0d0907", "#2a170c",
-                    new ShapePath(-9.6f, -6).Quad(-9, 3, 0, 3).Quad(9, 3, 9.6f, -6).Quad(6, -4.6f, 4, -4.6f).To(-4, -4.6f).Quad(-6, -4.6f, -9.6f, -6).Fill(H("#0d0907")),
-                    R(-2, -2.5f, 4, 1, 0, "#5a3524")))
+                    new ShapePath(-9.6f, -6).Quad(-9, 3, 0, 3).Quad(9, 3, 9.6f, -6).Quad(6, -4.6f, 4, -4.6f).To(-4, -4.6f).Quad(-6, -4.6f, -9.6f, -6).Fill(H("#0d0907"))))
                 .Concat(Person("red", "#e6b897", "#cf9d7b", "#d9aa88", "#c4501f", "#8a5a42",
                     new ShapePath(-11, -10).Quad(-13, -23, 0, -23.5f).Quad(13, -23, 11, -10).Quad(8, -16, 2, -15).To(-11, -10).Fill(H("#c4501f"))))
                 .Concat(Person("rookie", "#a56b43", "#8a5633", "#965f3a", "#1e130c", "#6b3f25",
@@ -80,13 +104,17 @@ namespace Hidden.Editor
         {
             string id = "inmate_" + name + "_";
             // The concept's own head: dark round eyes straight on the skin, whatever the skin is.
-            var head = new List<Shape>
+            IEnumerable<Shape> Head(bool face)
             {
-                E(-10.5f, -8, 2, 2.6f, ear), E(10.5f, -8, 2, 2.6f, ear), E(0, -9, 10.5f, 10.5f, skin), E(0, -9, 10.5f, 10.5f, hair, -12),
-                R(-2.5f, -2.5f, 5, 1.2f, 0.6f, mouth), E(-4, -7.5f, 1.5f, 1.7f, "#222222"), E(4, -7.5f, 1.5f, 1.7f, "#222222"),
-            };
-            head.AddRange(worn);
-            yield return new PartArt(id + "head", head);
+                var head = new List<Shape> { E(-10.5f, -8, 2, 2.6f, ear), E(10.5f, -8, 2, 2.6f, ear), E(0, -9, 10.5f, 10.5f, skin), E(0, -9, 10.5f, 10.5f, hair, -12) };
+                if (face) head.AddRange(new[] { R(-2.5f, -2.5f, 5, 1.2f, 0.6f, mouth), E(-4, -7.5f, 1.5f, 1.7f, "#222222"), E(4, -7.5f, 1.5f, 1.7f, "#222222") });
+                head.AddRange(worn);
+                // A beard covers the mouth, so it is drawn again on top.
+                if (face && Bearded.Contains(name)) head.Add(R(-2, -2.5f, 4, 1, 0, MouthOf(name)));
+                return head;
+            }
+            yield return new PartArt(id + "head", Head(true));
+            yield return new PartArt(id + "bare", Head(false));
             yield return new PartArt(id + "neck", new[] { R(-3.5f, -31, 7, 7, 0, shade) });
             yield return new PartArt(id + "nearHand", new[] { E(0, 22, 3.5f, 3.5f, skin) });
             yield return new PartArt(id + "farHand", new[] { E(0, 22, 3.5f, 3.5f, shade) });
@@ -248,8 +276,50 @@ namespace Hidden.Editor
             });
         }
 
+        // Faces to lay on the bare heads, with the pivot where a mouth or a brow is held, and the bent sleeves, which hang from their joint.
+        static IEnumerable<PartArt> Moods()
+        {
+            yield return new PartArt("mood_eyes", new[] { E(-4, -7.5f, 1.5f, 1.7f, "#222222"), E(4, -7.5f, 1.5f, 1.7f, "#222222") });
+            yield return new PartArt("mood_eyesWhite", new[]
+            {
+                E(-4, -7.5f, 2, 1.9f, "#efe6da"), E(4, -7.5f, 2, 1.9f, "#efe6da"), E(-4, -7.5f, 1.3f, 1.4f, "#1c1512"), E(4, -7.5f, 1.3f, 1.4f, "#1c1512"),
+            });
+            yield return new PartArt("mood_brow", new[] { R(-2.1f, -0.55f, 4.2f, 1.1f, 0.5f, "#ffffff") });
+            yield return new PartArt("mood_smile", Stroke("#ffffff", 1.05f, -2.5f, -0.7f, -1.25f, 0.27f, 0, 0.6f, 1.25f, 0.27f, 2.5f, -0.7f));
+            yield return new PartArt("mood_frown", Stroke("#ffffff", 1.05f, -2.5f, 0.7f, -1.25f, -0.27f, 0, -0.6f, 1.25f, -0.27f, 2.5f, 0.7f));
+            yield return new PartArt("mood_flat", new[] { R(-2.5f, -0.55f, 5, 1.1f, 0.55f, "#ffffff") });
+            yield return new PartArt("mood_open", new[] { E(0, 0, 2.4f, 2.5f, "#4a1f18") });
+            Shape grin = E(0, 0, 2.7f, 2.5f, "#4a1f18");
+            yield return new PartArt("mood_grin", new[] { grin, R(-1.6f, -1.85f, 3.2f, 1.4f, 0.4f, "#f5efe6").Inside(grin) });
+            yield return new PartArt("mood_armLine", Sleeve(4.05f, "#a94a12"));
+            yield return new PartArt("mood_armNear", Sleeve(3.4f, "#E8701F"));
+            yield return new PartArt("mood_armFar", Sleeve(3.4f, "#c65e1c"));
+        }
+
+        static Shape[] Sleeve(float radius, string color) => new[] { R(-radius, -radius, 2 * radius, MoodRig.BoneLength + 2 * radius, radius, color) };
+
+        static Shape Star(string color, float outer, float inner)
+        {
+            var points = new float[20];
+            for (int i = 0; i < 10; i++)
+            {
+                double a = Math.PI * (i / 5.0 - 0.5);
+                float reach = i % 2 == 0 ? outer : inner;
+                points[2 * i] = reach * (float)Math.Cos(a);
+                points[2 * i + 1] = reach * (float)Math.Sin(a);
+            }
+            return Poly(color, points);
+        }
+
         static IEnumerable<PartArt> Signs()
         {
+            // White, to take the colour of what it counts.
+            yield return new PartArt("sign_mark", new[] { R(-12, -8, 24, 16, 5, "#ffffff") });
+            yield return new PartArt("sign_star", new[] { Star("#ffffff", 14f, 6.3f) });
+            yield return new PartArt("sign_present", new[]
+            {
+                R(-13, -8, 26, 20, 2, "#7a5cc4"), R(-15, -12, 30, 7, 2, "#957be0"), R(-2.5f, -12, 5, 24, 0, "#FFD98A"), E(-4, -14, 4, 2.6f, "#FFD98A"), E(4, -14, 4, 2.6f, "#FFD98A"),
+            });
             // The tail points right, to a prisoner standing on that side; the other row flips it.
             yield return new PartArt("sign_letter", Bubble().Concat(new[]
             {

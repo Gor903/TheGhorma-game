@@ -11,6 +11,9 @@ namespace Hidden.Game
         // In the roster's order after the player.
         public InmateArt[] inmates = new InmateArt[0];
         public CharacterArt officer = new CharacterArt();
+        public MoodArt mood = new MoodArt();
+        // One per skin tone of the player.
+        public ScaredArt[] scared = new ScaredArt[0];
         public Sprite cell_bed;
         public Sprite cell_ownBed;
         public Sprite cell_locker;
@@ -33,6 +36,9 @@ namespace Hidden.Game
         public Sprite sign_bubble;
         public Sprite sign_bill;
         public Sprite sign_pointer;
+        public Sprite sign_mark;
+        public Sprite sign_star;
+        public Sprite sign_present;
         public Sprite thing_radio;
         public Sprite thing_letter;
         public Sprite thing_book;
@@ -85,15 +91,22 @@ namespace Hidden.Game
         public Sprite nearHand;
         public Sprite farHand;
         public Sprite prop;
+        // The head without a face, for a mood to lay its own on.
+        public Sprite bare;
+        public Color mouth;
+        public Color brow;
+        public bool whites;
+        // How much higher his brows sit; lower is negative.
+        public float browUp;
 
-        // The plain prisoner with this man's neck and hands and head.
-        public DressedArt Dress(DressedArt plain)
+        // The plain prisoner with this man's neck and hands and head; the moods are only for where he shows how he feels.
+        public DressedArt Dress(DressedArt plain, MoodArt moods = null)
         {
             var layers = (WearSprites[])plain.layers.Clone();
             layers[(int)WearLayer.Neck] = new WearSprites(neck, neck, neck);
             layers[(int)WearLayer.NearHand] = new WearSprites(nearHand, nearHand, nearHand);
             layers[(int)WearLayer.FarHand] = new WearSprites(farHand, farHand, farHand);
-            return new DressedArt(plain.body.WithHead(head), layers);
+            return new DressedArt(plain.body.WithHead(head), layers, null, moods == null ? null : new MoodSprites(this, moods));
         }
     }
 }

@@ -54,7 +54,7 @@ namespace Hidden.Core
             PayField, SaveFields.Text(Pay), FoundField, SaveFields.Text(Found));
 
         // Never throws; damage can only make the pay smaller than the highest one.
-        public static HelpRecord Load(string text, HelpDef economy)
+        public static HelpRecord Load(string text, int mostPay)
         {
             var record = new HelpRecord();
             var fields = new SaveFields(text);
@@ -65,7 +65,7 @@ namespace Hidden.Core
                 record.Room = room;
                 record.Thing = thing;
                 record.Level = level;
-                record.Pay = Math.Min(pay, economy.max);
+                record.Pay = Math.Min(pay, mostPay);
                 record.Found = found;
             }
             else if (SaveFields.CanKeep(text)) record.unread = text;

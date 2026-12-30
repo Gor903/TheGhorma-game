@@ -30,6 +30,8 @@ namespace Hidden.Game
         Vector2 laidOut;
         bool built;
         int pay;
+        // What the end says when the job is done for nothing, or null when it pays.
+        string freeDone;
         int pointer = NoPointer;
         int shownSeconds = -1;
         int shownCount;
@@ -52,6 +54,8 @@ namespace Hidden.Game
         public Button BackButton { get; private set; }
         public Button OkButton { get; private set; }
         public string CountText => count.text;
+        public string PayText => payText.text;
+        public bool PayBillShown => payBill.enabled;
         public string SecondsText => seconds.text;
         public string OkText => okLabel.text;
         public bool HintVisible => hint.gameObject.activeSelf;
@@ -107,13 +111,15 @@ namespace Hidden.Game
             built = false;
         }
 
-        public void Open(JobTask task, int payment)
+        // A job for nothing says so where the pay stands, and ends with the words it is given.
+        public void Open(JobTask task, int payment, string freeWords = null)
         {
             if (!built) Build();
             built = true;
             IsHolding = false;
             SetTask(task);
             pay = payment;
+            freeDone = freeWords;
             ended = task.Over;
             pointer = NoPointer;
             gameObject.SetActive(true);
@@ -247,10 +253,18 @@ namespace Hidden.Game
             ShowCounter();
             shownSeconds = -1;
             ShowSeconds();
-            payText.text = MoneyText.Gain(pay);
+            payText.text = freeDone == null ? MoneyText.Gain(pay) : Strings.Get(Strings.Key.JobFree);
+            payBill.enabled = freeDone == null;
             PlacePayBill();
-            hint.text = Strings.Get(HintKey, Running.Total);
+            hint.text = freeDone == null ? Strings.Get(HintKey, Running.Total) : HowTo(Strings.Get(HintKey, Running.Total));
             ShowEnd();
+        }
+
+        // The first line says how it is played and the second what it pays, which a job for nothing must not promise.
+        static string HowTo(string words)
+        {
+            int end = words.IndexOf('\n');
+            return end < 0 ? words : words.Substring(0, end);
         }
 
         // The pay can differ from the one announced, when a new day began during the job.
@@ -273,7 +287,7 @@ namespace Hidden.Game
         void ShowCounter()
         {
             shownCount = Running.Count;
-            count.text = Running.Done ? Strings.Get(DoneKey, MoneyText.Of(pay))
+            count.text = Running.Done ? freeDone ?? Strings.Get(DoneKey, MoneyText.Of(pay))
                 : Running.TimeUp ? Strings.Get(Strings.Key.JobTimeUp) : Strings.Get(CountKey, Running.Count, Running.Total);
             Box bar = frameLayout.Bar;
             bool any = BarShare > 0f;
