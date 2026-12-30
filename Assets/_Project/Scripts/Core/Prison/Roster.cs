@@ -18,6 +18,15 @@ namespace Hidden.Core
         public static IReadOnlyList<string> Ids => Names;
         public static IReadOnlyList<string> NameKeys => Keys;
 
+        static readonly string[] Stories =
+        {
+            null, Strings.Key.StoryNico, Strings.Key.StoryTom, Strings.Key.StorySlick, Strings.Key.StoryDoc,
+            Strings.Key.StorySam, Strings.Key.StoryRed, Strings.Key.StoryRookie, Strings.Key.StoryChef, Strings.Key.StoryEd,
+        };
+
+        // What a prisoner tells a friend.
+        public static string Story(int room) => Strings.Get(Stories[room]);
+
         public static string Name(int room) => Strings.Get(Keys[room]);
 
         // The prisoner's room; false for the player himself and for a name this build does not know.

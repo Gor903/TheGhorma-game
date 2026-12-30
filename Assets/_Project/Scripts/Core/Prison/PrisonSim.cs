@@ -20,8 +20,8 @@ namespace Hidden.Core
         int leftRoom = Nobody;
         // The bed's screen was just closed; it opens again only after the player has stepped away.
         bool leftBed;
-        // Friends who already made their noise since the player came home from a level.
-        readonly bool[] covered = new bool[PrisonMap.Rooms];
+        // How often each friend made a noise since the player came home from a level.
+        readonly int[] covered = new int[PrisonMap.Rooms];
         float untilSnitch;
 
         public PrisonMap Map { get; }
@@ -125,7 +125,7 @@ namespace Hidden.Core
         void Snitch(int room, float dt)
         {
             if (!Guard.Called) SnitchRoom = CoverRoom = Nobody;
-            if (SnitchRoom != Nobody && !maker.Angry(SnitchRoom)) SnitchRoom = Nobody;
+            if (SnitchRoom != Nobody && (maker.Quiet || !maker.Angry(SnitchRoom))) SnitchRoom = Nobody;
             if (room != 0 || Guard.State != OfficerState.Calm) return;
             int teller = Teller();
             if (teller == Nobody) return;
@@ -140,9 +140,20 @@ namespace Hidden.Core
         // The angry prisoner nearest to the player's cell, or -1.
         int Teller()
         {
-            for (int room = 1; maker != null && room < PrisonMap.Rooms; room++)
+            if (maker == null || maker.Quiet) return Nobody;
+            for (int room = 1; room < PrisonMap.Rooms; room++)
                 if (room != ThingRoom && maker.Angry(room)) return room;
             return Nobody;
+        }
+
+        // Whom the player stands beside with nothing else going on, so he may ask for a favor or hear a story; -1 for nobody.
+        public int BesideRoom
+        {
+            get
+            {
+                int room = State == PrisonState.Walking ? Map.RoomAt(PlayerPosition) : Nobody;
+                return room > 0 && Vec2.Distance(PlayerPosition, Map.Prisoner(room)) <= config.reachDistance ? room : Nobody;
+            }
         }
 
         // The friend who would make a noise now, the one furthest from the player; -1 when nobody can.
@@ -160,7 +171,7 @@ namespace Hidden.Core
                 float way = Map.Front(room).Y - y;
                 float distance = Math.Abs(way);
                 // Too near, or past the player, and the noise would bring the guard to him.
-                if (covered[room] || !maker.Covers(room) || distance < stealth.officer.range || outside && way * guard < 0f) continue;
+                if (covered[room] >= maker.Noises || !maker.Covers(room) || distance < stealth.officer.range || outside && way * guard < 0f) continue;
                 if (best != Nobody && distance <= furthest) continue;
                 best = room;
                 furthest = distance;
@@ -173,7 +184,7 @@ namespace Hidden.Core
         {
             int room = CoverFrom();
             if (room == Nobody || !Guard.Call(Map.Front(room), maker.Relations.cover.holdSeconds)) return false;
-            covered[room] = true;
+            covered[room]++;
             SnitchRoom = Nobody;
             CoverRoom = room;
             return true;

@@ -7,6 +7,8 @@ namespace Hidden.Core
     {
         readonly TileKind[] tiles;
         readonly List<Cell> exits = new List<Cell>();
+        // A strong friend has pushed the heavy doors open.
+        public bool DoorsOpen { get; private set; }
 
         public int Width { get; }
         public int Height { get; }
@@ -21,13 +23,13 @@ namespace Hidden.Core
             tiles = new TileKind[width * height];
         }
 
-        // Rows are listed top first; '#' wall, '.' floor, 'C' crate, 's' shadow, 'P' start, 'E' exit.
-        public static GridMap Parse(string[] rowsTopFirst)
+        // Rows are listed top first; '#' wall, '.' floor, 'C' crate, 's' shadow, 'P' start, 'E' exit, 'D' heavy door.
+        public static GridMap Parse(string[] rowsTopFirst, bool doorsOpen = false)
         {
             if (rowsTopFirst == null || rowsTopFirst.Length == 0) throw new ArgumentException("Map has no rows.");
             int width = rowsTopFirst[0].Length;
             if (width == 0) throw new ArgumentException("Map rows are empty.");
-            var map = new GridMap(width, rowsTopFirst.Length);
+            var map = new GridMap(width, rowsTopFirst.Length) { DoorsOpen = doorsOpen };
             for (int row = 0; row < rowsTopFirst.Length; row++)
             {
                 string line = rowsTopFirst[row];
@@ -55,6 +57,7 @@ namespace Hidden.Core
                 case 's': return TileKind.Shadow;
                 case 'P': return TileKind.Start;
                 case 'E': return TileKind.Exit;
+                case 'D': return TileKind.Door;
                 default: throw new ArgumentException("Unknown map character '" + c + "' at row " + row + ", column " + column + ".");
             }
         }
@@ -66,7 +69,7 @@ namespace Hidden.Core
         public bool IsBlocked(Cell c)
         {
             TileKind k = At(c);
-            return k == TileKind.Wall || k == TileKind.Crate;
+            return k == TileKind.Wall || k == TileKind.Crate || k == TileKind.Door && !DoorsOpen;
         }
 
         public bool IsShadow(Cell c) => At(c) == TileKind.Shadow;

@@ -35,6 +35,11 @@ namespace Hidden.Core
         // He makes a noise for the player when asked.
         internal bool Covers(int room) => save.Trust.Of(room) >= save.Economy.relations.cover.trust;
 
+        internal int Noises => save.Noises;
+
+        // Nobody tells on the player today.
+        internal bool Quiet => save.Protected;
+
         internal RelationsDef Relations => save.Economy.relations;
 
         // The accepted request takes one of the bubbles' places, since it shows one once the thing is found.
@@ -49,6 +54,7 @@ namespace Hidden.Core
             {
                 case LetterKind.Help: return !save.Help.Active && levels.Count > 0;
                 case LetterKind.Loan: return !save.Loan.Active && save.Economy.loan.Of(Roster.Ids[room]) != null && save.Money >= save.Economy.loan.Smallest;
+                case LetterKind.Protection: return room == save.ProtectorRoom && save.NeedsProtection;
                 default: return true;
             }
         }
@@ -58,9 +64,11 @@ namespace Hidden.Core
             LettersDef shares = save.Economy.letters;
             int help = Can(LetterKind.Help, room) ? shares.help : 0;
             int loan = Can(LetterKind.Loan, room) ? shares.loan : 0;
-            int roll = rng.Next(shares.job + help + loan);
+            int protection = Can(LetterKind.Protection, room) ? shares.protection : 0;
+            int roll = rng.Next(shares.job + help + loan + protection);
             if (roll < help) FillHelp(offer);
-            else if (roll < help + loan) FillLoan(offer, room, rng.NextDouble() < save.Economy.loan.Of(Roster.Ids[room]).paysShare);
+            else if (roll < help + loan) FillLoan(offer, room, rng.NextDouble() < Relations.PaysShare(save.Economy.loan.Of(Roster.Ids[room]).paysShare, save.Trust.Of(room)));
+            else if (roll < help + loan + protection) FillProtection(offer);
             else FillJob(offer);
         }
 
@@ -68,6 +76,7 @@ namespace Hidden.Core
         {
             if (kind == LetterKind.Help) FillHelp(offer);
             else if (kind == LetterKind.Loan) FillLoan(offer, room, willPay);
+            else if (kind == LetterKind.Protection) FillProtection(offer);
             else FillJob(offer, job);
         }
 
@@ -76,6 +85,12 @@ namespace Hidden.Core
         {
             offer.Kind = LetterKind.Job;
             offer.Job = job ?? jobs[rng.Next(jobs.Count)];
+        }
+
+        void FillProtection(Offer offer)
+        {
+            offer.Kind = LetterKind.Protection;
+            offer.Pay = Relations.protection.price;
         }
 
         void FillHelp(Offer offer)

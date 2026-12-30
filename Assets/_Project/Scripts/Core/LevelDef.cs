@@ -19,6 +19,9 @@ namespace Hidden.Core
         // Where the level check lets a bottle land.
         public CellDef[] lures;
 
+        // A friend comes along, and both must reach the exit.
+        public bool together;
+
         public bool NeedsItems => needs != null && needs.Length > 0;
 
         // Returns every authoring problem found, or an empty list when the level is usable.
@@ -29,6 +32,7 @@ namespace Hidden.Core
             if (!LevelRecord.CanHold(id)) problems.Add("id must be lower case letters, digits and underscores, or a win cannot be saved");
             if (!(fastSeconds >= 0f)) problems.Add("fastSeconds must not be negative");
             ValidateNeeds(grid, problems);
+            if (together && NeedsItems) problems.Add("a level for two cannot need items, which its check does not use");
             if (slots == null) return problems;
             for (int i = 0; i < slots.Length; i++)
             {
@@ -79,7 +83,7 @@ namespace Hidden.Core
                     char c = line[col];
                     if (c == 'P') starts++;
                     else if (c == 'E') exits++;
-                    else if ("#.Cs".IndexOf(c) < 0) problems.Add("map row " + row + ", column " + col + " has unknown tile '" + c + "'");
+                    else if ("#.CsD".IndexOf(c) < 0) problems.Add("map row " + row + ", column " + col + " has unknown tile '" + c + "'");
                 }
             }
             if (starts != 1) problems.Add("map needs exactly one start tile, found " + starts);

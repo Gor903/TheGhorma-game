@@ -161,6 +161,7 @@ namespace Hidden.Core
             {
                 Above(problems, "letters.job", letters.job);
                 if (letters.help < 0 || letters.loan < 0) problems.Add("letters.help and letters.loan must not be negative");
+                if (letters.protection < 0) problems.Add("letters.protection must not be negative");
             }
 
             if (relations == null) problems.Add("relations is missing");
@@ -330,6 +331,8 @@ namespace Hidden.Core
         public int job;
         public int help;
         public int loan;
+        // Only from the one who protects, and only while somebody is angry.
+        public int protection;
     }
 
     // Money sold for real money; the shown price is the fake store's, a player build asks the real one.
