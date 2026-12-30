@@ -308,5 +308,22 @@ namespace Hidden.Tests.Core
             Assert.AreEqual(ShopButton.TakeOff, shop.Button);
             Assert.AreEqual("Red scarf is yours!", said);
         }
+
+        [Test]
+        public void ThePrivacyLine_IsOnlyOnTheMoneyTab_AndOnlyWhereRequired()
+        {
+            shop.Open(ShopTab.Money);
+            Assert.IsFalse(shop.PrivacyShown);
+            shop.OpenPrivacy();
+            Assert.AreEqual(0, ads.PrivacyShows);
+
+            ads.Privacy = true;
+            Assert.IsTrue(shop.PrivacyShown);
+            shop.OpenPrivacy();
+            Assert.AreEqual(1, ads.PrivacyShows);
+
+            shop.SelectTab(Caps);
+            Assert.IsFalse(shop.PrivacyShown);
+        }
     }
 }

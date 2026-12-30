@@ -2,6 +2,12 @@ name: android release bundle
 
 on:
   workflow_dispatch:
+    inputs:
+      kind:
+        description: "release: signed bundle with live ads; adtest: an APK of another package with Google's test ads"
+        type: choice
+        options: [release, adtest]
+        default: release
 
 concurrency:
   group: android-release
@@ -24,6 +30,7 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Unpack and check the upload key
+        if: inputs.kind == 'release'
         env:
           KEYSTORE_BASE64: ${{ secrets.HIDDEN_KEYSTORE_BASE64 }}
           HIDDEN_KEYSTORE_PASS: ${{ secrets.HIDDEN_KEYSTORE_PASS }}
@@ -60,6 +67,7 @@ jobs:
           restore-keys: library-android-
 
       - name: Build the signed bundle
+        if: inputs.kind == 'release'
         env:
           UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
           UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
@@ -68,13 +76,29 @@ jobs:
           HIDDEN_KEYSTORE_PASS: ${{ secrets.HIDDEN_KEYSTORE_PASS }}
           HIDDEN_KEY_ALIAS: ${{ secrets.HIDDEN_KEY_ALIAS }}
           HIDDEN_KEY_PASS: ${{ secrets.HIDDEN_KEY_PASS }}
+          HIDDEN_ADMOB_APP_ID: ${{ secrets.HIDDEN_ADMOB_APP_ID }}
+          HIDDEN_ADMOB_REWARDED_MONEY_ID: ${{ secrets.HIDDEN_ADMOB_REWARDED_MONEY_ID }}
+          HIDDEN_ADMOB_REWARDED_ITEM_ID: ${{ secrets.HIDDEN_ADMOB_REWARDED_ITEM_ID }}
         run: |
           docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
             -v "$RUNNER_TEMP/signing:/signing:ro" \
             -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
             -e HIDDEN_KEYSTORE=/signing/upload.keystore \
             -e HIDDEN_KEYSTORE_PASS -e HIDDEN_KEY_ALIAS -e HIDDEN_KEY_PASS \
+            -e HIDDEN_ADMOB_APP_ID -e HIDDEN_ADMOB_REWARDED_MONEY_ID -e HIDDEN_ADMOB_REWARDED_ITEM_ID \
             "$UNITY_IMAGE" tools/ci_unity.sh release
+
+      - name: Build the ad test
+        if: inputs.kind == 'adtest'
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_SERIAL: ${{ secrets.UNITY_SERIAL }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        run: |
+          docker run --rm --shm-size=2g -v "$PWD:/project" -w /project \
+            -e CI -e UNITY_LICENSE -e UNITY_SERIAL -e UNITY_EMAIL -e UNITY_PASSWORD \
+            "$UNITY_IMAGE" tools/ci_unity.sh adtest
 
       - name: Drop the upload key
         if: always()
@@ -84,7 +108,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          name: hidden-aab-${{ github.sha }}
-          path: Build/hidden.aab
+          name: hidden-${{ inputs.kind == 'release' && 'aab' || 'adtest' }}-${{ github.sha }}
+          path: ${{ inputs.kind == 'release' && 'Build/hidden.aab' || 'Build/hidden-adtest.apk' }}
           retention-days: 7
           if-no-files-found: warn

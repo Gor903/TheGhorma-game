@@ -4,12 +4,17 @@ using System.Linq;
 
 namespace Hidden.Editor
 {
-    // A bundle without these libraries still builds and runs, only with no trusted day, so the gradle template is checked as text.
+    // A bundle without these libraries still builds and runs, only with no trusted day or no ads, so the gradle template is checked as text.
     public static class AndroidDependencies
     {
         public const string MainTemplatePath = "Assets/Plugins/Android/mainTemplate.gradle";
 
-        public static readonly string[] Required = { "com.google.android.gms:play-services-time:16.0.1" };
+        public static readonly string[] Required =
+        {
+            "com.google.android.gms:play-services-time:16.0.1",
+            "com.google.android.gms:play-services-ads:25.6.0",
+            "com.google.android.ump:user-messaging-platform:4.0.0",
+        };
 
         public static List<string> Missing(string gradle)
         {

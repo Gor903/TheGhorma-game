@@ -84,5 +84,16 @@ namespace Hidden.Tests.Core
 
             Assert.AreEqual("C", order);
         }
+
+        [Test]
+        public void WithoutRealAds_ThereIsNoPrivacyChoice()
+        {
+            foreach (IAdService service in new IAdService[] { new NullAdService(), new EditorAdService() })
+            {
+                Assert.IsFalse(service.PrivacyRequired);
+                Assert.DoesNotThrow(service.ShowPrivacy);
+                Assert.DoesNotThrow(() => service.Tick(1f, true));
+            }
+        }
     }
 }

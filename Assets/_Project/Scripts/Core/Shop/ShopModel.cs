@@ -29,6 +29,8 @@ namespace Hidden.Core
         public bool AdOffered => ads.Offers;
         // The ad card of the money tab is the one the button is about.
         public bool AdChosen { get; private set; }
+        // The line under the money tab, only where the law gives the player a choice to change.
+        public bool PrivacyShown => Tab == ShopTab.Money && ads.PrivacyRequired;
         // Null while the day is unknown.
         public int? AdsLeft => save.AdsLeft;
         public int AdPay => save.Economy.ads.pay;
@@ -129,6 +131,11 @@ namespace Hidden.Core
         {
             Shown = Worn;
             SelectTab(tab ?? Tabs[0]);
+        }
+
+        public void OpenPrivacy()
+        {
+            if (PrivacyShown) ads.ShowPrivacy();
         }
 
         public void Close()

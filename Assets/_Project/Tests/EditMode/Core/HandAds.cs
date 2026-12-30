@@ -8,6 +8,10 @@ namespace Hidden.Tests.Core
     public sealed class HandAds : IAdService
     {
         public bool Ready = true;
+        public bool Privacy;
+        public int PrivacyShows;
+        public int Ticks;
+        public bool Quiet;
         public int Shows;
         public Action Rewarded;
         public Action Closed;
@@ -16,10 +20,20 @@ namespace Hidden.Tests.Core
 
         public bool Offers => true;
 
+        public bool PrivacyRequired => Privacy;
+
         public event Action ReadinessChanged;
 
         public void Init()
         {
+        }
+
+        public void ShowPrivacy() => PrivacyShows++;
+
+        public void Tick(float seconds, bool quiet)
+        {
+            Ticks++;
+            Quiet = quiet;
         }
 
         public bool IsReady(AdSpot spot) => Ready;
