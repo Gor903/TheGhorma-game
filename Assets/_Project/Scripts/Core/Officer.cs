@@ -23,6 +23,7 @@ namespace Hidden.Core
         float lookFrom;
         bool facingSighting;
         bool onlyHeard;
+        bool called;
         float aimedSeconds;
         float stoppedSeconds;
         float stoppedFor;
@@ -99,12 +100,16 @@ namespace Hidden.Core
             onlyHeard = nothingSeen;
         }
 
+        // Somebody's call is what he is looking into, and he has seen nothing since.
+        public bool Called => State == OfficerState.Suspicious && called;
+
         // Somebody calls him over, and he stands there for that long; false when he has better things to do.
         public bool Call(Vec2 at, float seconds)
         {
             if (Stopped || State == OfficerState.Alert) return false;
             Hear(at);
             searchFor = seconds;
+            called = true;
             return true;
         }
 
@@ -247,6 +252,7 @@ namespace Hidden.Core
         {
             State = OfficerState.Suspicious;
             onlyHeard = false;
+            called = false;
             facingSighting = false;
             walker.GoTo(Pose.Position, lastSeen);
             lookSeconds = 0f;

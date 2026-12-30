@@ -260,6 +260,35 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void WhatWasTold_IsKeptPerNote()
+        {
+            PlayerSave save = Load("1|trust=told:1,nico:3");
+            Assert.AreEqual((true, false), (save.Trust.Knows(HomeNote.Trust), save.Trust.Knows(HomeNote.Snitch)));
+            save.Tell(HomeNote.Snitch);
+            save.Tell(HomeNote.Snitch);
+            Assert.AreEqual(1, store.Saves);
+            StringAssert.Contains("told:3", store.Text);
+            Assert.AreEqual((true, true, false), (Again().Trust.Knows(HomeNote.Trust), Again().Trust.Knows(HomeNote.Snitch), Again().Trust.Knows(HomeNote.Cover)));
+        }
+
+        [Test]
+        public void ToldBitsOfANewerBuild_AreKept()
+        {
+            PlayerSave save = Load("1|trust=told:65,nico:3");
+            save.Tell(HomeNote.Cover);
+            StringAssert.Contains("told:69", store.Text);
+        }
+
+        [Test]
+        public void AnOldSave_HasReadNothingNew()
+        {
+            PlayerSave save = Load("1|trust=told:1,ed:4");
+            Assert.AreEqual(
+                (true, false, false, false, false),
+                (save.Trust.Knows(HomeNote.Trust), save.Trust.Knows(HomeNote.Snitch), save.Trust.Knows(HomeNote.Cover), save.Trust.Knows(HomeNote.Hearts), save.Trust.Knows(HomeNote.Cheaper)));
+        }
+
+        [Test]
         public void WhatTrustIs_IsToldOnce()
         {
             PlayerSave save = Load("1|trust=done:4,nico:3");

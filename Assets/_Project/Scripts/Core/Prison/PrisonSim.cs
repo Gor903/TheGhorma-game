@@ -7,6 +7,8 @@ namespace Hidden.Core
     public sealed class PrisonSim
     {
         const int Nobody = -1;
+        // Two of his ranges away, he can turn round without seeing a player who is just stepping out.
+        const float FarRanges = 2f;
 
         readonly PrisonConfig config;
         readonly StealthConfig stealth;
@@ -122,12 +124,14 @@ namespace Hidden.Core
         // Only while the player is in his own cell, so the guard is never called onto him in the corridor; the wait starts over once the guard walks his round again.
         void Snitch(int room, float dt)
         {
-            if (Guard.State != OfficerState.Suspicious) SnitchRoom = CoverRoom = Nobody;
+            if (!Guard.Called) SnitchRoom = CoverRoom = Nobody;
+            if (SnitchRoom != Nobody && !maker.Angry(SnitchRoom)) SnitchRoom = Nobody;
             if (room != 0 || Guard.State != OfficerState.Calm) return;
             int teller = Teller();
             if (teller == Nobody) return;
             untilSnitch -= dt;
             if (untilSnitch > 0f) return;
+            if (Math.Abs(Guard.Pose.Position.Y - Map.Front(0).Y) < FarRanges * stealth.officer.range) return;
             SnitchDef snitch = maker.Relations.snitch;
             untilSnitch = snitch.everySeconds;
             if (Guard.Call(Map.Front(0), snitch.holdSeconds)) SnitchRoom = teller;
@@ -137,7 +141,7 @@ namespace Hidden.Core
         int Teller()
         {
             for (int room = 1; maker != null && room < PrisonMap.Rooms; room++)
-                if (maker.Angry(room)) return room;
+                if (room != ThingRoom && maker.Angry(room)) return room;
             return Nobody;
         }
 
@@ -145,13 +149,19 @@ namespace Hidden.Core
         public int CoverFrom()
         {
             int best = Nobody;
-            if (maker == null || State != PrisonState.Walking || Guard.Stopped || Guard.State == OfficerState.Alert) return best;
+            if (maker == null || State != PrisonState.Walking || CoverRoom != Nobody || Guard.Stopped || Guard.State == OfficerState.Alert) return best;
             int here = Map.RoomAt(PlayerPosition);
+            bool outside = here == PrisonMap.Corridor;
+            float y = outside ? PlayerPosition.Y : Map.Front(here).Y;
+            float guard = Guard.Pose.Position.Y - y;
             float furthest = 0f;
             for (int room = 1; room < PrisonMap.Rooms; room++)
             {
-                float distance = Math.Abs(Map.Front(room).Y - PlayerPosition.Y);
-                if (room == here || covered[room] || !maker.Covers(room) || best != Nobody && distance <= furthest) continue;
+                float way = Map.Front(room).Y - y;
+                float distance = Math.Abs(way);
+                // Too near, or past the player, and the noise would bring the guard to him.
+                if (covered[room] || !maker.Covers(room) || distance < stealth.officer.range || outside && way * guard < 0f) continue;
+                if (best != Nobody && distance <= furthest) continue;
                 best = room;
                 furthest = distance;
             }

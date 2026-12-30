@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hidden.Core;
 using NUnit.Framework;
@@ -77,6 +78,45 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void TheSnitch_WaitsUntilTheGuardIsFarFromThePlayersDoor()
+        {
+            PlayerSave save = Load("1");
+            PrisonSim sim = Sim(save);
+            float last = sim.Guard.Pose.Position.Y;
+            RestUntil(sim, () =>
+            {
+                float y = sim.Guard.Pose.Position.Y;
+                bool up = y > last;
+                last = y;
+                return y > 14f && up;
+            });
+            save.Disappoint(Slick);
+            RestUntil(sim, () => sim.SnitchRoom == Slick);
+            Assert.AreEqual(Slick, sim.SnitchRoom);
+            Assert.GreaterOrEqual(Math.Abs(sim.Guard.Pose.Position.Y - sim.Map.Front(0).Y), 7f);
+        }
+
+        [Test]
+        public void TheOneWhoseThingHeCarries_DoesNotTell()
+        {
+            PrisonSim sim = Sim(Load("1|trust=slick:0|help=who:slick,what:radio,where:level01,pay:13,found:1"));
+            RestUntil(sim, () => sim.Guard.State != OfficerState.Calm, 60f);
+            Assert.AreEqual((OfficerState.Calm, -1), (sim.Guard.State, sim.SnitchRoom));
+        }
+
+        [Test]
+        public void Peace_EndsTheSnitching()
+        {
+            PlayerSave save = Load("1|money=cash:50|trust=slick:0");
+            PrisonSim sim = Sim(save);
+            RestUntil(sim, () => sim.SnitchRoom == Slick);
+            Assert.AreEqual(Slick, sim.SnitchRoom);
+            Assert.IsTrue(save.MakePeace(Slick));
+            sim.Tick(Vec2.Zero, Dt);
+            Assert.AreEqual(-1, sim.SnitchRoom);
+        }
+
+        [Test]
         public void AFriend_DrawsTheGuardToHisDoor_Once()
         {
             PrisonSim sim = Sim(Load("1|trust=ed:3"));
@@ -98,9 +138,55 @@ namespace Hidden.Tests.Core
             PrisonSim sim = Sim(Load("1|trust=ed:3,tom:5,nico:2"));
             Assert.AreEqual(Ed, sim.CoverFrom());
             sim.Cover();
+            RestUntil(sim, () => sim.CoverRoom == -1);
             Assert.AreEqual(Tom, sim.CoverFrom());
             sim.Cover();
             Assert.AreEqual((Tom, -1), (sim.CoverRoom, sim.CoverFrom()), "Nico does not trust him enough");
+        }
+
+        [Test]
+        public void AFriendAcrossTheCorridor_IsNotAsked()
+        {
+            Assert.AreEqual(-1, Sim(Load("1|trust=nico:5")).CoverFrom());
+            Assert.AreEqual(Tom, Sim(Load("1|trust=nico:5,tom:3")).CoverFrom());
+        }
+
+        [Test]
+        public void ASecondPress_SpendsNobody()
+        {
+            PrisonSim sim = Sim(Load("1|trust=ed:3,tom:5"));
+            Assert.IsTrue(sim.Cover());
+            Assert.AreEqual(-1, sim.CoverFrom());
+            Assert.IsFalse(sim.Cover());
+            RestUntil(sim, () => sim.CoverRoom == -1);
+            Assert.AreEqual(Tom, sim.CoverFrom());
+        }
+
+        [Test]
+        public void InTheCorridor_NoFriendCallsTheGuardThroughHim()
+        {
+            PrisonSim sim = Sim(Load("1|trust=ed:3"));
+            int ticks = 0;
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Door(0), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Front(0).Y), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Front(2).Y), ref ticks));
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, sim.Map.Door(2), ref ticks));
+            RestUntil(sim, () => sim.Guard.Pose.Position.Y > 18f);
+            Assert.AreEqual(Ed, sim.CoverFrom(), "in a doorway he is safe, and Ed is the way he walks away");
+            Assert.IsTrue(PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Front(2).Y), ref ticks));
+            Assert.AreEqual(-1, sim.CoverFrom(), "Ed is past the guard, so the noise would bring him through the player");
+        }
+
+        [Test]
+        public void AGlimpse_EndsTheCover()
+        {
+            PrisonSim sim = Sim(Load("1|trust=ed:3"));
+            Assert.IsTrue(sim.Cover());
+            int ticks = 0;
+            PrisonWalker.WalkTo(sim, new Vec2(sim.Map.CorridorX, sim.Map.Door(0).Y), ref ticks);
+            RestUntil(sim, () => !sim.Guard.Called);
+            sim.Tick(Vec2.Zero, Dt);
+            Assert.AreEqual(-1, sim.CoverRoom);
         }
 
         [Test]
@@ -173,6 +259,34 @@ namespace Hidden.Tests.Core
             PlayerSave save = Load("1|trust=nico:5,tom:5");
             Assert.AreEqual((0, false), (save.ExtraHearts, save.HasSkill(Nico)));
             Assert.AreEqual(13, save.Price(KitItem.Knife));
+        }
+
+        [Test]
+        public void TheGiver_IsNamed_OnlyWhileHeGives()
+        {
+            PlayerSave both = Load("1|trust=doc:4,slick:4");
+            Assert.AreEqual((Doc, Slick, 30), (both.HeartsFrom, both.DiscountFrom, both.PercentOff));
+            PlayerSave neither = Load("1|trust=doc:3,slick:3");
+            Assert.AreEqual((0, 0, 0), (neither.HeartsFrom, neither.DiscountFrom, neither.PercentOff));
+
+            PlayerSave save = Load("1|trust=doc:4");
+            save.Disappoint(Doc);
+            Assert.AreEqual(0, save.HeartsFrom);
+            save.FinishJob(JobCatalogue.Laundry, Doc);
+            Assert.AreEqual(Doc, save.HeartsFrom);
+        }
+
+        [Test]
+        public void Befriend_OnlyRaises()
+        {
+            var store = new MemoryWardrobeStore { Text = "1" };
+            var save = new PlayerSave(store, TestEconomy.Def());
+            save.Befriend(Ed, 4);
+            Assert.AreEqual((4, 1), (save.Trust.Of(Ed), store.Saves));
+            save.Befriend(Ed, 2);
+            Assert.AreEqual(4, save.Trust.Of(Ed));
+            save.Befriend(Ed, 9);
+            Assert.AreEqual(TrustRecord.Most, save.Trust.Of(Ed));
         }
 
         [Test]

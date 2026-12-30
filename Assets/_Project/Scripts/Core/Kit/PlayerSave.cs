@@ -45,7 +45,7 @@ namespace Hidden.Core
             gift = GiftRecord.Load(Wardrobe.Gift);
             paid = PaidRecord.Load(Wardrobe.Paid);
             Trust = TrustRecord.Load(Wardrobe.Trust, economy.relations);
-            wallet.PercentOff = () => Skill(s => s.percentOff);
+            wallet.PercentOff = () => PercentOff;
             // His good name never falls, so no request was ever taken on at a higher bonus than today's.
             Help = HelpRecord.Load(Wardrobe.Help, RelationsDef.Raise(economy.help.max, Bonus));
             ads = AdRecord.Load(Wardrobe.Ads);
@@ -237,6 +237,25 @@ namespace Hidden.Core
             return false;
         }
 
+        // Who gives more hearts or a lower price now, or no room.
+        public int HeartsFrom => Giver(s => s.hearts > 0);
+        public int DiscountFrom => Giver(s => s.percentOff > 0);
+        public int PercentOff => Skill(s => s.percentOff);
+
+        int Giver(Func<SkillDef, bool> gives)
+        {
+            foreach (SkillDef skill in Economy.relations.skills)
+                if (gives(skill) && Roster.TryRoom(skill.id, out int room) && HasSkill(room)) return room;
+            return NoRoom;
+        }
+
+        // For the editor's menu; the game itself raises trust one job at a time.
+        public void Befriend(int room, int trust)
+        {
+            while (Trust.Of(room) < Math.Min(trust, TrustRecord.Most)) Trust.Raise(room);
+            Write();
+        }
+
         int Skill(Func<SkillDef, int> of)
         {
             int sum = 0;
@@ -260,10 +279,13 @@ namespace Hidden.Core
         }
 
         // What trust is was explained, which happens once.
-        public void TellOfTrust()
+        public void TellOfTrust() => Tell(HomeNote.Trust);
+
+        // Each note is read once.
+        public void Tell(HomeNote note)
         {
-            if (Trust.Told) return;
-            Trust.Told = true;
+            if (Trust.Knows(note)) return;
+            Trust.Tell(note);
             Write();
         }
 

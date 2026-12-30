@@ -4,6 +4,9 @@ using System.Globalization;
 
 namespace Hidden.Core
 {
+    // What the home screen explains once; each one's place is its bit in the save, so never reorder them.
+    public enum HomeNote { Trust, Snitch, Cover, Hearts, Cheaper }
+
     // How much each prisoner trusts the player and how many of their jobs he finished; its part of the save text reads "done:7,nico:3,tom:0".
     public sealed class TrustRecord
     {
@@ -25,8 +28,15 @@ namespace Hidden.Core
         // Jobs and requests finished for any prisoner; it never falls.
         public int Done { get; private set; }
 
+        // The notes already read, one bit each.
+        int told;
+
         // The player has read what trust is.
-        public bool Told { get; internal set; }
+        public bool Told => Knows(HomeNote.Trust);
+
+        public bool Knows(HomeNote note) => (told & 1 << (int)note) != 0;
+
+        internal void Tell(HomeNote note) => told |= 1 << (int)note;
 
         // Trust that moved and back to the start still needs telling, so it counts the names, not the values.
         public bool NeedsTelling => !Told && (Done > 0 || names.Count > 0);
@@ -66,7 +76,7 @@ namespace Hidden.Core
         {
             var entries = new List<string>();
             if (Done > 0) entries.Add(DoneWord + ValueSeparator + Text(Done));
-            if (Told) entries.Add(ToldWord + ValueSeparator + Text(1));
+            if (told > 0) entries.Add(ToldWord + ValueSeparator + Text(told));
             for (int i = 0; i < names.Count; i++) entries.Add(names[i] + ValueSeparator + Text(values[i]));
             return string.Join(EntrySeparator.ToString(), entries);
         }
@@ -90,7 +100,7 @@ namespace Hidden.Core
                 }
                 if (words[0] == ToldWord)
                 {
-                    record.Told |= number > 0;
+                    record.told |= number;
                     continue;
                 }
                 int at = record.names.IndexOf(words[0]);

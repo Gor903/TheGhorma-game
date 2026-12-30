@@ -180,6 +180,42 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void ACall_IsOver_WhenHeSeesThePlayer()
+        {
+            var officer = At(2.5f, 4.5f, 0f);
+            var spot = new Vec2(4.5f, 4.5f);
+            Assert.IsTrue(officer.Call(spot, 8f));
+            Assert.IsTrue(officer.Called);
+            RunUntil(officer, Away, 0f, () => Vec2.Distance(officer.Pose.Position, spot) < 1e-4f);
+            Assert.IsTrue(officer.Called);
+            officer.Tick(officer.Pose.Position + Vec2.FromDegrees(officer.Pose.Facing) * 2f, 1f, Dt);
+            Assert.AreEqual((OfficerState.Suspicious, false), (officer.State, officer.Called));
+        }
+
+        [Test]
+        public void AnOrdinaryNoise_AfterACall_IsSearchedAsBefore()
+        {
+            var officer = At(2.5f, 4.5f, 0f);
+            var spot = new Vec2(4.5f, 4.5f);
+            officer.Call(spot, 8f);
+            Until(officer, OfficerState.Calm, Away, 0f);
+            Assert.IsFalse(officer.Called);
+            officer.Hear(spot);
+            Assert.IsFalse(officer.Called);
+            RunUntil(officer, Away, 0f, () => Vec2.Distance(officer.Pose.Position, spot) < 1e-4f);
+            float min = 0f, max = 0f;
+            float t = RunUntil(officer, Away, 0f, () =>
+            {
+                min = Math.Min(min, officer.Pose.Facing);
+                max = Math.Max(max, officer.Pose.Facing);
+                return officer.State == OfficerState.Returning;
+            });
+            Assert.AreEqual(Config.officer.searchSeconds, t, 3 * Dt);
+            Assert.AreEqual(Config.officer.lookAroundDegrees, max, 1f);
+            Assert.AreEqual(-Config.officer.lookAroundDegrees, min, 1f);
+        }
+
+        [Test]
         public void Suspicious_ANewSighting_RestartsTheSearch()
         {
             var officer = At(2.5f, 4.5f, 0f);
