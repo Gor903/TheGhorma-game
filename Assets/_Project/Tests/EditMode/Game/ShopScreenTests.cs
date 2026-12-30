@@ -610,6 +610,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheGhorma_PlaysInThePreview_WhileHeIsSeenFromTheFront()
         {
+            model.SelectTab(ItemSlot.Extra);
             Tap(Catalogue.Ghorma);
             screen.Tick(1f);
             Assert.IsTrue(Plays);
