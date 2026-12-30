@@ -138,6 +138,7 @@ namespace Hidden.Game
             home.MoneyOnSale = () => ShopModel.SellsMoney;
             home.MoneyRequested += OpenMoneyFromLevels;
             home.LevelRequested += Play;
+            home.TogetherRequested += PlayTogether;
             home.KitRequested += OpenKit;
             home.ShopRequested += OpenShop;
         }

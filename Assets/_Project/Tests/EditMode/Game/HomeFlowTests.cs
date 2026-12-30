@@ -1082,7 +1082,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheNotes_ComeOneByOne_InOrder_WithAPause()
         {
-            Boot("1|money=cash:40|trust=told:129,ed:4,doc:5,slick:5");
+            Boot("1|money=cash:40|trust=told:262273,ed:4,doc:5,slick:5");
             controller.Frame(Tick);
             Assert.AreEqual((true, "Quiet Ed can help you"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
             StringAssert.Contains("Press \"Ask Quiet Ed for help\"", home.Screen.NoteText);
@@ -1104,7 +1104,7 @@ namespace Hidden.Tests.Game
             home.Screen.NoteOkButton.onClick.Invoke();
             Run(8f);
             Assert.IsFalse(home.Screen.NoteOpen);
-            StringAssert.Contains("told:157", store.Text);
+            StringAssert.Contains("told:262301", store.Text);
         }
 
         [Test]
@@ -1265,6 +1265,88 @@ namespace Hidden.Tests.Game
             home.Friend.OkButton.onClick.Invoke();
             controller.Frame(Tick);
             Assert.IsFalse(home.Friend.IsOpen || home.Screen.TalkShown, "there is nothing left to talk about");
+        }
+
+        const string FullFriend = "1|money=cash:40|trust=told:524287,nico:5";
+
+        void TalkToAFullFriend(string more = "")
+        {
+            GameController.SeedOverride = Seed;
+            StandBesideNico(FullFriend + more);
+            home.Screen.TalkButton.onClick.Invoke();
+            home.Friend.Step(1f);
+        }
+
+        [Test]
+        public void EscapeWithNico_ExplainsOnce_ThenStarts()
+        {
+            TalkToAFullFriend();
+            home.Friend.TogetherButton.onClick.Invoke();
+            Assert.AreEqual((true, 0), (home.IsOpen, controller.Friend), "first the rules");
+            StringAssert.Contains("You must both get out.", home.Friend.RulesText);
+            home.Friend.Step(1f);
+            home.Friend.GoButton.onClick.Invoke();
+            Assert.AreEqual((false, false, 1), (home.IsOpen, home.Friend.IsOpen, controller.Friend));
+            Assert.IsNotNull(controller.Sim.Friend);
+
+            TalkToAFullFriend("|ties=free_ed:1");
+            home.Friend.TogetherButton.onClick.Invoke();
+            Assert.AreEqual((false, false, 1), (home.IsOpen, home.Friend.IsOpen, controller.Friend), "whoever got out once knows the rules");
+        }
+
+        [Test]
+        public void NotNow_GoesBackToTheTalk()
+        {
+            TalkToAFullFriend();
+            home.Friend.TogetherButton.onClick.Invoke();
+            home.Friend.Step(1f);
+            home.Friend.NotNowButton.onClick.Invoke();
+            Assert.AreEqual((true, true, 0), (home.IsOpen, home.Friend.IsOpen, controller.Friend));
+            Assert.AreEqual("", home.Friend.RulesText);
+            Assert.IsTrue(home.Friend.TogetherButton.gameObject.activeSelf);
+            home.Friend.BackButton.onClick.Invoke();
+            Assert.IsFalse(home.Blocked);
+        }
+
+        [Test]
+        public void TheTalkButton_StaysForAFullFriend()
+        {
+            StandBesideNico(FullFriend + "|ties=owe_nico:1,story_nico:1");
+            home.Screen.TalkButton.onClick.Invoke();
+            Assert.IsTrue(home.Friend.TogetherButton.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void TheNoteAboutEscaping_ComesOnce()
+        {
+            Boot("1|money=cash:40|trust=told:262143,nico:5");
+            controller.Frame(Tick);
+            Assert.AreEqual((true, "Escape with Nico"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("he wants to escape with you", home.Screen.NoteText);
+            StringAssert.Contains("Talk to Nico", home.Screen.NoteText);
+            home.Screen.NoteOkButton.onClick.Invoke();
+            StringAssert.Contains("told:524287", store.Text);
+            controller.StartAttempt(Seed);
+            controller.GoHome();
+            Run(8f);
+            Assert.IsFalse(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void BigSamsDoors_AreExplained()
+        {
+            Boot("1|money=cash:40|trust=told:393215,sam:5");
+            controller.Frame(Tick);
+            Assert.AreEqual((true, "Big Sam is your best friend"), (home.Screen.NoteOpen, home.Screen.NoteTitleText));
+            StringAssert.Contains("heavy doors", home.Screen.NoteText);
+        }
+
+        [Test]
+        public void TheFavorNote_WaitsForAFriendWithSomethingToGive()
+        {
+            Boot("1|money=cash:40|trust=told:524159,nico:5|ties=owe_nico:1,story_nico:1");
+            Run(8f);
+            Assert.IsFalse(home.Screen.NoteOpen, "he only wants to escape");
         }
 
         [Test]

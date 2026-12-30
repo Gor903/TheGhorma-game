@@ -360,7 +360,10 @@ namespace Hidden.Core
         }
 
         // Whether there is anything to talk about with him; asked every frame, so it makes nothing.
-        public bool CanTalk(int room) => FavorFrom(room).HasValue || HasStory(room);
+        public bool CanTalk(int room) => HasSomething(room) || EscapesWith(room);
+
+        // A thing or a story that is still his to give.
+        public bool HasSomething(int room) => FavorFrom(room).HasValue || HasStory(room);
 
         public int ProtectorRoom => Roster.TryRoom(Economy.relations.protection.id, out int room) ? room : NoRoom;
 

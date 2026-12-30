@@ -27,6 +27,7 @@ namespace Hidden.Game
             new SkillNote { Note = HomeNote.Noise, Key = Strings.Key.SkillNoise, Of = s => s.noises, Number = p => p.Noises },
             new SkillNote { Note = HomeNote.Name, Key = Strings.Key.SkillName, Of = s => s.doneMore, Number = p => p.DoneTimes },
             new SkillNote { Note = HomeNote.Envelope, Key = Strings.Key.SkillEnvelope, Of = s => s.envelopePercent, Number = p => p.EnvelopePercent },
+            new SkillNote { Note = HomeNote.Doors, Key = Strings.Key.SkillDoors, Of = s => s.doors, Number = p => 0 },
         };
 
         [SerializeField] HiddenConfig config;
@@ -76,6 +77,8 @@ namespace Hidden.Game
 
         // The place in the list of the level he starts, from 0.
         public event Action<int> LevelRequested;
+        // The room of the prisoner he escapes with.
+        public event Action<int> TogetherRequested;
         public event Action KitRequested;
         public event Action ShopRequested;
         public event Action MoneyRequested;
@@ -192,6 +195,8 @@ namespace Hidden.Game
             screen.TalkRequested += AskToTalk;
             friend.FavorPressed += TakeFavor;
             friend.StoryPressed += HearStory;
+            friend.TogetherPressed += AskToEscape;
+            friend.TogetherAgreed += GoTogether;
             friend.PayPressed += PayProtection;
             friend.WorkPressed += WorkForProtection;
             friend.RefusePressed += RefuseProtection;
@@ -232,6 +237,8 @@ namespace Hidden.Game
             screen.TalkRequested -= AskToTalk;
             friend.FavorPressed -= TakeFavor;
             friend.StoryPressed -= HearStory;
+            friend.TogetherPressed -= AskToEscape;
+            friend.TogetherAgreed -= GoTogether;
             friend.PayPressed -= PayProtection;
             friend.WorkPressed -= WorkForProtection;
             friend.RefusePressed -= RefuseProtection;
@@ -411,6 +418,21 @@ namespace Hidden.Game
             if (save.HearStory(friend.Room)) friend.ShowStory();
         }
 
+        // The rules are read once, before the first escape with anybody.
+        void AskToEscape()
+        {
+            if (save.Ties.EscapedBefore) GoTogether();
+            else friend.ShowRules();
+        }
+
+        void GoTogether()
+        {
+            int room = friend.Room;
+            if (!save.EscapesWith(room)) return;
+            friend.Hide();
+            TogetherRequested?.Invoke(room);
+        }
+
         void LeaveFriend()
         {
             HideFriend();
@@ -480,7 +502,7 @@ namespace Hidden.Game
             (helped, other) = save.Gossip;
             if (Untold(HomeNote.Gossip) && other > 0 && !screen.PopShown(other))
                 return Say(HomeNote.Gossip, Strings.Get(Strings.Key.GossipTitle), Strings.Get(Strings.Key.NoteGossip, Roster.Name(helped), Roster.Name(other)));
-            return !extraTold && (TellOfFavor() || TellOfSkill());
+            return !extraTold && (TellOfFavor() || TellOfSkill() || TellOfEscaping());
         }
 
         bool TellOfFavor()
@@ -488,7 +510,7 @@ namespace Hidden.Game
             if (!Untold(HomeNote.Favor)) return false;
             for (int room = 1; room < PrisonMap.Rooms; room++)
             {
-                if (!save.CanTalk(room)) continue;
+                if (!save.HasSomething(room)) continue;
                 extraTold = true;
                 return Say(HomeNote.Favor, Strings.Get(Strings.Key.FavorTitle, Roster.Name(room)), Strings.Get(Strings.Key.FavorNote, Roster.Name(room)), Strings.Get(Strings.Key.FavorNoteEnd));
             }
@@ -503,6 +525,19 @@ namespace Hidden.Game
                 if (room == 0) continue;
                 extraTold = true;
                 return Say(skill.Note, Strings.Get(Strings.Key.SkillNoteTitle, Roster.Name(room)), Strings.Get(skill.Key, skill.Number(save)), Strings.Get(Strings.Key.SkillNoteEnd));
+            }
+            return false;
+        }
+
+        bool TellOfEscaping()
+        {
+            if (!Untold(HomeNote.Together)) return false;
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+            {
+                if (!save.EscapesWith(room)) continue;
+                extraTold = true;
+                string name = Roster.Name(room);
+                return Say(HomeNote.Together, Strings.Get(Strings.Key.TogetherAsk, name), Strings.Get(Strings.Key.TogetherNote, name), Strings.Get(Strings.Key.FavorNote, name));
             }
             return false;
         }

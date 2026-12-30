@@ -63,7 +63,7 @@ namespace Hidden.Core
         }
 
         // From a cell at a step of the level's clock, with the cameras off between two steps; the route starts at that cell.
-        internal SolveResult Search(IReadOnlyList<EnemySpec> enemies, Cell start, int firstStep, int camerasOffFrom, int camerasOffTo)
+        public SolveResult Search(IReadOnlyList<EnemySpec> enemies, Cell start, int firstStep, int camerasOffFrom, int camerasOffTo)
         {
             blindFrom = camerasOffFrom;
             blindTo = camerasOffTo;

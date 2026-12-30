@@ -172,6 +172,16 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void OneWhoGoesAlong_CanAlwaysBeTalkedTo()
+        {
+            PlayerSave save = Load("1|trust=ed:4|ties=owe_ed:1,story_ed:1");
+            Assert.AreEqual((false, true), (save.HasSomething(Ed), save.CanTalk(Ed)));
+            save = Load("1|trust=ed:3");
+            Assert.AreEqual((true, true), (save.HasSomething(Ed), save.CanTalk(Ed)));
+            Assert.IsFalse(save.CanTalk(-1) || save.CanTalk(0));
+        }
+
+        [Test]
         public void AskingAboutTies_DoesNotAllocate()
         {
             PlayerSave save = Load("1|trust=ed:3|ties=guard:100,story_tom:1");

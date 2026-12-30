@@ -126,6 +126,9 @@ namespace Hidden.Tests.Core
             Assert.AreEqual("Only your friend Big Sam can open the heavy door.", Strings.Get(Strings.Key.HintDoorShut));
             Assert.AreEqual("Big Sam opened the heavy door. It is a short way.", Strings.Get(Strings.Key.HintDoorOpen));
             Assert.AreEqual("In all", Strings.Get(Strings.Key.RewardTotal));
+            Assert.AreEqual("Escape with Nico", Strings.Get(Strings.Key.TogetherAsk, "Nico"));
+            Assert.AreEqual("Let's go!", Strings.Get(Strings.Key.TogetherGo));
+            Assert.AreEqual("Nico trusts you fully. Now he wants to escape with you.", Strings.Get(Strings.Key.TogetherNote, "Nico"));
         }
 
         [Test]

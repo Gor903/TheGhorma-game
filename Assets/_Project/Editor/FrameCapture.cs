@@ -140,6 +140,11 @@ namespace Hidden.Editor
         const int PopTicks = 40;
         const float TalkSeconds = 1f;
         const int SamRoom = 5;
+        const string UntoldEscape = AsksMoney + "|trust=told:262143,nico:5";
+        const string FriendlyEdFully = AsksMoney + "|trust=told:524287,ed:5";
+        const float ShortWaySeconds = 14f;
+        const int StopTicks = 45;
+        const int StopEvery = 10;
         const string UntoldStealing = AsksMoney + "|trust=told:522239,nico:5";
         const int TalkTicks = 60;
         const int StoryTicks = 120;
@@ -710,13 +715,34 @@ namespace Hidden.Editor
             controller.GoHome();
         }
 
+        // How the prison offers it: his talk with all three buttons, the rules under the longest name, and the note.
+        static void CaptureOffer(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            HomeController home = BesideNico(controller, canvas, FriendlyNico);
+            home.Screen.TalkButton.onClick.Invoke();
+            FriendScreen talk = home.Friend;
+            if (!talk.TogetherButton.gameObject.activeSelf || !talk.FavorButton.gameObject.activeSelf || !talk.StoryButton.gameObject.activeSelf)
+                throw new InvalidOperationException("Nico does not offer all three.");
+            Pair(directory, "262-together-talk", "263-together-talk-9x16", controller, canvas, camera, home);
+
+            // His cell is no short walk, so his screen is opened by hand.
+            home = BindHome(controller, canvas, FriendlyEdFully, out _);
+            home.Friend.OpenTalk(EdRoom);
+            home.Friend.Step(TalkSeconds);
+            home.Friend.TogetherButton.onClick.Invoke();
+            if (home.Friend.RulesText.Length == 0) throw new InvalidOperationException("Ed explains nothing.");
+            Pair(directory, "264-together-rules", "265-together-rules-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, UntoldEscape, out _);
+            RunUntil(controller, () => home.Screen.NoteOpen, "the note about escaping together");
+            Pair(directory, "266-together-note", "267-together-note-9x16", controller, canvas, camera, home);
+        }
+
         // The level for two: the start, the button's two faces, the open door and both ends. The game's own save is only a memory here.
         static void CaptureTogether(string directory, GameController controller, Canvas canvas, Camera camera)
         {
-            controller.Save.ForgetRelations();
-            controller.Save.Befriend(EdRoom, TrustRecord.Most);
-            controller.PlayTogether(EdRoom);
-            if (controller.Friend != EdRoom) throw new InvalidOperationException("Ed did not come along.");
+            CaptureOffer(directory, controller, canvas, camera);
+            ComeAlong(controller, EdRoom);
             LevelPair(directory, "268-together-start", "269-together-start-9x16", controller, canvas, camera, () => Ticks(controller, SettleTicks));
 
             foreach (KitItem item in new[] { KitItem.Bottle, KitItem.Jammer })
@@ -771,7 +797,23 @@ namespace Hidden.Editor
                 rows.Add(new RewardLine(RewardKind.Together, controller.Save.Economy.relations.together.pay));
                 controller.Escaped.Show(new LevelReward(rows));
             });
+
+            // The one who looks most like the player.
+            ComeAlong(controller, NicoRoom);
+            LevelPair(directory, "282-together-nico", "283-together-nico-9x16", controller, canvas, camera, () =>
+            {
+                Quiet(controller);
+                WalkOn(controller, new Cell(6, 1));
+            });
             controller.GoHome();
+        }
+
+        static void ComeAlong(GameController controller, int room)
+        {
+            controller.Save.ForgetRelations();
+            controller.Save.Befriend(room, TrustRecord.Most);
+            controller.PlayTogether(room);
+            if (controller.Friend != room) throw new InvalidOperationException(Roster.Name(room) + " did not come along.");
         }
 
         // Each shape gets its own try, since the buttons are laid out for the screen it starts on.
@@ -898,6 +940,9 @@ namespace Hidden.Editor
                 ticks++;
                 controller.HomeAdvance(Vec2.Zero, Tick);
             }, home);
+
+            // Last, because it starts the game anew.
+            CaptureEscape(sequence, controller);
         }
 
         // The walk to Nico, the talk, his story and the way back out of it.
@@ -939,6 +984,61 @@ namespace Hidden.Editor
             });
             if (controller.Sim.Outcome != Outcome.Playing && controller.Sim.Outcome != Outcome.Won) throw new InvalidOperationException("The way out did not hold.");
             controller.GoHome();
+        }
+
+        // Both on the promised way of the first short level, with one stop in a shadow when that still gets them out unnoticed.
+        static void CaptureEscape(string sequence, GameController controller)
+        {
+            ComeAlong(controller, NicoRoom);
+            ulong seed = 1;
+            controller.StartAttempt(seed);
+            while (controller.UsedFallbackSeed || controller.Level.Solution.Seconds > ShortWaySeconds)
+            {
+                if (++seed > MostFirstSeeds) throw new InvalidOperationException("No level for two is that short.");
+                controller.StartAttempt(seed);
+            }
+            int stop = FindStop(controller, seed);
+            Debug.Log("[Hidden] the escape for two: seed " + seed + ", " + controller.Level.Solution.Seconds + " s, " + (stop < 0 ? "no stop" : "a stop at tick " + stop));
+
+            // The tries above took the level's rewards, so the pictures are of a new game.
+            StartGame(out GameController game, out Canvas canvas, out Camera camera);
+            ComeAlong(game, NicoRoom);
+            game.StartAttempt(seed);
+            int ticks = 0;
+            // The button shows from the first tick on.
+            StepTogether(game, ticks++, stop);
+            CaptureSequence(sequence, "29-together", game, canvas, camera, () => game.Escaped.IsOpen, () => StepTogether(game, ticks++, stop));
+            if (game.Sim.Outcome != Outcome.Won) throw new InvalidOperationException("The way out for two did not hold.");
+        }
+
+        // The first moment in a shadow at which he can be told to wait and be called again without harm, or -1.
+        static int FindStop(GameController controller, ulong seed)
+        {
+            var shaded = new List<int>();
+            controller.StartAttempt(seed);
+            for (int tick = 0; tick < MaxSequenceTicks && controller.Sim.Outcome == Outcome.Playing; tick++)
+            {
+                if (tick % StopEvery == 0 && controller.Level.Map.IsShadow(Cell.Of(controller.Sim.Friend.Position))) shaded.Add(tick);
+                StepTogether(controller, tick, -1);
+            }
+            foreach (int stop in shaded)
+            {
+                controller.StartAttempt(seed);
+                bool noticed = false;
+                for (int tick = 0; tick < MaxSequenceTicks && controller.Sim.Outcome == Outcome.Playing; tick++)
+                {
+                    StepTogether(controller, tick, stop);
+                    noticed |= controller.Sim.Noticed;
+                }
+                if (controller.Sim.Outcome == Outcome.Won && !noticed) return stop;
+            }
+            return -1;
+        }
+
+        static void StepTogether(GameController controller, int tick, int stop)
+        {
+            if (stop >= 0 && (tick == stop || tick == stop + StopTicks)) controller.CallFriend();
+            controller.Advance(ScriptedWalk.Toward(controller.Sim, controller.Level.Solution.Route, new StealthConfig().move, Tick), Tick);
         }
 
         // From a pause until the guard has stood a second at the door of the room he was called to; a button, if any, is pressed at the pause.
@@ -1544,7 +1644,7 @@ namespace Hidden.Editor
             int saved = 0;
             for (int tick = 0; tick < MaxSequenceTicks; tick++)
             {
-                if (tick % SequenceEvery == 0) Save(directory, prefix + "-" + (saved++).ToString("D3"), Width, Height, canvas, camera, home: home);
+                if (tick % SequenceEvery == 0) Save(directory, prefix + "-" + (saved++).ToString("D3"), Width, Height, canvas, camera, escaped: controller.Escaped, home: home);
                 if (endedAt < 0 && ended()) endedAt = tick;
                 if (endedAt >= 0 && tick - endedAt >= SequenceTailTicks) return;
                 step();

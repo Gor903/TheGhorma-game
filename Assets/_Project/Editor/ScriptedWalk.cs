@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using Hidden.Core;
 using Hidden.Game;
@@ -11,6 +12,7 @@ namespace Hidden.Editor
         const float CreepPush = 0.5f;
         const float CreepWithin = 1f;
         const float ArrivedDistance = 0.1f;
+        const float OnTheWay = 0.02f;
         // The prisoner right across the corridor from the player's own cell.
         const int AcrossRoom = 1;
         const int FirstLetterTicks = 600;
@@ -111,6 +113,28 @@ namespace Hidden.Editor
                 return true;
             }
             return false;
+        }
+
+        // Where to push so that he is on the promised way a frame from now, at the pace it was made for.
+        public static Vec2 Toward(StealthSim sim, IReadOnlyList<Cell> route, MoveConfig move, float dt)
+        {
+            float at = (sim.Elapsed + dt) * move.walkSpeed;
+            int from = Math.Min((int)at, route.Count - 1);
+            int to = Math.Min(from + 1, route.Count - 1);
+            Vec2 way = Vec2.Lerp(route[from].Center, route[to].Center, at - (int)at) - sim.PlayerPosition;
+            return way.Length < OnTheWay ? Vec2.Zero : way * ((move.walkFrom + move.runFrom) / 2f / way.Length);
+        }
+
+        // Walks the way the level was checked with; true when it ends outside.
+        public static bool FollowTheWay(GameController controller, int maxTicks, float dt, Action afterTick = null)
+        {
+            MoveConfig move = new StealthConfig().move;
+            for (int i = 0; i < maxTicks && controller.Sim.Outcome == Outcome.Playing; i++)
+            {
+                controller.Advance(Toward(controller.Sim, controller.Level.Solution.Route, move, dt), dt);
+                afterTick?.Invoke();
+            }
+            return controller.Sim.Outcome == Outcome.Won;
         }
 
         public static bool TryNearestShadow(GridMap map, Cell from, out Cell nearest)

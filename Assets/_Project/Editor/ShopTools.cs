@@ -182,8 +182,12 @@ namespace Hidden.Editor
         [MenuItem("Hidden/Letters/Loan, He Will Lie", true)]
         static bool CanAsk() => AtHome() != null;
 
+        // The fast tests have no play mode, so they put their own game here.
+        public static GameController TestGame;
+
         const string RelationsMenu = "Hidden/Relations/";
         const int Nico = 1;
+        const int Sam = 5;
         const int Ed = 9;
 
         // The quick way to try being thrown out and making peace; he lives across the corridor from the player.
@@ -255,7 +259,7 @@ namespace Hidden.Editor
             GameController game = AtHome();
             game.Save.Befriend(Nico, Math.Max(game.Save.Economy.relations.favor.trust, game.Save.Economy.relations.storyTrust));
             game.Home.ShowChange();
-            if (game.Save.CanTalk(Nico)) Debug.Log("[Hidden] go to " + Roster.Name(Nico) + "'s cell and talk to him");
+            if (game.Save.HasSomething(Nico)) Debug.Log("[Hidden] go to " + Roster.Name(Nico) + "'s cell and talk to him");
             else Debug.LogWarning("[Hidden] " + Roster.Name(Nico) + " told his story already and has nothing to give now");
         }
 
@@ -269,6 +273,25 @@ namespace Hidden.Editor
             game.Home.ShowChange();
             if (told) Debug.Log("[Hidden] the next level shows a way out until it is won");
             else Debug.LogWarning("[Hidden] " + Roster.Name(Ed) + " told his story already; ways out left: " + game.Save.Ties.Ways);
+        }
+
+        // The level for two at once, without the talk and the rules.
+        [MenuItem(RelationsMenu + "Escape Together")]
+        public static void EscapeTogether() => EscapeWithNico(AtHome());
+
+        [MenuItem(RelationsMenu + "Escape Together, Door Open")]
+        public static void EscapeTogetherDoorOpen()
+        {
+            GameController game = AtHome();
+            game.Save.Befriend(Sam, game.Save.Economy.relations.skillTrust);
+            EscapeWithNico(game);
+        }
+
+        static void EscapeWithNico(GameController game)
+        {
+            game.Save.Befriend(Nico, game.Save.Economy.relations.together.trust);
+            game.PlayTogether(Nico);
+            Debug.Log("[Hidden] " + Roster.Name(Nico) + " comes along, and the heavy door is " + (game.Save.OpensDoors ? "open" : "shut"));
         }
 
         [MenuItem(RelationsMenu + "Start Relations Over")]
@@ -288,6 +311,8 @@ namespace Hidden.Editor
         [MenuItem(RelationsMenu + "Big Sam Asks", true)]
         [MenuItem(RelationsMenu + "A Favor and a Story From Nico", true)]
         [MenuItem(RelationsMenu + "A Way Out in the Next Level", true)]
+        [MenuItem(RelationsMenu + "Escape Together", true)]
+        [MenuItem(RelationsMenu + "Escape Together, Door Open", true)]
         [MenuItem(RelationsMenu + "Start Relations Over", true)]
         static bool CanChangeRelations() => AtHome() != null;
 
@@ -344,8 +369,8 @@ namespace Hidden.Editor
         // The game while it runs with the prison open, or null.
         static GameController AtHome()
         {
-            if (!EditorApplication.isPlaying) return null;
-            var game = Object.FindAnyObjectByType<GameController>();
+            if (!EditorApplication.isPlaying && TestGame == null) return null;
+            GameController game = TestGame != null ? TestGame : Object.FindAnyObjectByType<GameController>();
             return game != null && game.Home != null && game.Home.IsOpen ? game : null;
         }
 

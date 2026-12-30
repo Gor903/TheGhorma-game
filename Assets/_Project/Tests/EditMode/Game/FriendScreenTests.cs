@@ -208,6 +208,7 @@ namespace Hidden.Tests.Game
             Assert.IsTrue(save.PayProtection());
             screen.ShowProtected();
             Assert.AreEqual(Strings.Get(Strings.Key.ProtectionNoteWin), screen.NoteText);
+            Assert.AreEqual("Good. Nobody says a word now.", screen.SpeechText, "he does not promise a day");
         }
 
         [Test]
@@ -233,12 +234,88 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
-        public void TogetherIsNeverShown()
+        public void OnlyAFullFriend_OffersToEscape()
         {
-            Open(Ed, "ed:5");
+            Open(Nico, "nico:3");
             Assert.IsFalse(Shown(screen.TogetherButton));
-            Favor();
-            Assert.IsFalse(Shown(screen.TogetherButton));
+
+            Open(Nico, "nico:4");
+            int asked = 0;
+            screen.TogetherPressed += () => asked++;
+            Assert.AreEqual((true, "Escape with Nico"), (Shown(screen.TogetherButton), screen.TogetherText));
+            Story();
+            Assert.AreEqual((true, false, false), (Shown(screen.TogetherButton), Shown(screen.StoryButton), Shown(screen.OkButton)), "it stays when nothing else is left");
+            screen.TogetherButton.onClick.Invoke();
+            Assert.AreEqual(0, asked, "the tap on the story presses nothing here");
+            screen.Step(Later);
+            screen.TogetherButton.onClick.Invoke();
+            Assert.AreEqual(1, asked);
+        }
+
+        [Test]
+        public void WithAll_ThreeButtonsShareTheSlots()
+        {
+            Open(Ed, "ed:4");
+            Assert.AreEqual((true, true, true, false), (Shown(screen.TogetherButton), Shown(screen.FavorButton), Shown(screen.StoryButton), Shown(screen.OkButton)));
+            Assert.Greater(screen.TogetherButton.transform.position.y, screen.FavorButton.transform.position.y);
+            Assert.Greater(screen.FavorButton.transform.position.y, screen.StoryButton.transform.position.y);
+        }
+
+        void Rules(int room, float width = 1080f, float height = 2400f)
+        {
+            Open(room, Roster.Ids[room] + ":4", width, height);
+            screen.Step(Later);
+            screen.ShowRules();
+        }
+
+        [Test]
+        public void TheRules_AreShown_WithTwoAnswers()
+        {
+            Rules(Ed);
+            Assert.AreEqual("I am ready. Let's get out of here together!", screen.SpeechText);
+            Assert.AreEqual(string.Join("\n\n",
+                "Quiet Ed walks behind you. You must both get out.",
+                "Guards can see Quiet Ed too. Press \"Wait here\" to make him stay, and \"Come\" to call him.",
+                "If a guard catches one of you, you both start again and lose a heart.",
+                "The heavy door is a short way out. Only Big Sam can open it, when he is your best friend."), screen.RulesText);
+            Assert.AreEqual((false, ""), (screen.RowShown, screen.NoteText));
+            Assert.AreEqual((true, true), (Shown(screen.GoButton), Shown(screen.NotNowButton)));
+            Assert.AreEqual((false, false, false, false), (Shown(screen.TogetherButton), Shown(screen.FavorButton), Shown(screen.StoryButton), Shown(screen.OkButton)));
+            Assert.Greater(screen.GoButton.transform.position.y, screen.NotNowButton.transform.position.y);
+
+            screen.Step(Later);
+            screen.NotNowButton.onClick.Invoke();
+            Assert.AreEqual((true, ""), (Shown(screen.TogetherButton), screen.RulesText), "back to the talk");
+            Assert.AreEqual((false, false), (Shown(screen.GoButton), Shown(screen.NotNowButton)));
+            Assert.AreEqual(Strings.Get(Strings.Key.TalkHello), screen.SpeechText);
+            Assert.AreEqual(0, left);
+        }
+
+        [Test]
+        public void ADoubleTap_DoesNotStartTheEscape()
+        {
+            Rules(Nico);
+            int agreed = 0;
+            screen.TogetherAgreed += () => agreed++;
+            screen.GoButton.onClick.Invoke();
+            screen.NotNowButton.onClick.Invoke();
+            Assert.AreEqual((0, true), (agreed, Shown(screen.GoButton)));
+            screen.Step(Later);
+            screen.GoButton.onClick.Invoke();
+            Assert.AreEqual(1, agreed);
+        }
+
+        [TestCase(1080f, 2400f)]
+        [TestCase(1080f, 1920f)]
+        public void EveryRule_Fits(float width, float height)
+        {
+            for (int room = 1; room < PrisonMap.Rooms; room++)
+            {
+                Rules(room, width, height);
+                Assert.IsNotEmpty(screen.RulesText);
+                TalkChecks.EveryTextFits(screen);
+            }
+            TalkChecks.TooWideWordsGetSmaller(screen, "Rules");
         }
 
         [Test]
@@ -258,7 +335,7 @@ namespace Hidden.Tests.Game
         {
             for (int room = 1; room < PrisonMap.Rooms; room++)
             {
-                Open(room, Roster.Ids[room] + ":3", width, height);
+                Open(room, Roster.Ids[room] + ":4", width, height);
                 TalkChecks.EveryTextFits(screen);
                 foreach (KitItemDef item in KitCatalogue.All)
                 {

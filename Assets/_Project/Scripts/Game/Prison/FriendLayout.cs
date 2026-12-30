@@ -5,6 +5,7 @@ namespace Hidden.Game
     {
         public const float NoteFont = 44f;
         public const float RowFont = 48f;
+        public const float RulesFont = 42f;
         public const float IconPixels = 110f;
         public const float IconArtUnits = 48f;
         public const float PropUnit = 7.2f;
@@ -23,6 +24,8 @@ namespace Hidden.Game
 
         public Box Note => At(Side, 1412f, Inner, 150f);
         public Box Row => At(Side, 1590f, Inner, RowHeight);
+        // In the place of the note, the row and the highest button.
+        public Box Rules => At(Side, 1412f, Inner, 560f);
         public Box RowIcon => Inside(Pad, (RowHeight - IconPixels) / 2f, IconPixels, IconPixels);
         public Box RowText => Inside(RowTextX, 0f, Inner - RowTextX - Pad, RowHeight);
 

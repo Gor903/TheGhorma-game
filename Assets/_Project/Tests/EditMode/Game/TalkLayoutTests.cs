@@ -63,6 +63,8 @@ namespace Hidden.Tests.Game
 
             var friend = new FriendLayout(width, height);
             Check(friend, width, height, friend.Note, friend.Row, friend.Slot(0), friend.Slot(1), friend.Slot(2));
+            Check(friend, width, height, friend.Rules, friend.Slot(0), friend.Slot(1));
+            Assert.Greater(friend.Rules.H, 0f);
             AssertInside(friend.Row, friend.RowIcon, friend.RowText);
 
             var outcome = new OutcomeLayout(width, height);

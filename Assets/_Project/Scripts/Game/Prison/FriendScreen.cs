@@ -8,7 +8,7 @@ namespace Hidden.Game
     // One who gives without a price: a friend with a thing and a story, or the strong one who offers to keep the others quiet.
     public sealed class FriendScreen : TalkScreen
     {
-        enum Scene { Talk, Asking, Done }
+        enum Scene { Talk, Rules, Asking, Done }
 
         sealed class Choice
         {
@@ -18,14 +18,17 @@ namespace Hidden.Game
         }
 
         Image window, prop, row, rowIcon, payBill;
-        Text note, rowText, payPrice;
-        Choice together, favor, story, pay, work, no, ok;
+        Text note, rowText, rules, payPrice;
+        Choice together, favor, story, pay, work, no, go, notNow, ok;
         Scene scene;
         // Seconds in which presses do nothing, so a double tap takes and closes nothing by itself.
         float quiet;
 
         public event Action FavorPressed;
         public event Action StoryPressed;
+        // He is asked to come along, and the player has read the rules.
+        public event Action TogetherPressed;
+        public event Action TogetherAgreed;
         public event Action PayPressed;
         public event Action WorkPressed;
         public event Action RefusePressed;
@@ -36,11 +39,15 @@ namespace Hidden.Game
         public Button FavorButton => favor.Press;
         public Button StoryButton => story.Press;
         public Button TogetherButton => together.Press;
+        public Button GoButton => go.Press;
+        public Button NotNowButton => notNow.Press;
         public Button PayButton => pay.Press;
         public Button WorkButton => work.Press;
         public Button NoButton => no.Press;
         public Button OkButton => ok.Press;
         public string FavorText => favor.Label.text;
+        public string TogetherText => together.Label.text;
+        public string RulesText => rules.gameObject.activeSelf ? rules.text : "";
         public string PayText => pay.Label.text + " " + payPrice.text;
         public Color PayColor => pay.Face.color;
         public string NoteText => note.text;
@@ -49,8 +56,7 @@ namespace Hidden.Game
 
         FriendLayout Own => (FriendLayout)layout;
 
-        // The escape together gets its row here.
-        bool GoesTogether => false;
+        bool GoesTogether => save.EscapesWith(room);
 
         protected override TalkLayout NewLayout(float width, float height) => new FriendLayout(width, height);
 
@@ -72,13 +78,25 @@ namespace Hidden.Game
             OpenFor(prisoner);
         }
 
+        // What the player should know before the first escape with anybody.
+        public void ShowRules()
+        {
+            scene = Scene.Rules;
+            string name = Roster.Name(room);
+            rules.text = string.Join("\n\n", Strings.Get(Strings.Key.TogetherHint, name), Strings.Get(Strings.Key.TogetherSeen, name),
+                Strings.Get(Strings.Key.TogetherBothLose), Strings.Get(Strings.Key.TogetherDoor));
+            Show(Strings.Get(Strings.Key.TogetherReady), "", null, "");
+            PlaceOwn();
+        }
+
         // Called once it is paid for and saved.
         public void ShowProtected()
         {
             Paid = true;
             scene = Scene.Done;
             ShowBalance();
-            Show(Strings.Get(Strings.Key.ProtectionYes), Strings.Get(save.ProtectedUntilWin ? Strings.Key.ProtectionNoteWin : Strings.Key.ProtectionNote), null, "");
+            bool untilWin = save.ProtectedUntilWin;
+            Show(Strings.Get(untilWin ? Strings.Key.ProtectionYesWin : Strings.Key.ProtectionYes), Strings.Get(untilWin ? Strings.Key.ProtectionNoteWin : Strings.Key.ProtectionNote), null, "");
             PlaceOwn();
         }
 
@@ -133,7 +151,8 @@ namespace Hidden.Game
             row = ShopUi.Picture(content, "Row", square, view.wallFront);
             rowIcon = ShopUi.Picture(row.transform, "RowIcon", null, Color.white);
             rowText = Words(row.transform, "RowText", view.text, TextAnchor.MiddleLeft);
-            together = NewChoice("Together", view.button, view.buttonText, "", () => { });
+            rules = Words(content, "Rules", view.text, TextAnchor.MiddleLeft);
+            together = NewChoice("Together", view.button, view.buttonText, "", () => TogetherPressed?.Invoke());
             favor = NewChoice("Favor", view.button, view.buttonText, "", () => FavorPressed?.Invoke());
             story = NewChoice("Story", view.wall, view.text, Strings.Get(Strings.Key.StoryAsk), () => StoryPressed?.Invoke());
             pay = NewChoice("Pay", view.button, view.buttonText, Strings.Get(Strings.Key.ProtectionPay), PressPay);
@@ -141,6 +160,8 @@ namespace Hidden.Game
             payPrice = Words(pay.Face.transform, "PayPrice", view.buttonText, TextAnchor.MiddleCenter, MoneyText.Of(save.Economy.relations.protection.price));
             work = NewChoice("Work", view.wall, view.text, Strings.Get(Strings.Key.ProtectionWork), () => WorkPressed?.Invoke());
             no = NewChoice("No", view.wall, view.text, Strings.Get(Strings.Key.ProtectionNo), () => RefusePressed?.Invoke());
+            go = NewChoice("Go", view.button, view.buttonText, Strings.Get(Strings.Key.TogetherGo), () => TogetherAgreed?.Invoke());
+            notNow = NewChoice("NotNow", view.wall, view.text, Strings.Get(Strings.Key.HelpLater), () => OpenTalk(room));
             ok = NewChoice("Ok", view.button, view.buttonText, Strings.Get(Strings.Key.Ok), Leave);
         }
 
@@ -167,6 +188,7 @@ namespace Hidden.Game
             PlaceAt(window, own.Window, TalkLayout.WindowUnit * unit);
             PlaceAt(prop, own.Prop, FriendLayout.PropUnit * unit);
             ShopUi.Place(note, own.Note, FriendLayout.NoteFont * unit);
+            ShopUi.Place(rules, own.Rules, FriendLayout.RulesFont * unit);
             Box frame = own.Row;
             Box icon = own.RowIcon;
             ShopUi.Place(row.rectTransform, frame);
@@ -180,12 +202,17 @@ namespace Hidden.Game
         {
             bool asks = scene == Scene.Asking;
             bool talks = scene == Scene.Talk;
+            bool explains = scene == Scene.Rules;
             KitItem? item = talks ? save.FavorFrom(room) : null;
             bool tells = talks && save.HasStory(room);
             bool leaves = talks && GoesTogether;
             if (item.HasValue) favor.Label.text = Strings.Get(Strings.Key.FavorAsk, NameOf(item.Value));
+            if (leaves) together.Label.text = Strings.Get(Strings.Key.TogetherAsk, Roster.Name(room));
+            rules.gameObject.SetActive(explains);
             int slot = 0;
-            Put(ok, !asks && !item.HasValue && !tells && !leaves, ref slot);
+            Put(notNow, explains, ref slot);
+            Put(go, explains, ref slot);
+            Put(ok, !asks && !explains && !item.HasValue && !tells && !leaves, ref slot);
             Put(no, asks, ref slot);
             Put(work, asks, ref slot);
             Put(pay, asks, ref slot);

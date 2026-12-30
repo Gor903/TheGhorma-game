@@ -541,7 +541,9 @@ namespace Hidden.Tests.Game
             AssertEveryTextFits();
             screen.ShowNote(Strings.Get(Strings.Key.FavorTitle, name), Strings.Get(Strings.Key.FavorNote, name), Strings.Get(Strings.Key.FavorNoteEnd));
             AssertEveryTextFits();
-            foreach (string key in new[] { Strings.Key.SkillSteal, Strings.Key.SkillGift, Strings.Key.SkillJobs, Strings.Key.SkillNoise, Strings.Key.SkillName, Strings.Key.SkillEnvelope })
+            screen.ShowNote(Strings.Get(Strings.Key.TogetherAsk, name), Strings.Get(Strings.Key.TogetherNote, name), Strings.Get(Strings.Key.FavorNote, name));
+            AssertEveryTextFits();
+            foreach (string key in new[] { Strings.Key.SkillSteal, Strings.Key.SkillGift, Strings.Key.SkillJobs, Strings.Key.SkillNoise, Strings.Key.SkillName, Strings.Key.SkillEnvelope, Strings.Key.SkillDoors })
             {
                 screen.ShowNote(Strings.Get(Strings.Key.SkillNoteTitle, name), Strings.Get(key, 50), Strings.Get(Strings.Key.SkillNoteEnd));
                 AssertEveryTextFits();

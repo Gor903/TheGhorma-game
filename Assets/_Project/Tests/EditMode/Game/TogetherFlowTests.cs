@@ -74,6 +74,23 @@ namespace Hidden.Tests.Game
             for (int i = 0; i < ticks; i++) controller.Advance(Vec2.Zero, Tick);
         }
 
+        [TestCase(Tick)]
+        [TestCase(1f / 20f)]
+        public void FollowingThePromisedWay_GetsBothOut(float dt)
+        {
+            PlayWith(Nico);
+            Assert.IsFalse(ScriptedWalk.FollowTheWay(controller, 10, dt), "ten frames are no way out");
+            int ticks = 0;
+            bool noticed = false;
+            Assert.IsTrue(ScriptedWalk.FollowTheWay(controller, MaxTicks, dt, () =>
+            {
+                ticks++;
+                noticed |= controller.Sim.Noticed;
+            }));
+            Assert.AreEqual((Outcome.Won, false), (controller.Sim.Outcome, noticed));
+            Assert.AreEqual(controller.Level.Solution.Seconds, (ticks + 10) * dt, 1f, "at the pace it was made for");
+        }
+
         // Nobody watches, so the walk can take the time the test needs.
         void StopTheGuards(int except = -1)
         {
@@ -301,7 +318,7 @@ namespace Hidden.Tests.Game
             Vector3 officer = actors.transform.Find("Officer0").position;
             Assert.AreEqual((friend.x + officer.x) / 2f, streak.center.x, 0.6f, "the bullet flies to the one who was hit");
             WaitForThePanel();
-            Assert.AreEqual("They shot Quiet Ed!", PanelTitle());
+            Assert.AreEqual("They shot Quiet\u00A0Ed!", PanelTitle());
 
             controller.StartAttempt(Seed, 1);
             LoseOne(friendInShadow: true, toFriend: false);
@@ -309,6 +326,32 @@ namespace Hidden.Tests.Game
             Assert.AreEqual((FigureClip.Caught, FigureClip.Down), (actors.FriendClip, actors.PlayerClip));
             WaitForThePanel();
             Assert.AreEqual("Shot!", PanelTitle());
+        }
+
+        [Test]
+        public void ANameOfTwoWords_IsNeverBroken()
+        {
+            Boot(WithNico);
+            Text title = controller.Hud.CaughtPanel.transform.Find("Title").GetComponent<Text>();
+            foreach (int room in new[] { 2, Sam, Ed })
+            {
+                controller.Hud.Show(Outcome.Caught, Roster.Name(room));
+                string words = title.text;
+                var drawn = new TextGenerator();
+                drawn.Populate(words, title.GetGenerationSettings(title.rectTransform.rect.size));
+                int first = words.IndexOf(Roster.Name(room).Substring(0, 3), System.StringComparison.Ordinal);
+                Assert.AreEqual(LineOf(drawn, first), LineOf(drawn, words.Length - 1), words);
+                Assert.AreEqual(words.Length, drawn.characterCountVisible, words);
+                int gap = words.LastIndexOfAny(new[] { ' ', '\u00A0' });
+                Assert.Greater(drawn.characters[gap].charWidth, 0f, "the font leaves no gap in " + words);
+            }
+        }
+
+        static int LineOf(TextGenerator drawn, int character)
+        {
+            int line = 0;
+            while (line + 1 < drawn.lineCount && drawn.lines[line + 1].startCharIdx <= character) line++;
+            return line;
         }
 
         [Test]

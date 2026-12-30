@@ -11,6 +11,7 @@ namespace Hidden.Game
         const float MoneyGap = 56f;
         const float BillGap = 12f;
         const float MoneyRoom = 160f;
+        const char UnbrokenSpace = '\u00A0';
 
         [SerializeField] Text levelLabel;
         [SerializeField] Image moneyBill;
@@ -142,13 +143,13 @@ namespace Hidden.Game
             }
         }
 
-        // The friend's name when he was the one they got.
+        // The friend's name when he was the one they got; a name of two words stays on one line.
         public void Show(Outcome outcome, string friend = null)
         {
             bool shot = outcome == Outcome.Shot;
             caughtTitle.text = friend == null
                 ? Strings.Get(shot ? Strings.Key.Shot : Strings.Key.Caught)
-                : Strings.Get(shot ? Strings.Key.TogetherShot : Strings.Key.TogetherCaught, friend);
+                : Strings.Get(shot ? Strings.Key.TogetherShot : Strings.Key.TogetherCaught, friend.Replace(' ', UnbrokenSpace));
             caughtPanel.SetActive(outcome == Outcome.Caught || outcome == Outcome.Shot);
         }
 

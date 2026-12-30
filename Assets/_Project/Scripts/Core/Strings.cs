@@ -32,6 +32,11 @@ namespace Hidden.Core
             public const string HintDoorShut = "hint_door_shut";
             public const string HintDoorOpen = "hint_door_open";
             public const string TogetherSeen = "together_seen";
+            public const string TogetherReady = "together_ready";
+            public const string TogetherBothLose = "together_both_lose";
+            public const string TogetherDoor = "together_door";
+            public const string TogetherGo = "together_go";
+            public const string TogetherNote = "together_note";
             public const string SkillDoors = "skill_doors";
             public const string FavorAsk = "favor_ask";
             public const string FavorGiven = "favor_given";
@@ -43,6 +48,7 @@ namespace Hidden.Core
             public const string ProtectionWork = "protection_work";
             public const string ProtectionNo = "protection_no";
             public const string ProtectionYes = "protection_yes";
+            public const string ProtectionYesWin = "protection_yes_win";
             public const string RivalsTitle = "rivals_title";
             public const string GossipTitle = "gossip_title";
             public const string LoanHonest = "loan_honest";
@@ -400,8 +406,13 @@ namespace Hidden.Core
             [Key.TogetherPress] = "\"Wait here\" makes {0} stay. \"Come\" calls him.",
             [Key.HintDoorShut] = "Only your friend Big Sam can open the heavy door.",
             [Key.HintDoorOpen] = "Big Sam opened the heavy door. It is a short way.",
-            [Key.TogetherHint] = "{0} walks behind you. You must both reach the exit.",
-            [Key.TogetherSeen] = "They can see {0} too. Tell him to wait when you need to.",
+            [Key.TogetherHint] = "{0} walks behind you. You must both get out.",
+            [Key.TogetherSeen] = "Guards can see {0} too. Press \"Wait here\" to make him stay, and \"Come\" to call him.",
+            [Key.TogetherReady] = "I am ready. Let's get out of here together!",
+            [Key.TogetherBothLose] = "If a guard catches one of you, you both start again and lose a heart.",
+            [Key.TogetherDoor] = "The heavy door is a short way out. Only Big Sam can open it, when he is your best friend.",
+            [Key.TogetherGo] = "Let's go!",
+            [Key.TogetherNote] = "{0} trusts you fully. Now he wants to escape with you.",
             [Key.SkillDoors] = "Big Sam pushes heavy doors open for you.",
             [Key.FavorAsk] = "Ask for: {0}",
             [Key.FavorGiven] = "Take it. You owe me one job.",
@@ -413,6 +424,7 @@ namespace Hidden.Core
             [Key.ProtectionWork] = "Work for free",
             [Key.ProtectionNo] = "No, thanks",
             [Key.ProtectionYes] = "Good. Nobody says a word today.",
+            [Key.ProtectionYesWin] = "Good. Nobody says a word now.",
             [Key.RivalsTitle] = "{0} is not happy",
             [Key.GossipTitle] = "Friends talk",
             [Key.LoanHonest] = "He trusts you, so he lies less. Still look at the signs.",
