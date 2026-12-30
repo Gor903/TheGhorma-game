@@ -28,7 +28,9 @@ namespace Hidden.Tests.Game
         const float Arrived = 0.08f;
         const float WalkPush = 0.5f;
         const float Eps = 1e-3f;
-        const string Start = "1|money=cash:40";
+        const string Untold = "1|money=cash:40";
+        const string Start = "1|money=cash:40|trust=told:1";
+        const string MovedTrust = "1|money=cash:40|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3";
 
         static IEnumerable<string> ReadyJobs => JobCatalogue.Ready;
 
@@ -314,7 +316,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TrustAtFive_DoesNotPop()
         {
-            Boot("1|money=cash:40|trust=nico:5");
+            Boot("1|money=cash:40|trust=told:1,nico:5");
             Assert.IsTrue(GoToAPrisoner(out int room));
             Assert.AreEqual(1, room);
 
@@ -327,7 +329,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void TheMarks_ShowTheSavedTrust_FromTheFirstFrame()
         {
-            Boot("1|money=cash:95|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
+            Boot("1|money=cash:95|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5");
             AskQuickly(1);
             Assert.AreEqual(0, home.Screen.Marks(1).Lit);
             Assert.IsTrue(home.Screen.Marks(1).FrameShown);
@@ -706,7 +708,7 @@ namespace Hidden.Tests.Game
         [Test]
         public void AHomeFrame_WithPopsAndMixedTrust_DoesNotAllocate()
         {
-            Boot("1|money=cash:95|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
+            Boot("1|money=cash:95|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4");
             AskQuickly(1);
             Rest(0.5f);
             home.Screen.Pop(2, 1);
@@ -834,6 +836,133 @@ namespace Hidden.Tests.Game
 
             Assert.AreEqual(money + full, controller.Save.Money);
             Assert.AreEqual(Strings.Get(Strings.Key.LaundryDone, MoneyText.Of(full)), home.Laundry.SortedText);
+        }
+
+        [Test]
+        public void ASaveWithMovedTrust_ShowsTheNote_Once()
+        {
+            Boot(MovedTrust);
+            var asked = new List<string>();
+            home.LevelRequested += _ => asked.Add("level");
+            home.KitRequested += () => asked.Add("kit");
+            home.ShopRequested += () => asked.Add("shop");
+
+            controller.Frame(Tick);
+
+            Assert.IsTrue(home.Screen.NoteOpen);
+            Assert.IsTrue(home.Blocked);
+            Assert.IsFalse(home.CanLeave);
+            Assert.AreEqual(0, store.Saves);
+            Vec2 guard = home.Sim.Guard.Pose.Position;
+            Vec2 player = home.Sim.PlayerPosition;
+            for (int i = 0; i < Frames; i++) controller.Frame(Tick);
+            Assert.AreEqual((guard.X, guard.Y), (home.Sim.Guard.Pose.Position.X, home.Sim.Guard.Pose.Position.Y));
+            Assert.AreEqual((player.X, player.Y), (home.Sim.PlayerPosition.X, home.Sim.PlayerPosition.Y));
+            foreach (Button button in new[] { home.Screen.EscapeButton, home.Screen.JobsButton, home.Screen.KitButton, home.Screen.ShopButton })
+                button.onClick.Invoke();
+            Assert.IsFalse(home.Levels.IsOpen || home.Jobs.IsOpen || controller.Shop.IsOpen || controller.KitScreen.IsOpen);
+            Assert.AreEqual(0, asked.Count);
+
+            home.Screen.NoteOkButton.onClick.Invoke();
+
+            Assert.IsFalse(home.Screen.NoteOpen);
+            Assert.AreEqual(1, store.Saves);
+            StringAssert.Contains("told:1", store.Text);
+            for (int i = 0; i < Frames; i++) controller.Frame(Tick);
+            Assert.IsFalse(home.Screen.NoteOpen);
+            Boot(store.Text);
+            controller.Frame(Tick);
+            Assert.IsFalse(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void AfterBeingSeen_TheNoteComesNext_AndThePopAfterIt()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            Boot(Untold);
+            AskQuickly(1);
+            Rest(0.5f);
+            BeSeen();
+            int room = home.Sim.LetDownRoom;
+            Assert.Greater(room, 0, "a request was lost");
+            Assert.IsTrue(home.Screen.SeenOpen);
+            Assert.IsFalse(home.Screen.NoteOpen);
+
+            Press(keyboard.escapeKey);
+            Update(home.Screen);
+            Assert.IsFalse(home.Screen.SeenOpen);
+            Assert.IsFalse(home.Screen.NoteOpen);
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+            Update(home.Screen);
+            Assert.IsTrue(home.Screen.NoteOpen, "the press that closed the popup does not close the note");
+            float before = home.Screen.PopPosition(room).y;
+            for (int i = 0; i < Frames; i++) controller.Frame(Tick);
+            Assert.AreEqual(before, home.Screen.PopPosition(room).y, Eps, "it waits behind the note");
+
+            typeof(HomeScreen).GetField("noteFrame", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(home.Screen, -1);
+            Update(home.Screen);
+            Release(keyboard.escapeKey);
+
+            Assert.IsFalse(home.Screen.NoteOpen);
+            Assert.IsTrue(controller.Save.Trust.Told);
+            for (int i = 0; i < 20; i++) controller.Frame(Tick);
+            Assert.Greater(home.Screen.PopPosition(room).y, before, "now it floats up");
+        }
+
+        [Test]
+        public void ADueLoan_ComesBeforeTheNote()
+        {
+            Boot(Untold + "|trust=nico:3|loan=who:nico,lent:50,back:60,left:0,pays:1");
+
+            controller.Frame(Tick);
+
+            Assert.IsTrue(home.Outcome.IsOpen);
+            Assert.IsFalse(home.Screen.NoteOpen);
+
+            home.Outcome.OkButton.onClick.Invoke();
+            controller.Frame(Tick);
+
+            Assert.IsFalse(home.Outcome.IsOpen);
+            Assert.IsTrue(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void TheNote_WaitsBehindTheShop()
+        {
+            Boot(Untold + "|trust=nico:3");
+            controller.OpenShop();
+            Assert.IsTrue(controller.Shop.IsOpen);
+
+            controller.Frame(Tick);
+            Assert.IsFalse(home.Screen.NoteOpen);
+
+            controller.Shop.Close();
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+        }
+
+        [Test]
+        public void ClosingHomeUnread_ShowsTheNoteAgain()
+        {
+            Boot(MovedTrust);
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+
+            home.Close();
+
+            Assert.IsFalse(home.Screen.NoteOpen);
+            Assert.IsFalse(controller.Save.Trust.Told);
+            home.Open();
+            controller.Frame(Tick);
+            Assert.IsTrue(home.Screen.NoteOpen);
+
+            home.Close();
+            var told = new PlayerSave(new MemoryWardrobeStore { Text = Start + ",nico:3" }, TestEconomy.Def());
+            home.Bind(told, new UnknownDay(), Seed, controller.ListFor(told));
+            home.Open();
+            controller.Frame(Tick);
+            Assert.IsFalse(home.Screen.NoteOpen);
         }
 
         sealed class FixedDay : IDaySource

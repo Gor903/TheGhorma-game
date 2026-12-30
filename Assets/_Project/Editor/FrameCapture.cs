@@ -107,10 +107,12 @@ namespace Hidden.Editor
         const int GhormaEvery = 4;
         // Long enough for the whole trick from the wait to the next start.
         const int GhormaTicks = 600;
-        const string MixedTrust = AsksMoney + "|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
-        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=nico:0";
-        const string AngryNico = AsksMoney + "|trust=nico:0";
-        const string FriendlyNico = AsksMoney + "|trust=nico:5";
+        const string MixedTrust = AsksMoney + "|trust=told:1,done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
+        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=told:1,nico:0";
+        const string AngryNico = AsksMoney + "|trust=told:1,nico:0";
+        const string UntoldTrust = AsksMoney + "|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3";
+        const string CarriesRadio = FoundRadio + "|trust=told:1,nico:3";
+        const string FriendlyNico = AsksMoney + "|trust=told:1,nico:5";
         // Until Sam, whose turn to wave is his own, is in the middle of one.
         const int WaveTicks = 258;
         const float ShoveSeconds = 1.15f;
@@ -260,6 +262,7 @@ namespace Hidden.Editor
 
             SetScreen(controller, canvas, Width, Height);
             controller.Boot();
+            controller.Save.TellOfTrust();
             return directory;
         }
 
@@ -510,9 +513,7 @@ namespace Hidden.Editor
 
             home = BindHome(controller, canvas, MixedTrust, out _);
             Ask(home, DocRoom, LetterKind.Job);
-            Walk(controller, PrisonScript.ToCorridor(home.Sim), "the corridor");
-            for (int i = 0; i < MostHomeTicks && home.Sim.State == PrisonState.Walking; i++) controller.HomeAdvance(Vec2.Zero, Tick);
-            if (home.Sim.State != PrisonState.Seen) throw new InvalidOperationException("The guard never saw him.");
+            BeSeen(controller, home);
             Pair(directory, "184-seen-minus-one", "185-seen-minus-one-9x16", controller, canvas, camera, home);
             home.Screen.OkButton.onClick.Invoke();
             Ticks(controller, PopTicks, home: true);
@@ -532,7 +533,28 @@ namespace Hidden.Editor
             WalkUp(controller, home, NicoRoom, () => home.Help.IsOpen, "his request");
             Pair(directory, "190-help-happy", "191-help-happy-9x16", controller, canvas, camera, home);
 
+            home = BindHome(controller, canvas, UntoldTrust, out _);
+            Ticks(controller, 1, home: true);
+            if (!home.Screen.NoteOpen) throw new InvalidOperationException("The note about trust did not open.");
+            Pair(directory, "200-trust-note", "201-trust-note-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, CarriesRadio, out _);
+            BeSeen(controller, home);
+            Pair(directory, "202-seen-carrying", "203-seen-carrying-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, AngryNico, out _);
+            home.Screen.JobsButton.onClick.Invoke();
+            Pair(directory, "204-jobs-no-trust", "205-jobs-no-trust-9x16", controller, canvas, camera, home);
+
             CaptureRelationSequences(directory, controller, canvas, camera);
+        }
+
+        // Walks into the corridor and waits for the guard.
+        static void BeSeen(GameController controller, HomeController home)
+        {
+            Walk(controller, PrisonScript.ToCorridor(home.Sim), "the corridor");
+            for (int i = 0; i < MostHomeTicks && home.Sim.State == PrisonState.Walking; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            if (home.Sim.State != PrisonState.Seen) throw new InvalidOperationException("The guard never saw him.");
         }
 
         static HomeController AtAngryNico(GameController controller, Canvas canvas, string saved)

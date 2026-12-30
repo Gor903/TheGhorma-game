@@ -24,6 +24,12 @@ namespace Hidden.Game
         // How many times faster than its whole life a pop appears and goes.
         const float PopFadesIn = 8f;
         const float PopFadesOut = 3f;
+        // The note shows its marks lit this far, as the example of a prisoner who trusts the player.
+        const int NoteMarksLit = 3;
+        const string NoteSeparator = "\n\n";
+
+        static readonly string[] NoteKeys =
+            { Strings.Key.TrustNoteMarks, Strings.Key.TrustNoteUp, Strings.Key.TrustNoteDown, Strings.Key.TrustNoteAngry, Strings.Key.TrustNotePay };
 
         static readonly string[] RankKeys = { Strings.Key.RankNew, Strings.Key.RankHelper, Strings.Key.RankRespected, Strings.Key.RankLegend };
 
@@ -68,6 +74,11 @@ namespace Hidden.Game
         Image alert;
         Text seenTitle, seenText, okLabel;
         FigurePicture guardPicture, playerPicture;
+        RectTransform note, noteCover, notePanel;
+        Text noteTitle, noteWords, noteOkLabel;
+        TrustMarks noteMarks;
+        // The frame the note opened in, so the Escape that closed what was over it does not close it too.
+        int noteFrame = -1;
 
         public event Action EscapeRequested;
         public event Action JobsRequested;
@@ -75,14 +86,22 @@ namespace Hidden.Game
         public event Action ShopRequested;
         public event Action SeenRead;
 
+        public event Action NoteRead;
+
         public bool IsOpen => gameObject.activeSelf;
         public bool SeenOpen => seen.gameObject.activeSelf;
+        public bool NoteOpen => note != null && note.gameObject.activeSelf;
         public Button EscapeButton => buttons[0];
         public Button JobsButton => buttons[1];
         public Button KitButton => buttons[2];
         public Button ShopButton => buttons[3];
         public Button OkButton { get; private set; }
         public Transform SeenCover => cover;
+        public Transform NoteCover => noteCover;
+        public Button NoteOkButton { get; private set; }
+        public TrustMarks NoteMarks => noteMarks;
+        public string NoteTitleText => noteTitle.text;
+        public string NoteText => noteWords.text;
         public string TitleText => title.text;
         public string BalanceText => balance.text;
         public string HintText => hint.text;
@@ -201,6 +220,15 @@ namespace Hidden.Game
 
         public void HideSeen() => seen.gameObject.SetActive(false);
 
+        // What trust is; it opens over the prison until the player reads it.
+        public void ShowNote()
+        {
+            noteFrame = Time.frameCount;
+            note.gameObject.SetActive(true);
+        }
+
+        public void HideNote() => note.gameObject.SetActive(false);
+
         // Only moves the tag; its size is measured when the screen is laid out.
         public void MoveYou(Vec2 feet)
         {
@@ -215,7 +243,11 @@ namespace Hidden.Game
 
         void Update()
         {
-            if (SeenOpen && Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) Read();
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+            {
+                if (SeenOpen) Read();
+                else if (NoteOpen && Time.frameCount != noteFrame) ReadNote();
+            }
             if (content.rect.size != laidOut) Relayout();
         }
 
@@ -223,6 +255,13 @@ namespace Hidden.Game
         {
             HideSeen();
             SeenRead?.Invoke();
+        }
+
+        void ReadNote()
+        {
+            if (!NoteOpen) return;
+            HideNote();
+            NoteRead?.Invoke();
         }
 
         void Build()
@@ -275,6 +314,7 @@ namespace Hidden.Game
             }
 
             BuildSeen();
+            BuildNote();
         }
 
         Tag NewTag(string name, Color face, Color text, string words)
@@ -300,9 +340,7 @@ namespace Hidden.Game
         {
             // Last, so it covers every button; the cover takes every touch the popup does not use.
             seen = ShopUi.Stretched(content, "Seen");
-            Image dim = ShopUi.Picture(seen, "Cover", square, new Color(view.prison.dim.r, view.prison.dim.g, view.prison.dim.b, view.prison.dimAlpha));
-            dim.raycastTarget = true;
-            cover = dim.rectTransform;
+            cover = NewCover(seen);
             panel = ShopUi.Picture(seen, "Popup", square, view.wallFront).rectTransform;
             guardPicture = new FigurePicture(panel, "Guard", view.anim);
             playerPicture = new FigurePicture(panel, "Player", view.anim);
@@ -310,16 +348,51 @@ namespace Hidden.Game
                 new FigurePicture.ArmTurns(HomeLayout.PopupGuardNearTurn, HomeLayout.PopupGuardFarTurn));
             playerPicture.Show(art.prisoner.Dress(look), Facing4.Front, null, PlayerArms);
             alert = ShopUi.Picture(panel, "Alert", prisonArt.sign_alert, Color.white);
-            seenTitle = ShopUi.Words(panel, "SeenTitle", font, view.text, TextAnchor.MiddleCenter, Strings.Get(Strings.Key.SeenTitle));
-            ShopUi.ShrinkToFit(seenTitle);
+            seenTitle = NewTitle(panel, "SeenTitle", Strings.Key.SeenTitle);
             seenText = ShopUi.Words(panel, "SeenText", font, view.shop.muted, TextAnchor.UpperCenter);
             ShopUi.ShrinkToFit(seenText);
-            Image ok = ShopUi.Picture(panel, "Ok", square, view.button);
-            OkButton = ShopUi.Press(ok, Read);
-            okLabel = ShopUi.Words(ok.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter, Strings.Get(Strings.Key.Ok));
-            ShopUi.Stretch(okLabel.rectTransform);
-            ShopUi.ShrinkToFit(okLabel);
+            OkButton = NewOk(panel, Read, out okLabel);
             seen.gameObject.SetActive(false);
+        }
+
+        // After the popup, so it covers that too; it is over the popup's place, never under it.
+        void BuildNote()
+        {
+            note = ShopUi.Stretched(content, "Note");
+            noteCover = NewCover(note);
+            notePanel = ShopUi.Picture(note, "Panel", square, view.wallFront).rectTransform;
+            noteMarks = new TrustMarks(notePanel, "NoteMarks", prisonArt.sign_mark, square, view, view.wallFront);
+            noteMarks.Show(NoteMarksLit);
+            noteTitle = NewTitle(notePanel, "NoteTitle", Strings.Key.TrustNoteTitle);
+            noteWords = ShopUi.Words(notePanel, "NoteText", font, view.shop.muted, TextAnchor.MiddleCenter);
+            noteWords.text = string.Join(NoteSeparator, Array.ConvertAll(NoteKeys, key => Strings.Get(key)));
+            ShopUi.ShrinkToFit(noteWords);
+            NoteOkButton = NewOk(notePanel, ReadNote, out noteOkLabel);
+            note.gameObject.SetActive(false);
+        }
+
+        RectTransform NewCover(Transform parent)
+        {
+            Image dim = ShopUi.Picture(parent, "Cover", square, new Color(view.prison.dim.r, view.prison.dim.g, view.prison.dim.b, view.prison.dimAlpha));
+            dim.raycastTarget = true;
+            return dim.rectTransform;
+        }
+
+        Text NewTitle(Transform parent, string name, string key)
+        {
+            Text words = ShopUi.Words(parent, name, font, view.text, TextAnchor.MiddleCenter, Strings.Get(key));
+            ShopUi.ShrinkToFit(words);
+            return words;
+        }
+
+        Button NewOk(Transform parent, UnityEngine.Events.UnityAction pressed, out Text label)
+        {
+            Image ok = ShopUi.Picture(parent, "Ok", square, view.button);
+            Button button = ShopUi.Press(ok, pressed);
+            label = ShopUi.Words(ok.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter, Strings.Get(Strings.Key.Ok));
+            ShopUi.Stretch(label.rectTransform);
+            ShopUi.ShrinkToFit(label);
+            return button;
         }
 
         // Public for the frame capture, which has no frames in which a new screen size would be noticed.
@@ -356,6 +429,7 @@ namespace Hidden.Game
 
             for (int i = 0; i < Buttons; i++) PlaceButton(i);
             PlaceSeen();
+            PlaceNote();
             PlaceBalanceBill();
         }
 
@@ -419,21 +493,43 @@ namespace Hidden.Game
         void PlaceSeen()
         {
             float unit = layout.Unit;
-            Vector2 screen = ((RectTransform)transform).rect.size;
-            ShopUi.Place(cover, new Box(-screen.x, -screen.y, laidOut.x + 2f * screen.x, laidOut.y + 2f * screen.y));
+            PlaceCover(cover);
             Box popup = layout.Popup;
             ShopUi.Place(panel, popup);
             ShopUi.Place(seenTitle, layout.PopupTitle, HomeLayout.PopupTitleFont * unit);
             ShopUi.Place(seenText, layout.PopupText, HomeLayout.PopupTextFont * unit);
-            ShopUi.Place((RectTransform)OkButton.transform, layout.PopupOk);
-            okLabel.fontSize = okLabel.resizeTextMaxSize = Mathf.RoundToInt(HomeLayout.PopupOkFont * unit);
-            okLabel.resizeTextMinSize = okLabel.fontSize / 2;
+            PlaceOk(OkButton, okLabel, layout.PopupOk);
 
             float art = HomeLayout.PopupArtUnit * unit;
             PlaceFigure(guardPicture, layout.PopupArt(-GuardX, HomeLayout.PopupFeetY), art);
             PlaceFigure(playerPicture, layout.PopupArt(PlayerX, HomeLayout.PopupFeetY), art);
             Box sign = layout.PopupArt(AlertX, AlertY);
             ShopUi.Fit(alert, art, sign.X - popup.W / 2f, popup.H / 2f - sign.Y);
+        }
+
+        void PlaceNote()
+        {
+            float unit = layout.Unit;
+            PlaceCover(noteCover);
+            ShopUi.Place(notePanel, layout.Note);
+            ShopUi.Place(noteTitle, layout.NoteTitle, HomeLayout.PopupTitleFont * unit);
+            ShopUi.Place(noteWords, layout.NoteText, HomeLayout.PopupTextFont * unit);
+            PlaceOk(NoteOkButton, noteOkLabel, layout.NoteOk);
+            Box row = layout.NoteMarks;
+            noteMarks.Place(row.X, row.Y + row.H / 2f, HomeLayout.MarkWidth * HomeLayout.NoteMarkScale * unit, row.H, HomeLayout.MarkPitch * HomeLayout.NoteMarkScale * unit, unit);
+        }
+
+        void PlaceCover(RectTransform dim)
+        {
+            Vector2 screen = ((RectTransform)transform).rect.size;
+            ShopUi.Place(dim, new Box(-screen.x, -screen.y, laidOut.x + 2f * screen.x, laidOut.y + 2f * screen.y));
+        }
+
+        void PlaceOk(Button ok, Text label, Box box)
+        {
+            ShopUi.Place((RectTransform)ok.transform, box);
+            label.fontSize = label.resizeTextMaxSize = Mathf.RoundToInt(HomeLayout.PopupOkFont * layout.Unit);
+            label.resizeTextMinSize = label.fontSize / 2;
         }
 
         static void PlaceFigure(FigurePicture figure, Box feet, float unit)

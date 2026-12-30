@@ -117,6 +117,44 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void TheNote_SaysWhatTrustIs()
+        {
+            Open();
+            Assert.IsFalse(screen.NoteOpen);
+            int read = 0;
+            screen.NoteRead += () => read++;
+
+            screen.ShowNote();
+
+            Assert.IsTrue(screen.NoteOpen);
+            Assert.AreEqual(Strings.Get(Strings.Key.TrustNoteTitle), screen.NoteTitleText);
+            foreach (string key in new[] { Strings.Key.TrustNoteMarks, Strings.Key.TrustNoteUp, Strings.Key.TrustNoteDown, Strings.Key.TrustNoteAngry, Strings.Key.TrustNotePay })
+                StringAssert.Contains(Strings.Get(key), screen.NoteText);
+            Assert.AreEqual(3, screen.NoteMarks.Lit);
+            Assert.IsFalse(screen.NoteMarks.FrameShown);
+
+            screen.NoteOkButton.onClick.Invoke();
+            Assert.IsFalse(screen.NoteOpen);
+            Assert.AreEqual(1, read);
+        }
+
+        [Test]
+        public void TheNote_CoversTheButtons()
+        {
+            Open();
+            screen.ShowNote();
+            Canvas.ForceUpdateCanvases();
+            var cover = (RectTransform)screen.NoteCover;
+            Assert.IsTrue(cover.GetComponent<Graphic>().raycastTarget, "the cover takes the touches");
+            foreach (Button button in new[] { screen.EscapeButton, screen.JobsButton, screen.KitButton, screen.ShopButton })
+            {
+                var rect = (RectTransform)button.transform;
+                Assert.IsTrue(Covers(cover, rect), button.name + " is not under the cover");
+                Assert.Greater(Order(cover), Order(rect), button.name + " is drawn over the cover");
+            }
+        }
+
+        [Test]
         public void TheMarks_FollowTheTrust_AndHisOwnCellHasNone()
         {
             Open();
@@ -342,12 +380,20 @@ namespace Hidden.Tests.Game
         public void EveryText_FitsItsPlace(float width, float height)
         {
             Open(width, height);
-            screen.ShowSeen(3, -1, 3);
+            screen.ShowNote();
             screen.ShowRank(3, 50);
             for (int room = 1; room < PrisonMap.Rooms; room++) screen.ShowTrust(room, room % 6);
             screen.Pop(2, 1);
             screen.Pop(3, -1);
             screen.StepPops(0.3f);
+            screen.ShowSeen(3, -1, 3);
+            AssertEveryTextFits();
+            screen.ShowSeen(-1, 2, 2);
+            AssertEveryTextFits();
+        }
+
+        void AssertEveryTextFits()
+        {
             Canvas.ForceUpdateCanvases();
             foreach (Text text in screen.GetComponentsInChildren<Text>())
             {

@@ -270,6 +270,33 @@ namespace Hidden.Tests.Core
             Assert.AreEqual((true, 4, 3), (Again().Trust.Told, Again().Trust.Done, Again().Trust.Of(Nico)));
         }
 
+        [TestCase("1", false)]
+        [TestCase("1|trust=done:1", true)]
+        [TestCase("1|trust=nico:3", true)]
+        [TestCase("1|trust=nico:1", true)]
+        [TestCase("1|trust=told:1,done:4,nico:3", false)]
+        [TestCase("1|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3", true)]
+        public void TrustIsExplained_OnceItHasMoved(string saved, bool wanted)
+        {
+            Assert.AreEqual(wanted, Load(saved).Trust.NeedsTelling);
+        }
+
+        [Test]
+        public void TrustBackAtTheStart_StillNeedsTelling()
+        {
+            PlayerSave save = Load("1|money=cash:10");
+            save.FinishJob(Laundry, 0);
+            Assert.IsFalse(save.Trust.NeedsTelling, "a job for himself moves no one's trust");
+            save.Disappoint(Nico);
+            Assert.IsTrue(save.Trust.NeedsTelling);
+            Assert.IsTrue(save.MakePeace(Nico));
+            Assert.AreEqual(1, save.Trust.Of(Nico));
+            Assert.IsTrue(save.Trust.NeedsTelling, "trust back at the start is not trust that never moved");
+            save.TellOfTrust();
+            Assert.IsFalse(save.Trust.NeedsTelling);
+            Assert.IsFalse(Again().Trust.NeedsTelling);
+        }
+
         [Test]
         public void TheHint_NamesWhoIsAngry()
         {

@@ -28,6 +28,9 @@ namespace Hidden.Core
         // The player has read what trust is.
         public bool Told { get; internal set; }
 
+        // Trust that moved and back to the start still needs telling, so it counts the names, not the values.
+        public bool NeedsTelling => !Told && (Done > 0 || names.Count > 0);
+
         TrustRecord(int start)
         {
             this.start = start;

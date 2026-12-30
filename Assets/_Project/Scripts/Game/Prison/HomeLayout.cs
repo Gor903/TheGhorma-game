@@ -26,6 +26,8 @@ namespace Hidden.Game
         public const float PopupGuardFarTurn = 62f;
         public const float PopupPlayerNearTurn = -20f;
         public const float PopupPlayerFarTurn = 20f;
+        // The five marks in the note are drawn this many times the size of those in a cell.
+        public const float NoteMarkScale = 3f;
         public const float BadgeNameFont = 40f;
         public const float BadgePayFont = 28f;
         public const float PopFont = 44f;
@@ -65,6 +67,8 @@ namespace Hidden.Game
         const float PopupY = 640f;
         const float PopupWidth = 940f;
         const float PopupHeight = 900f;
+        const float NoteY = 610f;
+        const float NoteHeight = 1060f;
         const float PopupInset = 60f;
         // The popup's art box is 120 units wide and starts 56 above the figures' feet.
         const float PopupArtHalfWidth = 60f;
@@ -180,6 +184,20 @@ namespace Hidden.Game
         public Box PopupTitle => InPopup(PopupInset, 470f, PopupWidth - 2f * PopupInset, 80f);
         public Box PopupText => InPopup(PopupInset, 560f, PopupWidth - 2f * PopupInset, 156f);
         public Box PopupOk => InPopup(50f, 726f, PopupWidth - 100f, 130f);
+
+        // The note over the popup's place, on its own box; its pieces are measured from its corner.
+        public Box Note => new Box(columnX + PopupX * Unit, (height - ConceptHeight * Unit) / 2f + NoteY * Unit, PopupWidth * Unit, NoteHeight * Unit);
+        public Box NoteTitle => InPopup(PopupInset, 44f, PopupWidth - 2f * PopupInset, 80f);
+        public Box NoteMarks
+        {
+            get
+            {
+                float w = ((TrustMarks.Count - 1) * MarkPitch + MarkWidth) * NoteMarkScale;
+                return InPopup((PopupWidth - w) / 2f, 150f, w, MarkHeight * NoteMarkScale);
+            }
+        }
+        public Box NoteText => InPopup(PopupInset, 226f, PopupWidth - 2f * PopupInset, 640f);
+        public Box NoteOk => InPopup(50f, 886f, PopupWidth - 100f, 130f);
 
         Box InPopup(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
 
