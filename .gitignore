@@ -19,7 +19,7 @@
 .idea/
 .vscode/
 
-# Builds and other outputs go to ~/Desktop/games/game-artifacts/Hidden; these catch strays
+# Builds and other outputs go to ~/Desktop/games/game-artifacts/TheGhorma; these catch strays
 /[Bb]uild/
 /[Bb]uilds/
 /Screenshots/
