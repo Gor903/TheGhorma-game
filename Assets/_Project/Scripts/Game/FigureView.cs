@@ -183,8 +183,6 @@ namespace Hidden.Game
 
         public bool HasChain => dressed.chain != null;
 
-        public bool ShowsChain => chain != null && chain.Visible;
-
         // What he feels from the next frame on; it shows only from the front, and only on a man whose dress has moods.
         public void Feel(in MoodPose pose)
         {

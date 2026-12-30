@@ -287,6 +287,65 @@ namespace Hidden.Tests.Game
             for (int i = 0; i < count; i++) controller.Advance(Vec2.Zero, Tick);
         }
 
+        const int StandTicks = 60;
+
+        static Look WithGhorma()
+        {
+            Assert.IsTrue(Catalogue.TryGet(Catalogue.Ghorma, out ItemDef item));
+            return Look.Default.With(item);
+        }
+
+        void AssertPlays(bool plays, string when)
+        {
+            Transform palm = actors.transform.Find("Player/Figure/Chain" + (int)ChainPiece.Palm);
+            Assert.AreEqual(plays, palm != null && palm.GetComponent<SpriteRenderer>().enabled, "the bent arm " + when);
+            Assert.AreEqual(!plays, actors.transform.Find("Player/Figure/FarArm").GetComponent<SpriteRenderer>().enabled, "the straight arm " + when);
+        }
+
+        [Test]
+        public void WithTheGhorma_HePlaysOnlyWhileStanding()
+        {
+            actors.Wear(WithGhorma());
+            Ticks(StandTicks);
+            AssertPlays(true, "standing");
+
+            for (int i = 0; i < FadeTicks; i++) controller.Advance(new Vec2(0.5f, 0f), Tick);
+            AssertPlays(false, "walking");
+
+            Ticks(StandTicks);
+            AssertPlays(true, "standing again");
+            actors.Wear(Look.Default);
+            Ticks(1);
+            AssertPlays(false, "taken off");
+        }
+
+        [Test]
+        public void HiddenInShadow_HeDoesNotPlay()
+        {
+            actors.Wear(WithGhorma());
+            HideInShadow();
+            Ticks(StandTicks);
+
+            Assert.IsTrue(controller.Sim.Hidden);
+            AssertPlays(false, "hiding");
+        }
+
+        [Test]
+        public void PlayingWithTheGhorma_AllocatesNothing()
+        {
+            actors.Wear(WithGhorma());
+            StealthSim sim = controller.Sim;
+            for (int i = 0; i < WarmUp; i++) actors.Refresh(sim, Tick);
+            AssertPlays(true, "before measuring");
+
+            long bytes = Allocations.During(() =>
+            {
+                for (int i = 0; i < Measured; i++) actors.Refresh(sim, Tick);
+            });
+
+            Assert.AreEqual(0L, bytes);
+        }
+
         void HideInShadow()
         {
             Assert.IsTrue(ScriptedWalk.TryNearestShadow(controller.Level.Map, Cell.Of(controller.Sim.PlayerPosition), out Cell shadow));
