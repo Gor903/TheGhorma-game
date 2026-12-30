@@ -18,46 +18,91 @@ MonoBehaviour:
     nearHand: {fileID: -147872974, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: 231777135, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: -1682398374, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 383839584, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.23921569, g: 0.13333334, b: 0.078431375, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 1
+    browUp: 0
   - head: {fileID: -1057693451, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 996307975, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: -1904285362, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: 1845382561, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: 1080533061, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 452258905, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.5411765, g: 0.3529412, b: 0.25882354, a: 1}
+    brow: {r: 0.5529412, g: 0.5647059, b: 0.6, a: 1}
+    whites: 0
+    browUp: 0
   - head: {fileID: 1641310151, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 1430292335, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: -320203344, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: -1166049249, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: 1120899482, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: -993667535, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.47843137, g: 0.2901961, b: 0.18431373, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: 0
   - head: {fileID: 521579533, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 290460600, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: 893028485, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: 2052890126, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: 1049278497, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 1461586461, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.5411765, g: 0.3529412, b: 0.25882354, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: 1.5
   - head: {fileID: 264103284, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 1036138739, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: 365082336, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: -1357418422, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: -342868437, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 971152478, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.3529412, g: 0.20784314, b: 0.14117648, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 1
+    browUp: 0
   - head: {fileID: 1831954242, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 589554694, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: 1568318328, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: -1893702798, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: 265701254, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 224932542, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.5411765, g: 0.3529412, b: 0.25882354, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: 0
   - head: {fileID: 1433346485, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: -916644050, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: 1314080739, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: -1675680560, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: -457857306, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: 1529716228, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.41960785, g: 0.24705882, b: 0.14509805, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: -0.5
   - head: {fileID: -1313023713, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: -165149264, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: 1542613301, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: -978507869, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: 1869949205, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: -1659875552, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.47843137, g: 0.2901961, b: 0.18431373, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: 0
   - head: {fileID: 883030473, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     neck: {fileID: 331254051, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     nearHand: {fileID: -322130117, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farHand: {fileID: 738440563, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     prop: {fileID: -2110447053, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    bare: {fileID: -2007825679, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    mouth: {r: 0.5411765, g: 0.3529412, b: 0.25882354, a: 1}
+    brow: {r: 0.105882354, g: 0.07058824, b: 0.047058824, a: 1}
+    whites: 0
+    browUp: 0
   officer:
     nearLeg: {fileID: 597887103, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     farLeg: {fileID: 1660934627, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
@@ -73,6 +118,34 @@ MonoBehaviour:
     headSide: {fileID: -744018600, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     headFront: {fileID: 854262475, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
     headBack: {fileID: 1988295029, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  mood:
+    eyes: {fileID: 381704805, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    eyesWhite: {fileID: 75917297, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    brow: {fileID: 1552523896, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    smile: {fileID: -1212740400, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    grin: {fileID: -1365641501, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    frown: {fileID: 2078023896, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    flat: {fileID: -1529008565, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    open: {fileID: 1140479492, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    armLine: {fileID: -1668360822, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    armNear: {fileID: -866821280, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    armFar: {fileID: -1797165993, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  scared:
+  - id: skin_tone_1
+    head: {fileID: 158342568, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    hood: {fileID: 1355461217, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  - id: skin_tone_2
+    head: {fileID: -832657107, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    hood: {fileID: 850276796, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  - id: skin_tone_3
+    head: {fileID: 725856133, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    hood: {fileID: -1781836825, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  - id: skin_tone_4
+    head: {fileID: 931605916, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    hood: {fileID: -1688807055, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  - id: skin_tone_5
+    head: {fileID: 403900169, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+    hood: {fileID: -729820340, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   cell_bed: {fileID: 3685377, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   cell_ownBed: {fileID: -1950367991, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   cell_locker: {fileID: -2110522199, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
@@ -95,6 +168,9 @@ MonoBehaviour:
   sign_bubble: {fileID: 1253063752, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   sign_bill: {fileID: -2118983589, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   sign_pointer: {fileID: -1777555569, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  sign_mark: {fileID: -198961207, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  sign_star: {fileID: 1078707255, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
+  sign_present: {fileID: 1730912208, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   thing_radio: {fileID: 567252700, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   thing_letter: {fileID: 1832251424, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}
   thing_book: {fileID: -1028512800, guid: d9335adee9b48e68b8ec2ec5f4fcbf5e, type: 3}

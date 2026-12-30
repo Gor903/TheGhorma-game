@@ -41,6 +41,9 @@ namespace Hidden.Game
         SightView sight;
         DressedArt dressed;
         Color neighbourRing;
+        // How much each prisoner trusts him, by room.
+        readonly int[] trusts = NobodyMinds();
+        float moodSeconds;
         // The drawing of what a prisoner is waiting for, shown in his bubble; null when the player carries nothing.
         Sprite thing;
 
@@ -67,6 +70,9 @@ namespace Hidden.Game
         {
             if (gift != null) gift.enabled = shown;
         }
+
+        // Kept through a rebuild, and shown from the next refresh on.
+        public void ShowTrust(int room, int trust) => trusts[room] = trust;
 
         public void ShowThing(string id) => thing = id == null ? null : prisonArt.Thing(id);
 
@@ -139,7 +145,7 @@ namespace Hidden.Game
             for (int room = 1; room < neighbours.Length; room++)
             {
                 InmateArt inmate = prisonArt.inmates[room - 1];
-                DressedArt own = inmate.Dress(plain);
+                DressedArt own = inmate.Dress(plain, prisonArt.mood);
 
                 var feet = new Vec2(PrisonPlan.X(PrisonPlan.FeetX(room)), PrisonPlan.Y(PrisonPlan.FeetY(room)));
                 Person person = NewPerson("Neighbour" + room, own, false, look.ringDiameter, feet, FaceDown);
@@ -189,11 +195,15 @@ namespace Hidden.Game
         public void Refresh(PrisonSim sim, float dt)
         {
             for (int room = 1; room < letters.Length; room++) ShowBubble(room, sim);
+            moodSeconds += dt;
             for (int room = 1; room < neighbours.Length; room++)
             {
                 Person n = neighbours[room];
                 n.Animator.Tick(FigureClip.Idle, FaceDown, 0f, 0f, dt);
                 n.Badge.Tick(BadgeKind.None, dt);
+                int trust = trusts[room];
+                if (MoodPlay.Shown(trust)) n.View.Feel(MoodPlay.Of(trust, moodSeconds + room * look.moodStaggerSeconds, look));
+                else n.View.Calm();
                 n.View.Apply(n.Animator, n.Badge, FaceDown, neighbourRing, Color.white);
             }
             RefreshPlayer(sim, dt);
@@ -266,6 +276,13 @@ namespace Hidden.Game
             Color state = ActorLayer.OfficerColor(officer.State, view);
             p.View.Place(at, PrisonPlan.MapHeight);
             p.View.Apply(p.Animator, p.Badge, facing, WithAlpha(state, view.ringAlpha), state);
+        }
+
+        static int[] NobodyMinds()
+        {
+            var plain = new int[PrisonMap.Rooms];
+            for (int room = 0; room < plain.Length; room++) plain[room] = MoodPlay.Plain;
+            return plain;
         }
 
         static Color WithAlpha(Color c, float alpha) => new Color(c.r, c.g, c.b, alpha);

@@ -157,11 +157,15 @@ namespace Hidden.Game
         // Null without The Ghorma, and then he just stands.
         public readonly ChainSprites chain;
 
-        public DressedArt(CharacterArt body, WearSprites[] layers, ChainSprites chain = null)
+        // Null on the player and the officer, whose faces never change.
+        public readonly MoodSprites mood;
+
+        public DressedArt(CharacterArt body, WearSprites[] layers, ChainSprites chain = null, MoodSprites mood = null)
         {
             this.body = body;
             this.layers = layers;
             this.chain = chain;
+            this.mood = mood;
         }
 
         public static DressedArt Plain(CharacterArt body) => new DressedArt(body, new WearSprites[WearRig.LayerCount]);

@@ -149,6 +149,102 @@ namespace Hidden.Tests.Game
             Assert.AreEqual("cap_gold_back", Part(picture, WearLayer.Crown).sprite.name);
         }
 
+        DressedArt Nico()
+        {
+            var prison = AssetDatabase.LoadAssetAtPath<PrisonArtSet>(FigureArtBuilder.PrisonSetPath);
+            return prison.inmates[0].Dress(art.Dress(Look.Default), prison.mood);
+        }
+
+        // Everything that is drawn, in its order; a picture that is switched off is as good as none.
+        static string[] Drawn(FigurePicture picture) => picture.Root.GetComponentsInChildren<Image>().Where(i => i.enabled)
+            .Select(i => $"{i.name} {i.sprite.name} {i.rectTransform.anchoredPosition} {i.rectTransform.localEulerAngles} {i.rectTransform.localScale} {i.color}").ToArray();
+
+        FigurePicture ShowNico()
+        {
+            var picture = new FigurePicture(holder.transform, "Figure", Anim);
+            picture.Resize(Unit);
+            picture.Show(Nico(), Facing4.Front);
+            return picture;
+        }
+
+        [Test]
+        public void WithoutAMood_NothingChanges()
+        {
+            FigurePicture picture = ShowNico();
+            string[] before = Drawn(picture);
+            string[] children = picture.Root.Cast<Transform>().Select(t => t.name).ToArray();
+
+            picture.Feel(null);
+
+            CollectionAssert.AreEqual(before, Drawn(picture));
+            CollectionAssert.AreEqual(children, picture.Root.Cast<Transform>().Select(t => t.name));
+
+            picture.Feel(MoodPlay.Rest(0));
+            CollectionAssert.AreNotEqual(before, Drawn(picture));
+            picture.Feel(null);
+            CollectionAssert.AreEqual(before, Drawn(picture), "calm again");
+        }
+
+        [Test]
+        public void AMood_HidesTheStraightArms_AndCalmBringsThemBack()
+        {
+            var straight = new object[] { FigurePart.NearArm, FigurePart.FarArm, WearLayer.NearHand, WearLayer.FarHand };
+            FigurePicture picture = ShowNico();
+
+            picture.Feel(MoodPlay.Rest(0));
+
+            foreach (object part in straight) Assert.IsFalse(Part(picture, part).enabled, part + " with crossed arms");
+            Assert.AreEqual("inmate_nico_bare", Part(picture, FigurePart.Head).sprite.name);
+            Transform mood = picture.Root.Find("Mood");
+            Assert.IsNotNull(mood);
+            Assert.AreEqual(picture.Root.childCount - 1, mood.GetSiblingIndex(), "over everything he wears");
+            CollectionAssert.AreEqual(Enum.GetNames(typeof(MoodPiece)), mood.Cast<Transform>().Select(t => t.name));
+            foreach (Image image in mood.GetComponentsInChildren<Image>(true)) Assert.IsFalse(image.raycastTarget, image.name);
+
+            picture.Feel(null);
+
+            foreach (object part in straight) Assert.IsTrue(Part(picture, part).enabled, part + " when calm");
+            Assert.AreEqual("inmate_nico_head", Part(picture, FigurePart.Head).sprite.name);
+            Assert.IsFalse(mood.gameObject.activeSelf);
+        }
+
+        [Test]
+        public void AFaceOnly_KeepsTheTurnedArms()
+        {
+            const float held = -40f;
+            FigurePicture picture = ShowNico();
+            picture.Show(Nico(), Facing4.Front, null, new FigurePicture.ArmTurns(0f, held));
+            MoodPose face = MoodPlay.Rest(5);
+            face.Arms = false;
+
+            picture.Feel(face);
+
+            Image arm = Part(picture, FigurePart.FarArm);
+            Assert.IsTrue(arm.enabled, "he still holds something out");
+            Assert.AreEqual(0f, Mathf.DeltaAngle(held, arm.rectTransform.localEulerAngles.z), Eps);
+            Assert.IsFalse(Part(picture, MoodChild(MoodPiece.LeftUpper)).enabled);
+            Assert.AreEqual("inmate_nico_bare", Part(picture, FigurePart.Head).sprite.name);
+        }
+
+        static string MoodChild(MoodPiece piece) => "Mood/" + piece;
+
+        [Test]
+        public void WithoutMoodArt_TheStraightArmsAimAtTheHands()
+        {
+            FigurePicture picture = Show(Facing4.Front, "outfit_guard");
+            var pose = new MoodPose { LeftX = -30f, LeftY = 62f, RightX = 14.8f, RightY = 30.6f, Arms = true };
+
+            picture.Feel(pose);
+
+            Image arm = Part(picture, FigurePart.NearArm);
+            Assert.IsTrue(arm.enabled);
+            Vector2 hand = arm.rectTransform.anchoredPosition / Unit + (Vector2)(arm.rectTransform.localRotation * Vector2.down) * MoodRig.HandUnits;
+            Assert.AreEqual(-1f, Mathf.Sign(hand.x));
+            Assert.Greater(hand.y, arm.rectTransform.anchoredPosition.y / Unit, "raised");
+            Assert.IsNull(picture.Root.Find("Mood"), "he has no face to change");
+            Assert.AreEqual("skin_tone_1_headFront", Part(picture, FigurePart.Head).sprite.name);
+        }
+
         [Test]
         public void Resize_ScalesWhatIsShown()
         {

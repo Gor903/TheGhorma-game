@@ -33,6 +33,11 @@ namespace Hidden.Game
         RectTransform chainRoot;
         Image[] chainImages;
         float playSeconds = -1f;
+        // The face and the bent arms, over everything else as well; made when first felt.
+        readonly MoodRig mood = new MoodRig();
+        RectTransform moodRoot;
+        Image[] moodImages;
+        MoodPose? felt;
 
         // How far each arm swings out sideways, in degrees; positive is toward the screen's right, so a hand held out to the left is negative.
         public readonly struct ArmTurns
@@ -72,13 +77,20 @@ namespace Hidden.Game
         }
 
         // He plays with it whenever he wears it and is seen from the front in his plain pose.
-        public bool Plays => playSeconds >= 0f && dressed?.chain != null && facing == Facing4.Front && !turns.HasValue;
+        public bool Plays => playSeconds >= 0f && dressed?.chain != null && facing == Facing4.Front && !turns.HasValue && !felt.HasValue;
 
         // Moves the trick to a moment; negative leaves the chain hanging from his hand.
         public void Play(float seconds)
         {
             playSeconds = seconds;
             if (dressed?.chain != null) Draw();
+        }
+
+        // Null is his plain face and arms. A man without moods of his own only moves his body and aims his straight arms.
+        public void Feel(MoodPose? pose)
+        {
+            felt = pose;
+            if (dressed != null) Draw();
         }
 
         // Canvas units per art unit.
@@ -96,6 +108,10 @@ namespace Hidden.Game
                 body[(int)FigurePart.NearArm].Rotation = turns.Value.Near;
                 body[(int)FigurePart.FarArm].Rotation = turns.Value.Far;
             }
+            bool feels = felt.HasValue && facing == Facing4.Front;
+            bool face = feels && dressed.mood != null;
+            bool bent = face && felt.Value.Arms;
+            if (feels) mood.Solve(felt.Value, body, face, face ? dressed.mood.browUp : 0f);
             bool plays = Plays;
             if (plays) chain.Solve(playSeconds, playSeconds / anim.chainRaiseSeconds, body);
             FigurePart[] ranks = FigureRig.DrawOrder(facing);
@@ -108,6 +124,8 @@ namespace Hidden.Game
                 Sprite sprite = dressed.body.Part(ranks[rank], facing, head);
                 if (plays && ranks[rank] == FigurePart.Head) sprite = dressed.chain.head;
                 if (plays && ranks[rank] == FigurePart.FarArm) sprite = null;
+                if (face && ranks[rank] == FigurePart.Head) sprite = dressed.mood.head;
+                if (bent && MoodRig.Replaces(ranks[rank])) sprite = null;
                 Put(images[part], sprite, body[part]);
             }
             for (int i = 0; i < WearRig.LayerCount; i++)
@@ -115,12 +133,35 @@ namespace Hidden.Game
                 var layer = (WearLayer)i;
                 int index = FigureRig.PartCount + i;
                 // The bent arm has a picture of its own for a watch.
-                bool seen = WearRig.TryView(layer, facing, shown.HeadTurn, out HeadKind view) && !(plays && WearRig.PartOf(layer, facing) == FigurePart.FarArm);
+                bool seen = WearRig.TryView(layer, facing, shown.HeadTurn, out HeadKind view) && !(plays && WearRig.PartOf(layer, facing) == FigurePart.FarArm)
+                    && !(bent && MoodRig.Replaces(WearRig.PartOf(layer, facing)));
                 orders[index] = orders[(int)WearRig.PartOf(layer, facing)] + WearRig.OrderOffset(layer);
                 Put(images[index], seen ? dressed.layers[i].In(view) : null, WearRig.Place(layer, facing, view, body));
             }
             Sort();
             DrawChain(plays);
+            DrawMood(face);
+        }
+
+        void DrawMood(bool face)
+        {
+            if (moodRoot != null) moodRoot.gameObject.SetActive(face);
+            if (!face) return;
+            if (moodRoot == null)
+            {
+                moodRoot = ShopUi.Node(Root, "Mood");
+                moodRoot.sizeDelta = Vector2.zero;
+                moodImages = new Image[MoodRig.PieceCount];
+                // The pieces are listed in the order they are painted.
+                for (int i = 0; i < moodImages.Length; i++) moodImages[i] = ShopUi.Picture(moodRoot, ((MoodPiece)i).ToString(), null, Color.white);
+            }
+            MoodPose pose = felt.Value;
+            for (int i = 0; i < moodImages.Length; i++)
+            {
+                var piece = (MoodPiece)i;
+                Put(moodImages[i], mood.Draws(piece, pose) ? dressed.mood.Of(piece, mood) : null, mood.Places[i]);
+                moodImages[i].color = dressed.mood.ColorOf(piece, mood);
+            }
         }
 
         void DrawChain(bool plays)

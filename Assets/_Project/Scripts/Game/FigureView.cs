@@ -81,6 +81,12 @@ namespace Hidden.Game
         // Null on the officer, who has none.
         readonly ChainView chain;
         bool plays;
+        // Null on the officer too.
+        readonly MoodView mood;
+        MoodPose felt;
+        bool feels;
+        bool moodFace;
+        bool moodArms;
 
         FigureView(Transform parent, string name, FigureArtSet set, DressedArt dressed, bool torch, Sprite disc, Material material,
             ViewConfig view, float ringDiameter)
@@ -141,6 +147,7 @@ namespace Hidden.Game
                 held = ViewUtil.Quad(figure.transform, "Held", null, material, Color.white, Vector2.zero, Vector2.one, 0);
                 held.enabled = false;
                 chain = new ChainView(figure.transform, material);
+                mood = new MoodView(figure.transform, material);
                 return;
             }
 
@@ -178,6 +185,15 @@ namespace Hidden.Game
 
         public bool ShowsChain => chain != null && chain.Visible;
 
+        // What he feels from the next frame on; it shows only from the front, and only on a man whose dress has moods.
+        public void Feel(in MoodPose pose)
+        {
+            felt = pose;
+            feels = true;
+        }
+
+        public void Calm() => feels = false;
+
         // What his hand holds the next time it is raised.
         public void Hold(KitItem item, Sprite sprite)
         {
@@ -201,6 +217,9 @@ namespace Hidden.Game
             // The next frame starts the trick again if he still has it.
             plays = false;
             chain?.Hide();
+            moodFace = false;
+            moodArms = false;
+            mood?.Hide();
             if (shownFacing == NeverShown) return;
             Facing4 facing = shownFacing;
             shownFacing = NeverShown;
@@ -254,6 +273,7 @@ namespace Hidden.Game
             Facing4 facing = animator.Facing;
             FigureRig.Solve(pose, facing, anim, placements);
             Play(animator);
+            Express(animator);
             Rebuild(facing, pose.HeadTurn);
 
             for (int i = 0; i < parts.Length; i++)
@@ -293,6 +313,26 @@ namespace Hidden.Game
                 new Color(brightness, brightness, brightness, 1f));
         }
 
+        void Express(FigureAnimator animator)
+        {
+            if (torch) return;
+            bool face = feels && dressed.mood != null && animator.Facing == Facing4.Front;
+            bool arms = face && felt.Arms;
+            if (face != moodFace || arms != moodArms)
+            {
+                moodFace = face;
+                moodArms = arms;
+                shownFacing = NeverShown;
+            }
+            if (!face)
+            {
+                mood.Hide();
+                return;
+            }
+            float brightness = Mathf.Lerp(1f, anim.hiddenBrightness, animator.HideAmount);
+            mood.Show(dressed.mood, felt, placements, new Color(brightness, brightness, brightness, 1f));
+        }
+
         void Rebuild(Facing4 facing, int headTurn)
         {
             if (facing == shownFacing && headTurn == shownHeadTurn) return;
@@ -303,9 +343,11 @@ namespace Hidden.Game
             for (int i = 0; i < parts.Length; i++)
                 parts[i].sprite = i == (int)FigurePart.Lens ? set.lens : dressed.body.Part((FigurePart)i, facing, head);
 
-            // The bent arm stands in for the straight one and all it wears.
-            if (!torch) parts[(int)FigurePart.FarArm].enabled = !plays;
+            // A bent arm stands in for the straight one and all it wears.
+            parts[(int)FigurePart.NearArm].enabled = !moodArms;
+            if (!torch) parts[(int)FigurePart.FarArm].enabled = !plays && !moodArms;
             if (plays) parts[(int)FigurePart.Head].sprite = dressed.chain.head;
+            if (moodFace) parts[(int)FigurePart.Head].sprite = dressed.mood.head;
 
             FigurePart[] order = FigureRig.DrawOrder(facing);
             for (int rank = 0; rank < order.Length; rank++) parts[(int)order[rank]].sortingOrder = rank * WearRig.OrdersPerPart;
@@ -324,7 +366,8 @@ namespace Hidden.Game
             for (int i = 0; i < worn.Length; i++)
             {
                 var layer = (WearLayer)i;
-                bool seen = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) && !(plays && WearRig.HiddenByPlay(layer, facing));
+                bool seen = WearRig.TryView(layer, facing, headTurn, out wornViews[i]) && !(plays && WearRig.HiddenByPlay(layer, facing))
+                    && !(moodArms && MoodRig.Replaces(WearRig.PartOf(layer, facing)));
                 Sprite sprite = seen ? dressed.layers[i].In(wornViews[i]) : null;
                 worn[i].sprite = sprite;
                 worn[i].enabled = sprite != null;

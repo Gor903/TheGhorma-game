@@ -19,6 +19,7 @@ namespace Hidden.Tests.Game
         const float EdgeEps = 0.05f;
         const int MostWaitTicks = 400;
         const int Frames = 120;
+        const int MostTrust = 5;
         const int MostStandTicks = 4000;
         const float StandTick = 0.05f;
 
@@ -126,6 +127,71 @@ namespace Hidden.Tests.Game
             CollectionAssert.AllItemsAreUnique(heads);
         }
 
+        SpriteRenderer FigurePiece(int room, string name)
+        {
+            Transform found = host.transform.Find("Neighbour" + room + "/Figure/" + name);
+            return found == null ? null : found.GetComponent<SpriteRenderer>();
+        }
+
+        // How many pieces of the bent arms are drawn.
+        int BentPieces(int room)
+        {
+            int count = 0;
+            for (MoodPiece piece = MoodPiece.LeftUpperLine; piece <= MoodPiece.RightHand; piece++)
+            {
+                SpriteRenderer drawn = FigurePiece(room, "Mood" + piece);
+                if (drawn != null && drawn.enabled && drawn.sprite != null) count++;
+            }
+            return count;
+        }
+
+        void AssertPlain(int room, string name)
+        {
+            Assert.AreEqual("inmate_" + name + "_head", FigurePiece(room, "Head").sprite.name);
+            foreach (string part in new[] { "NearArm", "FarArm", "NearHand", "FarHand" }) Assert.IsTrue(FigurePiece(room, part).enabled, part);
+            Assert.AreEqual(0, BentPieces(room));
+        }
+
+        [Test]
+        public void TrustTwo_KeepsTheHeadAndTheArms()
+        {
+            view.ShowTrust(1, MoodPlay.Plain);
+            view.Refresh(sim, Tick);
+
+            AssertPlain(1, "nico");
+            Assert.IsNull(FigurePiece(1, "MoodEyes"), "a plain man costs no more than before");
+        }
+
+        [Test]
+        public void AnAngryOne_ShowsTheBareHeadAndTenArmPieces()
+        {
+            view.ShowTrust(1, 0);
+            view.Refresh(sim, Tick);
+
+            Assert.AreEqual("inmate_nico_bare", FigurePiece(1, "Head").sprite.name);
+            foreach (string part in new[] { "NearArm", "FarArm", "NearHand", "FarHand" }) Assert.IsFalse(FigurePiece(1, part).enabled, part);
+            Assert.AreEqual(10, BentPieces(1));
+            Assert.AreEqual("mood_eyesWhite", FigurePiece(1, "MoodEyes").sprite.name);
+            Assert.AreEqual("inmate_nico_nearHand", FigurePiece(1, "MoodRightHand").sprite.name, "both hands are in front of him, so neither is in the shade");
+            Assert.AreEqual("mood_frown", FigurePiece(1, "MoodMouth").sprite.name);
+            Assert.Greater(FigurePiece(1, "MoodEyes").sortingOrder, FigurePiece(1, "Head").sortingOrder, "the face lies on the head");
+            Assert.Greater(FigurePiece(1, "MoodLeftUpperLine").sortingOrder, FigurePiece(1, "MoodMouth").sortingOrder, "a raised arm goes over the face");
+            AssertPlain(2, "tom");
+        }
+
+        [Test]
+        public void AMood_IsKeptThroughARebuild_AndEndsWithTheTrust()
+        {
+            view.ShowTrust(1, 0);
+            view.Bind(sim);
+            Assert.AreEqual(10, BentPieces(1), "home was built again");
+
+            view.ShowTrust(1, MoodPlay.Plain);
+            view.Refresh(sim, Tick);
+            AssertPlain(1, "nico");
+            Assert.IsFalse(FigurePiece(1, "MoodEyes").enabled);
+        }
+
         [Test]
         public void TheFigures_StandWhereTheSimPutsThem()
         {
@@ -156,6 +222,7 @@ namespace Hidden.Tests.Game
         public void ARefresh_DoesNotAllocate()
         {
             WaitForALetter();
+            for (int room = 1; room < PrisonMap.Rooms; room++) view.ShowTrust(room, room % (MostTrust + 1));
             for (int i = 0; i < Frames; i++)
             {
                 sim.Tick(Vec2.Zero, Tick);
