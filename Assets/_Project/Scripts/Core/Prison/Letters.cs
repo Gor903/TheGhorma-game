@@ -51,7 +51,7 @@ namespace Hidden.Core
             untilNext = rng.Range(config.letterMinSeconds, config.letterMaxSeconds);
         }
 
-        bool CanAsk(int room, int playerRoom) => !open[room] && room != playerRoom && !(maker != null && maker.Busy(room));
+        bool CanAsk(int room, int playerRoom) => !open[room] && room != playerRoom && !(maker != null && (maker.Busy(room) || maker.Angry(room)));
 
         public void Remove(int room)
         {
@@ -70,7 +70,7 @@ namespace Hidden.Core
         // For the editor's menu and the captures, which cannot wait for luck; false when the rules allow no such request now.
         public bool Ask(int room, LetterKind kind, bool willPay = true, string job = null)
         {
-            if (maker == null || maker.Busy(room) || !maker.Can(kind, room) || !open[room] && Count >= AtOnce) return false;
+            if (maker == null || maker.Busy(room) || maker.Angry(room) || !maker.Can(kind, room) || !open[room] && Count >= AtOnce) return false;
             maker.Fill(offers[room], room, kind, willPay, job);
             if (!open[room]) Count++;
             open[room] = true;

@@ -4,6 +4,7 @@
 #   tools/bootstrap.sh setup    art, scene and release settings
 #   tools/bootstrap.sh verify   read every committed setting back (run after setup in a fresh launch)
 #   tools/bootstrap.sh frame    capture world frames for a visual check
+#   tools/bootstrap.sh relations    only the frames of trust, peace and the throw
 set -uo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/_unity.sh"
 
@@ -27,7 +28,8 @@ case "$mode" in
   verify) run_step verify "\[Hidden\] PREFLIGHT OK" -nographics -quit -executeMethod Hidden.Editor.ReleaseTool.CIVerify ;;
   # No -nographics: the capture renders real pictures, which needs a graphics device.
   frame) HIDDEN_ARTIFACTS="$ARTIFACTS" run_step frame "\[Hidden\] FRAMES OK" -quit -executeMethod Hidden.Editor.FrameCapture.CICapture ;;
-  *) echo "usage: $0 [setup|verify|frame]" >&2; exit 2 ;;
+  relations) HIDDEN_ARTIFACTS="$ARTIFACTS" run_step relations "\[Hidden\] FRAMES OK" -quit -executeMethod Hidden.Editor.FrameCapture.CICaptureRelations ;;
+  *) echo "usage: $0 [setup|verify|frame|relations]" >&2; exit 2 ;;
 esac
 status=$?
 

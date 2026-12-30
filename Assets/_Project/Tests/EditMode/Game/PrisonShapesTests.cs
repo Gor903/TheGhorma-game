@@ -21,6 +21,49 @@ namespace Hidden.Tests.Game
                 CollectionAssert.IsSubsetOf(new[] { "head", "neck", "nearHand", "farHand", "prop" }.Select(p => "inmate_" + name + "_" + p), Names());
         }
 
+        static Shape[] ShapesOf(string name)
+        {
+            PartArt part = PrisonShapes.All().SingleOrDefault(p => p.Name == name);
+            Assert.IsNotNull(part, "no drawing of " + name);
+            return part.Shapes;
+        }
+
+        static string HexOf(Shape s) => $"#{s.Color.R:x2}{s.Color.G:x2}{s.Color.B:x2}";
+
+        [Test]
+        public void EveryNeighbour_HasABareHead()
+        {
+            foreach (string name in PrisonShapes.Neighbours)
+            {
+                Shape[] bare = ShapesOf("inmate_" + name + "_bare");
+                FigureRaster.Bounds(ShapesOf("inmate_" + name + "_head"), out int x0, out int y0, out int x1, out int y1);
+                FigureRaster.Bounds(bare, out int bareX0, out int bareY0, out int bareX1, out int bareY1);
+                Assert.AreEqual((x0, y0, x1, y1), (bareX0, bareY0, bareX1, bareY1), name);
+                CollectionAssert.DoesNotContain(bare.Select(HexOf), "#222222", name + " has no eyes there");
+            }
+        }
+
+        // Nobody's plain face may change because a face for the moods was cut out of it.
+        [TestCase("nico", "#704328 #704328 #7d4c2e #17100b #3d2214 #222222 #222222")]
+        [TestCase("tom", "#c99573 #c99573 #dcae8c #b9bcc4 #8a5a42 #222222 #222222 #b9bcc4 #8a5a42")]
+        [TestCase("slick", "#b57f56 #b57f56 #c58d62 #a8682a #7a4a2f #222222 #222222 #7a4a1c")]
+        [TestCase("doc", "#d3a37c #d3a37c #e0b08a #5b4a3a #8a5a42 #222222 #222222 #1b2230 #1b2230 #1b2230 #1b2230 #1b2230 #1b2230 #1b2230 #1b2230 #1b2230")]
+        [TestCase("sam", "#4a2b1a #4a2b1a #54321f #0d0907 #2a170c #222222 #222222 #0d0907 #5a3524")]
+        [TestCase("red", "#d9aa88 #d9aa88 #e6b897 #c4501f #8a5a42 #222222 #222222 #c4501f")]
+        [TestCase("rookie", "#965f3a #965f3a #a56b43 #1e130c #6b3f25 #222222 #222222 #3e8e8a #2f7470 #e9e7e0 #57aca7 #2f7470 #2f7470 #2f7470 #2f7470 #2f7470")]
+        [TestCase("chef", "#b57f56 #b57f56 #c58d62 #1b1512 #7a4a2f #222222 #222222 #f1efe8 #d5d9e0")]
+        [TestCase("ed", "#c99573 #c99573 #d9a27c #c9a24a #8a5a42 #222222 #222222")]
+        public void TheHead_IsUnchanged(string name, string colours) =>
+            Assert.AreEqual(colours, string.Join(" ", ShapesOf("inmate_" + name + "_head").Select(HexOf)));
+
+        [Test]
+        public void TheFrightenedFaces_AreOnThisAtlasOnly()
+        {
+            foreach (ItemDef tone in Catalogue.InSlot(ItemSlot.Skin))
+                CollectionAssert.IsSubsetOf(new[] { "scared_" + tone.Id + "_head", "scared_" + tone.Id + "_hood" }, Names());
+            Assert.IsFalse(FigureShapes.All().Concat(PrisonerShapes.All()).Any(p => p.Name.StartsWith("scared_")), "the level's and the shop's atlases have no room");
+        }
+
         [Test]
         public void EveryJobAndEveryKindOfClothes_HasADrawing()
         {
@@ -59,7 +102,7 @@ namespace Hidden.Tests.Game
                 FigureRaster.Bounds(p.Shapes, out int x0, out int y0, out int x1, out int y1);
                 return ((x1 - x0) * PrisonShapes.PixelsPerUnit, (y1 - y0) * PrisonShapes.PixelsPerUnit);
             }).ToList();
-            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, PrisonShapes.AtlasSize, PrisonShapes.AtlasSize, 2));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, PrisonShapes.AtlasWidth, PrisonShapes.AtlasHeight, 2));
         }
 
         // In the concept's jobs list the yellow book stands and the green one leans to the right.

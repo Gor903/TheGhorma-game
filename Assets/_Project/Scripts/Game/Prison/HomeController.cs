@@ -20,6 +20,7 @@ namespace Hidden.Game
         [SerializeField] GiftScreen gift;
         [SerializeField] HelpScreen help;
         [SerializeField] LoanScreen loan;
+        [SerializeField] PeaceScreen peace;
         [SerializeField] OutcomeScreen outcome;
 
         PlayerSave save;
@@ -33,10 +34,14 @@ namespace Hidden.Game
         // The job runs for a prisoner who asked, or from the list, which then waits and comes back.
         bool fromPrisoner;
         bool listWaits;
+        // That job is for nothing, to make an angry prisoner let the player in again.
+        bool forPeace;
         // The job in progress, or null.
         JobScreen job;
         // How long home has gone without a known day, which the bed waits out before it says there is no internet.
         float unknownFor;
+        // The trust the screen and the prison show for each room, or -1 before the first look.
+        readonly int[] shownTrust = new int[PrisonMap.Rooms];
 
         // The place in the list of the level he starts, from 0.
         public event Action<int> LevelRequested;
@@ -60,8 +65,9 @@ namespace Hidden.Game
         public GiftScreen Gift => gift;
         public HelpScreen Help => help;
         public LoanScreen Loan => loan;
+        public PeaceScreen Peace => peace;
         public OutcomeScreen Outcome => outcome;
-        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || outcome.IsOpen;
+        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen || screen.NoteOpen;
         // Set by the game: true while a screen of its own, such as the shop, lies over the prison.
         public Func<bool> Covered { get; set; }
         // Set by the game: true while money is on sale, which is when the level list may lead to the shop.
@@ -95,9 +101,11 @@ namespace Hidden.Game
             Sim = null;
             Task = null;
             job = null;
-            fromPrisoner = listWaits = levelsWait = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = false;
             unknownFor = 0f;
             screen.Bind();
+            for (int room = 0; room < shownTrust.Length; room++) shownTrust[room] = -1;
+            RefreshTrust(true);
             levels.Bind(save, list);
             jobs.Bind(save, days);
             foreach (JobScreen one in jobScreens) one.Bind();
@@ -105,6 +113,8 @@ namespace Hidden.Game
             gift.Wear(look);
             help.Bind(save);
             loan.Bind(save);
+            peace.Bind(save);
+            peace.Wear(look);
             outcome.Bind(save);
             screen.Wear(look);
             screen.ShowMoney(save.Money);
@@ -123,6 +133,7 @@ namespace Hidden.Game
             screen.ShopRequested += AskForShop;
             screen.JobsRequested += OpenJobs;
             screen.SeenRead += Continue;
+            screen.NoteRead += Told;
             jobs.WorkRequested += Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -136,6 +147,10 @@ namespace Hidden.Game
             loan.Lent += Lend;
             loan.Refused += Refuse;
             loan.Left += LeaveOffer;
+            peace.GiftPressed += GiveGift;
+            peace.WorkPressed += WorkForPeace;
+            peace.PeaceMade += MakePeace;
+            peace.ThrownOut += ThrowOut;
             outcome.Left += LeaveOutcome;
         }
 
@@ -150,6 +165,7 @@ namespace Hidden.Game
             screen.ShopRequested -= AskForShop;
             screen.JobsRequested -= OpenJobs;
             screen.SeenRead -= Continue;
+            screen.NoteRead -= Told;
             jobs.WorkRequested -= Work;
             foreach (JobScreen one in jobScreens)
             {
@@ -163,6 +179,10 @@ namespace Hidden.Game
             loan.Lent -= Lend;
             loan.Refused -= Refuse;
             loan.Left -= LeaveOffer;
+            peace.GiftPressed -= GiveGift;
+            peace.WorkPressed -= WorkForPeace;
+            peace.PeaceMade -= MakePeace;
+            peace.ThrownOut -= ThrowOut;
             outcome.Left -= LeaveOutcome;
         }
 
@@ -173,6 +193,7 @@ namespace Hidden.Game
             prisonView.Wear(look);
             screen.Wear(look);
             gift.Wear(look);
+            peace.Wear(look);
         }
 
         public void ShowMoney(int amount) => screen.ShowMoney(amount);
@@ -187,6 +208,7 @@ namespace Hidden.Game
                 Sim = new PrisonSim(config.prison, config.stealth, prison, new OfferMaker(save, ThingLevelIds, prison));
                 prisonView.Wear(look);
                 prisonView.Bind(Sim);
+                RefreshTrust(true);
             }
             else Sim.ReturnHome();
             list?.Refresh();
@@ -195,6 +217,7 @@ namespace Hidden.Game
             RefreshGift(0f);
             prisonView.Refresh(Sim, 0f);
             screen.HideSeen();
+            screen.HideNote();
             screen.Show();
             screen.MoveYou(Sim.PlayerPosition);
         }
@@ -210,7 +233,7 @@ namespace Hidden.Game
                 job = null;
                 if (fromPrisoner) Sim.EndJob(false);
             }
-            fromPrisoner = listWaits = levelsWait = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = false;
             levels.Hide();
             jobs.Hide();
             if (help.IsOpen || loan.IsOpen)
@@ -219,6 +242,11 @@ namespace Hidden.Game
                 loan.Hide();
                 Sim.EndJob(false);
             }
+            if (peace.IsOpen)
+            {
+                peace.Hide();
+                Sim.EndJob(peace.Paid);
+            }
             outcome.Hide();
             if (gift.IsOpen)
             {
@@ -226,6 +254,7 @@ namespace Hidden.Game
                 Sim.LeaveBed();
             }
             screen.HideSeen();
+            screen.HideNote();
             screen.Hide();
             prisonView.gameObject.SetActive(false);
         }
@@ -233,14 +262,24 @@ namespace Hidden.Game
         public void Tick(Vec2 stick, float dt)
         {
             if (!open) return;
-            if (Free && Settle()) return;
+            // A +1 or -1 waits behind the popup and the screens, so it is seen when it floats.
+            if (!Blocked && !screen.SeenOpen) screen.StepPops(dt);
+            if (Free && (Settle() || Tell())) return;
             PrisonState before = Sim.State;
             RefreshGift(dt);
             Sim.Tick(stick, dt);
             prisonView.Refresh(Sim, dt);
             screen.MoveYou(Sim.PlayerPosition);
             if (before == Sim.State) return;
-            if (Sim.State == PrisonState.Seen) screen.ShowSeen(Sim.LostRoom >= 0);
+            if (Sim.State == PrisonState.Seen)
+            {
+                int letDown = Sim.LetDownRoom;
+                int was = letDown > 0 ? save.Trust.Of(letDown) : 0;
+                save.Disappoint(letDown);
+                screen.ShowSeen(Sim.LostRoom, Sim.ThingRoom, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
+                ShowChange();
+            }
+            else if (Sim.State == PrisonState.Unwelcome) peace.Open(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
             else if (Sim.State == PrisonState.Bringing) Bring(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtBed) gift.Open();
@@ -255,6 +294,7 @@ namespace Hidden.Game
             if (gift.IsOpen) gift.Relayout();
             if (help.IsOpen) help.Relayout();
             if (loan.IsOpen) loan.Relayout();
+            if (peace.IsOpen) peace.Relayout();
             if (outcome.IsOpen) outcome.Relayout();
         }
 
@@ -283,6 +323,16 @@ namespace Hidden.Game
             return true;
         }
 
+        // Once trust has moved, the first free frame says what it is; it comes back until it is read.
+        bool Tell()
+        {
+            if (!save.Trust.NeedsTelling) return false;
+            screen.ShowNote();
+            return true;
+        }
+
+        void Told() => save.TellOfTrust();
+
         void Meet(int room)
         {
             Offer offer = Sim.Letters.Offer(room);
@@ -297,7 +347,31 @@ namespace Hidden.Game
             int pay = save.GiveThing();
             Sim.EndJob(true);
             ShowAsks();
+            RefreshTrust(false);
             outcome.ShowThanks(room, thing, pay);
+        }
+
+        // Moves the marks and the faces to what the save says now; a change shows as a +1 or -1 unless it is quiet. It makes strings, so never per frame.
+        void RefreshTrust(bool quiet)
+        {
+            for (int room = 1; room < shownTrust.Length; room++)
+            {
+                int trust = save.Trust.Of(room);
+                if (trust == shownTrust[room]) continue;
+                int was = shownTrust[room];
+                shownTrust[room] = trust;
+                screen.ShowTrust(room, trust);
+                prisonView.ShowTrust(room, trust);
+                if (!quiet) screen.Pop(room, trust - was);
+            }
+            screen.ShowRank(save.Economy.relations.RankOf(save.Trust.Done), save.Bonus);
+        }
+
+        // The save's trust changed; also for the editor's menu, which changes it from outside.
+        public void ShowChange()
+        {
+            ShowAsks();
+            RefreshTrust(false);
         }
 
         // The hint line and the thing in his bubble follow what was promised; they make strings, so never per frame.
@@ -342,6 +416,34 @@ namespace Hidden.Game
             Sim.EndJob(false);
         }
 
+        // Paid before anything moves, so closing the game during the scene loses nothing.
+        void GiveGift()
+        {
+            if (Sim.State != PrisonState.Unwelcome || !save.MakePeace(Sim.JobRoom)) return;
+            peace.Give();
+            ShowChange();
+        }
+
+        void MakePeace()
+        {
+            peace.Hide();
+            Sim.EndJob(true);
+        }
+
+        void ThrowOut()
+        {
+            peace.Hide();
+            Sim.EndJob(false);
+        }
+
+        void WorkForPeace()
+        {
+            if (Sim.State != PrisonState.Unwelcome) return;
+            peace.Hide();
+            forPeace = true;
+            StartJob(save.Economy.relations.peaceJob, true);
+        }
+
         void StartJob(string id, bool prisoner)
         {
             fromPrisoner = prisoner;
@@ -349,10 +451,13 @@ namespace Hidden.Game
             NewTask();
         }
 
+        // The prisoner the job is for, or the player's own cell for one from the list.
+        int PayerRoom => fromPrisoner ? Sim.JobRoom : 0;
+
         void NewTask()
         {
             Task = JobTasks.New(job.Job, config.prison, seeds.NextULong());
-            job.Open(Task, save.JobPay(job.Job));
+            job.Open(Task, save.JobPay(job.Job, PayerRoom), forPeace ? Strings.Get(Strings.Key.JobForgiven, Roster.Name(PayerRoom)) : null);
         }
 
         // Time ran out: a new one at once, with the letter and the list as they were.
@@ -438,16 +543,20 @@ namespace Hidden.Game
         // Paid on the last piece, so closing the game on the button loses nothing.
         void Finish()
         {
-            job.ShowPaid(save.FinishJob(job.Job));
+            job.ShowPaid(save.FinishJob(job.Job, PayerRoom));
             if (fromPrisoner) Sim.EndJob(true);
             ShowAsks();
+            RefreshTrust(false);
         }
 
         void Leave(bool finished)
         {
-            if (fromPrisoner && !finished) Sim.EndJob(false);
-            fromPrisoner = false;
+            bool thrown = forPeace && !finished;
+            if (fromPrisoner && !finished && !thrown) Sim.EndJob(false);
+            fromPrisoner = forPeace = false;
             job = null;
+            // Given up, so he is still angry; the walk goes on once the throw is over.
+            if (thrown) peace.OpenThrown(Sim.JobRoom);
             if (!listWaits) return;
             listWaits = false;
             jobs.Return();

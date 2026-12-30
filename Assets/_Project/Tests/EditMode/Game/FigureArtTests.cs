@@ -22,7 +22,7 @@ namespace Hidden.Tests.Game
         const int WearViews = 3;
         const int LooseLevelSprites = 5;
         const int LooseShopSprites = 27;
-        const int LoosePrisonSprites = 25;
+        const int LoosePrisonSprites = 28;
 
         static T Load<T>(string path) where T : ScriptableObject
         {
@@ -92,9 +92,29 @@ namespace Hidden.Tests.Game
         {
             PrisonArtSet set = PrisonSet();
             var all = Sprites(set, string.Empty).ToList();
-            Assert.AreEqual(LoosePrisonSprites + PrisonShapes.Neighbours.Length * SpriteFields(typeof(InmateArt)) + SpriteFields(typeof(CharacterArt)), all.Count);
+            Assert.AreEqual(LoosePrisonSprites + PrisonShapes.Neighbours.Length * SpriteFields(typeof(InmateArt)) + SpriteFields(typeof(CharacterArt))
+                + SpriteFields(typeof(MoodArt)) + TonesCount * SpriteFields(typeof(ScaredArt)), all.Count);
             foreach (var (name, sprite) in all) Assert.IsNotNull(sprite, name + " is not set");
             Assert.AreEqual(PrisonShapes.Neighbours.Length, set.inmates.Length);
+        }
+
+        [Test]
+        public void EveryNeighbour_HasTheColoursOfHisOwnFace()
+        {
+            PrisonArtSet set = PrisonSet();
+            for (int i = 0; i < set.inmates.Length; i++)
+            {
+                string name = PrisonShapes.Neighbours[i];
+                InmateArt inmate = set.inmates[i];
+                Shape[] head = PrisonShapes.All().Single(p => p.Name == "inmate_" + name + "_head").Shapes;
+                Color32 mouth = inmate.mouth;
+                Assert.IsTrue(head.Any(s => s.Color.R == mouth.r && s.Color.G == mouth.g && s.Color.B == mouth.b), name + "'s mouth keeps the colour it has on his plain face");
+                Assert.AreEqual(1f, inmate.brow.a, name + "'s brows");
+                Assert.AreEqual(name == "nico" || name == "sam", inmate.whites, name + "'s eyes");
+                Assert.AreEqual(name == "doc", inmate.browUp > 0f, name + "'s brows go up only for glasses");
+                Assert.AreEqual(name == "rookie", inmate.browUp < 0f, name + "'s brows go down only for a cap");
+            }
+            CollectionAssert.AreEqual(Catalogue.InSlot(ItemSlot.Skin).Select(s => s.Id), set.scared.Select(s => s.id));
         }
 
         static JobArtSet JobSet()
@@ -152,7 +172,7 @@ namespace Hidden.Tests.Game
         {
             AssertOneTexture(LevelSet(), FigureArtBuilder.AtlasWidth, FigureArtBuilder.AtlasHeight, FigureArtBuilder.GhormaAtlasSize);
             AssertOneTexture(ShopSet(), FigureArtBuilder.ShopAtlasWidth, FigureArtBuilder.ShopAtlasHeight, FigureArtBuilder.GhormaShopAtlasSize);
-            AssertOneTexture(PrisonSet(), PrisonShapes.AtlasSize, PrisonShapes.AtlasSize);
+            AssertOneTexture(PrisonSet(), PrisonShapes.AtlasWidth, PrisonShapes.AtlasHeight);
             AssertOneTexture(JobSet(), JobShapes.AtlasSize, JobShapes.AtlasSize);
         }
 

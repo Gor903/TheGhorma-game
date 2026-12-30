@@ -26,12 +26,23 @@ namespace Hidden.Game
         public const float PopupGuardFarTurn = 62f;
         public const float PopupPlayerNearTurn = -20f;
         public const float PopupPlayerFarTurn = 20f;
+        // The five marks in the note are drawn this many times the size of those in a cell.
+        public const float NoteMarkScale = 3f;
+        public const float BadgeNameFont = 40f;
+        public const float BadgePayFont = 28f;
+        public const float PopFont = 44f;
+        // The dark line around a pop, as a share of its font; half of it shows outside the letters.
+        public const float PopEdge = 0.2f;
+        // The five marks of a cell: each one's size, the step between them and the gap to the name tag.
+        public const float MarkWidth = 26f;
+        public const float MarkHeight = 17f;
+        public const float MarkPitch = 32f;
 
         const float ConceptWidth = 1080f;
         const float ConceptHeight = 2400f;
         const float HeaderHeight = 192f;
         const float HeaderInset = 48f;
-        const float TitleWidth = 560f;
+        const float TitleWidth = 230f;
         const float BalanceWidth = 380f;
         const float Side = 40f;
         const float FooterHeight = 498f;
@@ -44,10 +55,20 @@ namespace Hidden.Game
         const float TagHeight = 46f;
         const float TagPadding = 17f;
         const float YouAboveFeet = 228f;
+        const float MarkTop = 14.5f;
+        const float MarkGap = 18f;
+        const float PopWidth = 300f;
+        const float PopHeight = 60f;
+        const float PopStart = 250f;
+        const float PopRise = 60f;
+        // The rise is done before the pop's life is, so it hangs there while it fades.
+        const float PopRiseSpeed = 1.3f;
         const float PopupX = 70f;
         const float PopupY = 640f;
         const float PopupWidth = 940f;
         const float PopupHeight = 900f;
+        const float NoteY = 610f;
+        const float NoteHeight = 1060f;
         const float PopupInset = 60f;
         // The popup's art box is 120 units wide and starts 56 above the figures' feet.
         const float PopupArtHalfWidth = 60f;
@@ -70,6 +91,11 @@ namespace Hidden.Game
         public Box Header => new Box(0f, 0f, width, HeaderHeight * Unit);
         public Box Title => At(HeaderInset, 0f, TitleWidth, HeaderHeight);
         public Box Balance => At(ConceptWidth - HeaderInset - BalanceWidth, 0f, BalanceWidth, HeaderHeight);
+
+        // Rank star, rank name and what it pays, between the title and the balance.
+        public Box BadgeStar => At(296f, 68f, 56f, 56f);
+        public Box BadgeName => At(366f, 46f, 274f, 54f);
+        public Box BadgePay => At(366f, 102f, 274f, 42f);
 
         // The prison itself; a tall screen's spare height is split above and below it.
         public Box Block
@@ -99,6 +125,25 @@ namespace Hidden.Game
             float x = Block.X + PrisonPlan.CellX(room) * Unit;
             if (!PrisonPlan.OnTheLeft(room)) x += PrisonPlan.CellWidth * Unit - w;
             return new Box(x, InBlock(PrisonPlan.CellY(room)), w, TagHeight * Unit);
+        }
+
+        // A cell's five marks beside its name tag, on the tag's inner side; the player's own cell has none.
+        public Box Marks(int room, float tagTextWidth)
+        {
+            if (room == 0) return new Box(0f, 0f, 0f, 0f);
+            Box tag = Tag(room, tagTextWidth);
+            float w = ((TrustMarks.Count - 1) * MarkPitch + MarkWidth) * Unit;
+            float x = PrisonPlan.OnTheLeft(room) ? tag.Right + MarkGap * Unit : tag.X - MarkGap * Unit - w;
+            return new Box(x, InBlock(PrisonPlan.CellY(room) + MarkTop), w, MarkHeight * Unit);
+        }
+
+        // A +1 or -1 that floats up from a prisoner's feet to his waist, u from 0 to 1 over its life; higher up are his face, his name and his marks.
+        public Box Pop(int room, float u)
+        {
+            float rise = Math.Min(1f, u * PopRiseSpeed);
+            float lift = rise * rise * (3f - 2f * rise);
+            float x = Block.X + PrisonPlan.FeetX(room) * Unit - PopWidth * Unit / 2f;
+            return new Box(x, InBlock(PrisonPlan.CellY(room) + PopStart - PopRise * lift) - PopHeight * Unit / 2f, PopWidth * Unit, PopHeight * Unit);
         }
 
         // Over the head of a player whose feet are at this place on the map.
@@ -139,6 +184,20 @@ namespace Hidden.Game
         public Box PopupTitle => InPopup(PopupInset, 470f, PopupWidth - 2f * PopupInset, 80f);
         public Box PopupText => InPopup(PopupInset, 560f, PopupWidth - 2f * PopupInset, 156f);
         public Box PopupOk => InPopup(50f, 726f, PopupWidth - 100f, 130f);
+
+        // The note over the popup's place, on its own box; its pieces are measured from its corner.
+        public Box Note => new Box(columnX + PopupX * Unit, (height - ConceptHeight * Unit) / 2f + NoteY * Unit, PopupWidth * Unit, NoteHeight * Unit);
+        public Box NoteTitle => InPopup(PopupInset, 44f, PopupWidth - 2f * PopupInset, 80f);
+        public Box NoteMarks
+        {
+            get
+            {
+                float w = ((TrustMarks.Count - 1) * MarkPitch + MarkWidth) * NoteMarkScale;
+                return InPopup((PopupWidth - w) / 2f, 150f, w, MarkHeight * NoteMarkScale);
+            }
+        }
+        public Box NoteText => InPopup(PopupInset, 226f, PopupWidth - 2f * PopupInset, 640f);
+        public Box NoteOk => InPopup(50f, 886f, PopupWidth - 100f, 130f);
 
         Box InPopup(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
 

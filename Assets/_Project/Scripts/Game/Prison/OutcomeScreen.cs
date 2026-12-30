@@ -11,6 +11,7 @@ namespace Hidden.Game
         Image billInHand, gainBill, okFace;
         Text gain, note, okLabel;
         float okLeft;
+        bool lied;
         FigurePicture.ArmTurns arms = new FigurePicture.ArmTurns(OutcomeLayout.PaidNearTurn, OutcomeLayout.FarTurn);
 
         public Button OkButton { get; private set; }
@@ -39,6 +40,7 @@ namespace Hidden.Game
         void Show(int prisoner, bool lied, string change, Color changeColor, string words)
         {
             PrisonViewConfig prison = view.prison;
+            this.lied = lied;
             arms = new FigurePicture.ArmTurns(lied ? OutcomeLayout.LiedNearTurn : OutcomeLayout.PaidNearTurn, OutcomeLayout.FarTurn);
             if (lied) Paint(prison.liarWall, prison.liarFloor, prison.liarFloor);
             else Paint(view.shop.stageWall, view.wallFront, view.shop.stageFloor);
@@ -52,8 +54,18 @@ namespace Hidden.Game
             OkButton.interactable = false;
         }
 
+        // He only shows how he feels; the arm that holds the bill is not his to move, and one who lied has no feeling to show.
+        protected override MoodPose? Mood(int level)
+        {
+            if (lied || !MoodPlay.Shown(level)) return null;
+            MoodPose pose = MoodPlay.Rest(level);
+            pose.Arms = false;
+            return pose;
+        }
+
         public override void Step(float dt)
         {
+            base.Step(dt);
             if (okLeft <= 0f) return;
             okLeft -= dt;
             if (okLeft <= 0f) OkButton.interactable = true;

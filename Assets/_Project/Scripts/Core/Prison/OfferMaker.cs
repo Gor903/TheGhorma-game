@@ -29,6 +29,9 @@ namespace Hidden.Core
         // He already waits for his thing, so he asks for nothing else.
         internal bool Busy(int room) => save.Help.Active && save.Help.Room == room;
 
+        // He asks for nothing and lets nobody in.
+        internal bool Angry(int room) => save.Trust.Angry(room);
+
         // The accepted request takes one of the bubbles' places, since it shows one once the thing is found.
         internal int Kept => save.Help.Active ? 1 : 0;
 
@@ -75,7 +78,7 @@ namespace Hidden.Core
             offer.Kind = LetterKind.Help;
             offer.Thing = ThingCatalogue.All[rng.Next(ThingCatalogue.All.Count)].Id;
             offer.Level = levels[rng.Next(levels.Count)];
-            offer.Pay = rng.Range(save.Economy.help.min, save.Economy.help.max);
+            offer.Pay = RelationsDef.Raise(rng.Range(save.Economy.help.min, save.Economy.help.max), save.Bonus);
         }
 
         void FillLoan(Offer offer, int room, bool willPay)

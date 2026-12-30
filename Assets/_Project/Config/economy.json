@@ -48,6 +48,16 @@
         "allBadShare": 0.35
     },
     "letters": { "job": 2, "help": 3, "loan": 5 },
+    "relations": {
+        "startTrust": 2,
+        "peacePrice": 20,
+        "peaceJob": "cleaning",
+        "ranks": [
+            { "jobs": 5, "percent": 10 },
+            { "jobs": 15, "percent": 25 },
+            { "jobs": 40, "percent": 50 }
+        ]
+    },
     "packs": [
         { "id": "money_small", "money": 200, "editorPrice": "$0.99" },
         { "id": "money_medium", "money": 700, "editorPrice": "$2.99" },

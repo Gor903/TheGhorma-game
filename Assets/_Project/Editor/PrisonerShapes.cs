@@ -115,8 +115,7 @@ namespace Hidden.Editor
             {
                 E(0, -9, 10, 10, t.Hair), E(-2, -7, 8.5f, 8.5f, t.Skin), E(6, -7, 2.3f, 2.3f, t.Shade), E(-10, -7, 2, 2, t.Skin),
             }.Concat(EyeAt(t, -6, -10)));
-            yield return new PartArt(id + "headFront", ears.Concat(new[] { E(0, -9, 10, 10, t.Skin), E(0, -9, 10.3f, 10.3f, t.Hair, -12) })
-                .Concat(EyeAt(t, -3.6f, -7)).Concat(EyeAt(t, 3.6f, -7)).Concat(new[] { R(-2, -3.5f, 2, -2.5f, 0, t.Mouth) }));
+            yield return new PartArt(id + "headFront", HeadFront(t, EyeAt(t, -3.6f, -7).Concat(EyeAt(t, 3.6f, -7)).Concat(new[] { R(-2, -3.5f, 2, -2.5f, 0, t.Mouth) })));
             yield return new PartArt(id + "headBack", ears.Concat(new[] { E(0, -9, 10, 10, t.Skin), E(0, -9, 10.3f, 10.3f, t.Hair, -5) }));
 
             Shape hood = E(0, -9, 10.8f, 11, Ninja.Body);
@@ -126,14 +125,38 @@ namespace Hidden.Editor
                 new ShapePath(9, -15).To(15.5f, -11).To(14, -8.5f).To(9, -13).Fill(RedDark), hood, hoodDark,
                 R(-14, -13, -1.5f, -6.4f, 3, t.Skin).Inside(hood),
             }.Concat(EyeAt(t, -6, -10)).Concat(new[] { R(-11, -16, 11, -13, 0, Red).Inside(hood) }));
-            yield return new PartArt(id + "hoodFront", new[] { hood, hoodDark, R(-8.6f, -10.4f, 8.6f, -3.8f, 3, t.Skin) }
-                .Concat(EyeAt(t, -3.6f, -7)).Concat(EyeAt(t, 3.6f, -7)).Concat(new[] { R(-10.6f, -14.4f, 10.6f, -11.4f, 0, Red) }));
+            yield return new PartArt(id + "hoodFront", HoodFront(t, EyeAt(t, -3.6f, -7).Concat(EyeAt(t, 3.6f, -7))));
             yield return new PartArt(id + "hoodBack", new[]
             {
                 hood, R(-10.8f, -20, 0, 2, 0, Ninja.Shade).Inside(hood), R(-10.6f, -14.4f, 10.6f, -11.4f, 0, Red),
                 new ShapePath(-1, -12).To(-4.5f, -3).To(-1.8f, -2.5f).To(1, -12).Fill(Red),
                 new ShapePath(-0.5f, -12).To(2, -1.5f).To(4.6f, -2.6f).To(1.5f, -12).Fill(RedDark), E(0, -12.9f, 2.2f, 2, RedDark),
             });
+        }
+
+        static IEnumerable<Shape> HeadFront(Tone t, IEnumerable<Shape> face) =>
+            Ears(t).Concat(new[] { E(0, -9, 10, 10, t.Skin), E(0, -9, 10.3f, 10.3f, t.Hair, -12) }).Concat(face);
+
+        static IEnumerable<Shape> HoodFront(Tone t, IEnumerable<Shape> eyes)
+        {
+            Shape hood = E(0, -9, 10.8f, 11, Ninja.Body);
+            return new[] { hood, R(0, -20, 10.8f, 2, 0, Ninja.Shade).Inside(hood), R(-8.6f, -10.4f, 8.6f, -3.8f, 3, t.Skin) }
+                .Concat(eyes).Concat(new[] { R(-10.6f, -14.4f, 10.6f, -11.4f, 0, Red) });
+        }
+
+        // The face of a man thrown out of a cell. Only the prison's atlas has room for it, so it is in no other list.
+        public static IEnumerable<PartArt> Scared()
+        {
+            foreach (Tone t in Tones)
+            {
+                string id = "scared_" + t.Id + "_";
+                Shape[] eyes = { E(-3.6f, -7, 2.6f, 2.8f, EyeWhite), E(3.6f, -7, 2.6f, 2.8f, EyeWhite), E(-3.6f, -7, 1.1f, 1.1f, t.Eye), E(3.6f, -7, 1.1f, 1.1f, t.Eye) };
+                yield return new PartArt(id + "head", HeadFront(t, eyes.Concat(new[]
+                {
+                    E(0, -2.6f, 1.9f, 2.2f, H("#4a1f18")), ShapePath.Line(-5.6f, -10.4f, -1.8f, -12, 1.05f, t.Hair), ShapePath.Line(5.6f, -10.4f, 1.8f, -12, 1.05f, t.Hair),
+                })));
+                yield return new PartArt(id + "hood", HoodFront(t, eyes));
+            }
         }
 
         static Shape[] EyeAt(Tone t, float x, float y)

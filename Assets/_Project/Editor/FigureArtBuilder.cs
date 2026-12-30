@@ -63,21 +63,38 @@ namespace Hidden.Editor
                 Fill(set, string.Empty, shop);
             });
 
-            var prison = BuildAtlas(PrisonShapes.All(), PrisonTexturePath, PrisonShapes.AtlasSize, PrisonShapes.AtlasSize, PrisonShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
+            var prison = BuildAtlas(PrisonShapes.All(), PrisonTexturePath, PrisonShapes.AtlasWidth, PrisonShapes.AtlasHeight, PrisonShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
             UpdateSet<PrisonArtSet>(PrisonSetPath, set =>
             {
                 set.inmates = PrisonShapes.Neighbours.Select(name =>
                 {
                     var inmate = new InmateArt();
                     Fill(inmate, "inmate_" + name + "_", prison);
+                    inmate.mouth = ToColor(PrisonShapes.MouthOf(name));
+                    inmate.brow = ToColor(PrisonShapes.BrowOf(name));
+                    inmate.whites = PrisonShapes.HasEyeWhites(name);
+                    inmate.browUp = PrisonShapes.BrowUpOf(name);
                     return inmate;
                 }).ToArray();
                 Fill(set.officer, "officer_", prison);
+                Fill(set.mood, "mood_", prison);
+                set.scared = Catalogue.InSlot(ItemSlot.Skin).Select(tone =>
+                {
+                    var scared = new ScaredArt { id = tone.Id };
+                    Fill(scared, "scared_" + tone.Id + "_", prison);
+                    return scared;
+                }).ToArray();
                 Fill(set, string.Empty, prison);
             });
 
             var jobs = BuildAtlas(JobShapes.All(), JobTexturePath, JobShapes.AtlasSize, JobShapes.AtlasSize, JobShapes.PixelsPerUnit, TextureImporterCompression.CompressedHQ);
             UpdateSet<JobArtSet>(JobSetPath, set => Fill(set, string.Empty, jobs));
+        }
+
+        static Color ToColor(string hex)
+        {
+            Rgba c = Rgba.Hex(hex);
+            return new Color32(c.R, c.G, c.B, c.A);
         }
 
         static void AddTo(Dictionary<string, Sprite> all, Dictionary<string, Sprite> more)

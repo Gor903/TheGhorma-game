@@ -33,6 +33,11 @@ namespace Hidden.Tests.Game
             Assert.AreEqual(832f, outcome.Floor.Y, Eps);
             Assert.AreEqual(1012f, outcome.Speech.Y, Eps);
             Assert.AreEqual(1032f, outcome.Gain.Right, Eps);
+
+            Assert.AreEqual(984f - 88f - 303f, help.SpeechName.W, Eps);
+            Assert.AreEqual(279f, help.Marks.W, Eps);
+            Assert.AreEqual(31f, help.Marks.H, Eps);
+            Assert.AreEqual(540f - 46f, help.SpeechPointer.X, Eps, "the pointer stays under his head");
         }
 
         [TestCase(1080f, 2400f)]
@@ -59,6 +64,26 @@ namespace Hidden.Tests.Game
             var outcome = new OutcomeLayout(width, height);
             Check(outcome, width, height, outcome.Note, outcome.Ok);
             Assert.IsTrue(outcome.Wall.Contains(outcome.Gain));
+
+            var peace = new PeaceLayout(width, height);
+            Check(peace, width, height, peace.Note, peace.Gift, peace.Work);
+            var screen = new Box(-Eps, -Eps, width + 2f * Eps, height + 2f * Eps);
+            Box thrown = peace.FeetAt(PeaceLayout.LandX);
+            float reach = PeaceLayout.ThrownHalfWidth * peace.Unit;
+            Assert.IsTrue(screen.Contains(new Box(thrown.X - reach, thrown.Y, 2f * reach, 0f)), "the thrown player stays on the screen");
+            Assert.IsTrue(peace.Speech.Y > thrown.Y, "and above the speech");
+            Assert.Greater(thrown.X - reach, peace.HallWall.X - reach / 2f, "and in the hall");
+            foreach (Box hall in new[] { peace.HallWall, peace.HallSkirting, peace.HallFloor })
+            {
+                Assert.AreEqual(width, hall.Right, Eps, "the hall reaches the edge");
+                Assert.Greater(hall.W, 0f);
+                Assert.AreEqual(peace.Bars.Right, hall.X, Eps, "the hall starts at the bars");
+            }
+            Assert.AreEqual(peace.Bars.Bottom, peace.Doorway.Y, Eps);
+            for (int i = 0; i < PeaceLayout.BarCount; i++) Assert.IsTrue(peace.Bars.Contains(peace.Bar(i)), "bar " + i);
+            Assert.IsTrue(peace.HallWall.Contains(peace.Lamp));
+            Assert.IsTrue(screen.Contains(peace.Light));
+            Assert.AreEqual(peace.Lamp.Bottom, peace.Light.Y, Eps, "the light falls from the lamp");
         }
 
         static void Check(TalkLayout layout, float width, float height, params Box[] own)
@@ -71,6 +96,13 @@ namespace Hidden.Tests.Game
                 for (int j = 0; j < i; j++) Assert.IsFalse(boxes[i].Overlaps(boxes[j]), layout + ": " + i + " over " + j);
             }
             AssertInside(layout.Speech, layout.SpeechName, layout.SpeechWords);
+            float pad = TrustMarks.FramePad * layout.Unit;
+            Box row = layout.Marks;
+            var framed = new Box(row.X - pad, row.Y - pad, row.W + 2f * pad, row.H + 2f * pad);
+            AssertInside(layout.Speech, framed);
+            Assert.IsFalse(framed.Overlaps(layout.SpeechName), layout + ": the marks lie on his name");
+            Assert.LessOrEqual(framed.Bottom, layout.SpeechWords.Y + Eps, layout + ": the marks lie on his words");
+            Assert.AreEqual(row.Right, layout.Speech.W - 44f * layout.Unit, Eps, layout + ": the marks end at the name row's right inset");
             Assert.LessOrEqual(layout.Title.Right, layout.Balance.X + Eps);
             Assert.LessOrEqual(layout.BackTap.X, layout.BackIcon.X);
         }

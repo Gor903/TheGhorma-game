@@ -23,6 +23,7 @@ namespace Hidden.Tests.Game
         PrisonSim sim;
         int taken;
         int left;
+        string trusts = "";
 
         void Scene(float width, float height)
         {
@@ -33,7 +34,7 @@ namespace Hidden.Tests.Game
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.renderMode = RenderMode.WorldSpace;
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
-            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet }, TestEconomy.Def());
+            save = new PlayerSave(new MemoryWardrobeStore { Text = "1|money=cash:" + Wallet + trusts }, TestEconomy.Def());
             sim = new PrisonSim(new PrisonConfig { firstLetterSeconds = 100000f }, new StealthConfig(), Seed, new OfferMaker(save, Levels, Seed));
             taken = left = 0;
             screen.Taken += () => taken++;
@@ -106,6 +107,50 @@ namespace Hidden.Tests.Game
             screen.LaterButton.onClick.Invoke();
             Assert.AreEqual((0, 2), (taken, left));
             Assert.AreEqual(openAfterBack, screen.IsOpen, "the screen only says it; home closes it");
+        }
+
+        [TestCase(0, 0)]
+        [TestCase(1, 1)]
+        [TestCase(3, 3)]
+        [TestCase(5, 5)]
+        public void TheMarks_AndTheFace_MatchTheTrust(int trust, int lit)
+        {
+            // An angry prisoner never asks, so he is asked first and falls out with the player after.
+            trusts = trust == 0 ? "" : "|trust=nico:" + trust;
+            Open();
+            if (trust == 0)
+            {
+                save.Disappoint(Nico);
+                screen.Open(Nico, sim.Letters.Offer(Nico), HomeHint.LevelNumber(Levels, sim.Letters.Offer(Nico).Level));
+            }
+            Assert.AreEqual(lit, screen.Marks.Lit);
+            Assert.AreEqual(trust == 0, screen.Marks.FrameShown);
+            Assert.IsTrue(TalkChecks.HasMood(screen));
+            Assert.AreEqual(trust == 0 ? MoodPlay.SteamCount : 0, TalkChecks.SteamShown(screen));
+        }
+
+        [Test]
+        public void TrustTwo_DrawsHimAsBefore_WithNoMood()
+        {
+            trusts = "|trust=nico:2";
+            Open();
+            Assert.AreEqual(2, screen.Marks.Lit);
+            Assert.IsFalse(TalkChecks.HasMood(screen));
+            Assert.AreEqual(0, TalkChecks.SteamShown(screen));
+        }
+
+        [Test]
+        public void AFriend_WavesOnceHeIsGivenTime()
+        {
+            trusts = "|trust=nico:4";
+            Open();
+            Transform hand = TalkChecks.Named(screen, "RightHand");
+            Vector3 rest = hand.localPosition;
+            var view = UnityEditor.AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
+
+            screen.Step(view.prison.waveSeconds / 2f);
+
+            Assert.AreNotEqual(rest.y, TalkChecks.Named(screen, "RightHand").localPosition.y, "the hand went up");
         }
 
         [TestCase(1080f, 2400f)]

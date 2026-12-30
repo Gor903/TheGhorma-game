@@ -219,7 +219,5 @@ namespace Hidden.Game
             x += bill + gap;
             ShopUi.Place(lendBack, new Box(x, 0f, backWidth, face.H), font);
         }
-
-        Color Faded(Color color) => new Color(color.r, color.g, color.b, color.a * view.kit.unlitAlpha);
     }
 }
