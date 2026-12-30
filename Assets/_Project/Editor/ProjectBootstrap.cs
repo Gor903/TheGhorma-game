@@ -22,6 +22,13 @@ namespace Hidden.Editor
             AssetDatabase.SaveAssets();
         });
 
+        // Only the drawings and the sets that name them, so the scene, the levels and the config stay as they are.
+        public static void CIArt() => Run(() =>
+        {
+            FigureArtBuilder.Create();
+            AssetDatabase.SaveAssets();
+        });
+
         // Only the level for two and its place in the config, so the scene and the art stay as they are.
         public static void CILevels() => Run(() =>
         {

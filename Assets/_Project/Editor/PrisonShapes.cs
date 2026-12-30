@@ -18,6 +18,9 @@ namespace Hidden.Editor
         // The word that names each neighbour's sprites, in the roster's order after the player.
         public static readonly string[] Neighbours = { "nico", "tom", "slick", "doc", "sam", "red", "rookie", "chef", "ed" };
 
+        // How far down the hair goes on the back of a head, the shortest cut the highest.
+        static float NapeOf(string name) => name == "sam" ? -4.5f : name == "red" ? -4f : -2.8f;
+
         static readonly string[] Bearded = { "tom", "sam" };
 
         // The colour of the mouth as it is seen, over a beard where there is one.
@@ -95,11 +98,11 @@ namespace Hidden.Editor
                 .Concat(Person("rookie", "#a56b43", "#8a5633", "#965f3a", "#1e130c", "#6b3f25",
                     PrisonerShapes.All().First(p => p.Name == "cap_beanie_front").Shapes))
                 .Concat(Person("chef", "#c58d62", "#a9744d", "#b57f56", "#1b1512", "#7a4a2f",
-                    R(-8.5f, -25, 17, 9, 3, "#F1EFE8"), R(-9, -18, 18, 5, 1, "#d5d9e0")))
+                    ChefHat()))
                 .Concat(Person("ed", "#d9a27c", "#c08a66", "#c99573", "#c9a24a", "#8a5a42"));
         }
 
-        // Everyone stands facing out of his cell, so one view of the head is enough.
+        // At home everyone faces out of his cell; the back of the head is for the level he escapes in.
         static IEnumerable<PartArt> Person(string name, string skin, string shade, string ear, string hair, string mouth, params Shape[] worn)
         {
             string id = "inmate_" + name + "_";
@@ -115,10 +118,40 @@ namespace Hidden.Editor
             }
             yield return new PartArt(id + "head", Head(true));
             yield return new PartArt(id + "bare", Head(false));
+            yield return new PartArt(id + "back", Back(name, skin, ear, hair));
             yield return new PartArt(id + "neck", new[] { R(-3.5f, -31, 7, 7, 0, shade) });
             yield return new PartArt(id + "nearHand", new[] { E(0, 22, 3.5f, 3.5f, skin) });
             yield return new PartArt(id + "farHand", new[] { E(0, 22, 3.5f, 3.5f, shade) });
         }
+
+        // The same skull and ears as from the front, with hair a little wider than the skull, as on the player.
+        static IEnumerable<Shape> Back(string name, string skin, string ear, string hair)
+        {
+            var head = new List<Shape> { E(-10.5f, -8, 2, 2.6f, ear), E(10.5f, -8, 2, 2.6f, ear) };
+            if (Bearded.Contains(name))
+            {
+                // Its edge goes on from the edge of the hair, and the neck hides its middle.
+                Shape beard = E(0, -7.6f, 10.2f, 10.4f, hair);
+                head.AddRange(new[] { R(-11, -4.6f, 7.5f, 8.6f, 0, hair).Inside(beard), R(3.5f, -4.6f, 7.5f, 8.6f, 0, hair).Inside(beard) });
+            }
+            head.AddRange(new[] { E(0, -9, 10.5f, 10.5f, skin), E(0, -9, 10.8f, 10.8f, hair, NapeOf(name)) });
+            switch (name)
+            {
+                case "red":
+                    head.Add(new ShapePath(-11, -10).Quad(-13, -23, 0, -23.5f).Quad(13, -23, 11, -10).Quad(11, -5, 8.4f, -2.2f).To(5.6f, -3.6f).To(2.8f, -0.8f)
+                        .To(0, -3.2f).To(-2.8f, -0.8f).To(-5.6f, -3.6f).To(-8.4f, -2.2f).Quad(-11, -5, -11, -10).Fill(H(hair)));
+                    break;
+                case "rookie":
+                    head.AddRange(PrisonerShapes.All().First(p => p.Name == "cap_beanie_back").Shapes);
+                    break;
+                case "chef":
+                    head.AddRange(ChefHat());
+                    break;
+            }
+            return head;
+        }
+
+        static Shape[] ChefHat() => new[] { R(-8.5f, -25, 17, 9, 3, "#F1EFE8"), R(-9, -18, 18, 5, 1, "#d5d9e0") };
 
         static Shape[] Glasses()
         {

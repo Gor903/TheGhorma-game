@@ -24,6 +24,9 @@ namespace Hidden.Editor
         const int Width = 1080;
         const int Height = 1920;
         const int TallHeight = 2400;
+        const int WideWidth = 1536;
+        const int WideHeight = 2048;
+        const int BacksHeight = 1620;
         const int DepthBits = 24;
         const ulong Seed = 7;
         const float Tick = 1f / 60f;
@@ -581,6 +584,19 @@ namespace Hidden.Editor
             CaptureBonds(directory, controller, canvas, camera);
             CaptureTogether(directory, controller, canvas, camera);
             CaptureRelationSequences(directory, controller, canvas, camera);
+            CaptureBacks(directory);
+        }
+
+        // Last, because it switches the game and its canvas off.
+        static void CaptureBacks(string directory)
+        {
+            StartGame(out GameController controller, out Canvas canvas, out Camera camera);
+            controller.gameObject.SetActive(false);
+            canvas.gameObject.SetActive(false);
+            AnimationSheet.BuildBacks(AssetDatabase.LoadAssetAtPath<FigureArtSet>(FigureArtBuilder.SetPath), AssetDatabase.LoadAssetAtPath<PrisonArtSet>(FigureArtBuilder.PrisonSetPath),
+                AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view, AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderArt.DiscPath),
+                AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderArt.SquarePath), AssetDatabase.LoadAssetAtPath<Material>(SceneBuilder.SpriteMaterialPath), camera);
+            Save(directory, "284-backs", Width, BacksHeight, canvas, camera);
         }
 
         // The angry one who tells the guard, the friend who draws him away, and the note that explains each.
@@ -805,7 +821,25 @@ namespace Hidden.Editor
                 Quiet(controller);
                 WalkOn(controller, new Cell(6, 1));
             });
+
+            CaptureFromBehind(directory, "285-together-sam-back", SamRoom, Width, TallHeight, controller, canvas, camera);
+            CaptureFromBehind(directory, "286-together-doc-back", DocRoom, Width, TallHeight, controller, canvas, camera);
+            // As wide as a tablet, where the board leaves no room for the button.
+            CaptureFromBehind(directory, "287-together-wide", DocRoom, WideWidth, WideHeight, controller, canvas, camera);
             controller.GoHome();
+        }
+
+        // Up a long straight part of the board, so both show their backs.
+        static void CaptureFromBehind(string directory, string name, int room, int width, int height, GameController controller, Canvas canvas, Camera camera)
+        {
+            ComeAlong(controller, room);
+            SetScreen(controller, canvas, width, height);
+            controller.StartAttempt(Seed);
+            Quiet(controller);
+            WalkOn(controller, new Cell(6, 9));
+            Sprite head = Object.FindAnyObjectByType<ActorLayer>().transform.Find("Friend/Figure/Head").GetComponent<SpriteRenderer>().sprite;
+            if (!head.name.EndsWith("_back", StringComparison.Ordinal)) throw new InvalidOperationException(Roster.Name(room) + " shows " + head.name + ".");
+            Save(directory, name, width, height, canvas, camera);
         }
 
         static void ComeAlong(GameController controller, int room)

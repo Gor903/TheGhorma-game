@@ -79,6 +79,11 @@ namespace Hidden.Tests.Game
         static GameController AtHome()
         {
             ShopServices.Override = () => new ShopServices(new MemoryWardrobeStore { Text = Known }, new EditorPurchaseService());
+            return Open();
+        }
+
+        static GameController Open()
+        {
             EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
             var game = Object.FindAnyObjectByType<GameController>();
             game.UseFixedScreen(1080, 2400);
@@ -110,5 +115,59 @@ namespace Hidden.Tests.Game
 
         [Test]
         public void EveryItem_IsStillInTheMenu() => CollectionAssert.AreEquivalent(Effects.Keys, Items.ToArray());
+
+        // The save of somebody who played before the prisoners told on him, helped or came along, tried in the order of the menu.
+        [Test]
+        public void AnOlderSave_CanTryEverything_InOneGo()
+        {
+            ShopServices.Override = () => new ShopServices(new MemoryWardrobeStore
+            {
+                Text = "1|money=cash:654|levels=level01.unseen.hearts.fast,level02.unseen.hearts.fast,level03|jobs=day:1,laundry:3|gift=day:1,next:1"
+                    + "|trust=done:6,nico:3,rookie:2,doc:2,red:1,sam:3,chef:0,ed:3",
+            }, new EditorPurchaseService());
+            GameController game = Open();
+            ShopTools.TestGame = game;
+            Dictionary<string, MethodInfo> menu = MenuMethods(false);
+            void Press(string item) => menu[item].Invoke(null, null);
+
+            CollectionAssert.AreEqual(new[] { "Do they trust you?", "Chef told the guard!" }, Read(game, 60f));
+
+            Press("Big Sam Asks");
+            Assert.IsTrue(game.Home.Sim.Letters.Open(Sam) && game.Save.CanPayProtection);
+            Assert.IsTrue(game.Save.PayProtection());
+            game.Home.Sim.Letters.Remove(Sam);
+            game.Home.ShowChange();
+            Assert.IsTrue(game.Home.Screen.ShieldShown);
+
+            Press("Make Ed a Friend");
+            CollectionAssert.IsSubsetOf(new[] { "Quiet Ed can help you", "Quiet Ed has something for you" }, Read(game, 40f));
+            Press("A Favor and a Story From Nico");
+            Assert.IsTrue(game.Save.TakeFavor(Nico) && game.Save.HearStory(Nico));
+            Press("Escape Together");
+            AssertTogether(game, doorOpen: false);
+            game.GoHome();
+            Press("Everybody Is a Best Friend (5)");
+            Assert.AreEqual((1, 20), (game.Save.ExtraHearts, game.Save.PercentOff));
+            Press("Escape Together, Door Open");
+            AssertTogether(game, doorOpen: true);
+            game.GoHome();
+            Press("Start Relations Over");
+            Assert.AreEqual(634, game.Save.Money, "only Sam was paid");
+        }
+
+        // The titles of the notes that come while he stays in his cell and reads each at once.
+        static List<string> Read(GameController game, float seconds)
+        {
+            const float tick = 1f / 30f;
+            var titles = new List<string>();
+            for (float t = 0f; t < seconds; t += tick)
+            {
+                game.HomeAdvance(Vec2.Zero, tick);
+                if (!game.Home.Screen.NoteOpen) continue;
+                titles.Add(game.Home.Screen.NoteTitleText);
+                game.Home.Screen.NoteOkButton.onClick.Invoke();
+            }
+            return titles;
+        }
     }
 }

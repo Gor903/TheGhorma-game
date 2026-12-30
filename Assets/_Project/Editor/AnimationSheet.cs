@@ -23,6 +23,8 @@ namespace Hidden.Editor
         const float CameraBlinkStart = 0.3f;
         const float HalfCycle = 0.5f;
         const float ShakeQuarters = 4f;
+        const int BackColumns = 3;
+        const float FromBehind = 90f;
         const int OrderBackground = -100;
         const int OrderLines = -99;
 
@@ -74,6 +76,26 @@ namespace Hidden.Editor
                 }
             }
 
+            camera.orthographic = true;
+            camera.orthographicSize = height * 0.5f;
+            camera.transform.position = new Vector3(width * 0.5f, height * 0.5f, camera.transform.position.z);
+            return root;
+        }
+
+        // Every neighbour standing with his back to the camera, large, in the roster's order.
+        public static GameObject BuildBacks(FigureArtSet art, PrisonArtSet prison, ViewConfig view, Sprite disc, Sprite square, Material material, Camera camera)
+        {
+            DressedArt plain = art.prisoner.Dress(Look.Default);
+            int rows = (prison.inmates.Length + BackColumns - 1) / BackColumns;
+            float width = BackColumns * CellWidth;
+            float height = rows * CellHeight;
+            var root = new GameObject("Backs");
+            Rect(root.transform, square, material, view.floor, new Vector2(width * 0.5f, height * 0.5f), new Vector2(width, height), OrderBackground);
+            for (int i = 0; i < prison.inmates.Length; i++)
+            {
+                var at = new Vector2((i % BackColumns + HalfCycle) * CellWidth, height - (i / BackColumns + 1) * CellHeight + FootRise);
+                PlaceFigure(root.transform, Who.Prisoner, art, prison.inmates[i].Dress(plain), view, disc, material, Array.IndexOf(PrisonerRows, FigureClip.Idle), FromBehind, 0, at, height);
+            }
             camera.orthographic = true;
             camera.orthographicSize = height * 0.5f;
             camera.transform.position = new Vector3(width * 0.5f, height * 0.5f, camera.transform.position.z);

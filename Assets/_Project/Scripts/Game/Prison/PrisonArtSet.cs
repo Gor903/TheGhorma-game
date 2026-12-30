@@ -93,6 +93,7 @@ namespace Hidden.Game
         public Sprite prop;
         // The head without a face, for a mood to lay its own on.
         public Sprite bare;
+        public Sprite back;
         public Color mouth;
         public Color brow;
         public bool whites;
@@ -107,8 +108,7 @@ namespace Hidden.Game
             layers[(int)WearLayer.NearHand] = new WearSprites(nearHand, nearHand, nearHand);
             layers[(int)WearLayer.FarHand] = new WearSprites(farHand, farHand, farHand);
             CharacterArt body = plain.body.WithHead(head);
-            // There is no drawing of him from behind, and a face on his back would look the wrong way.
-            body.headBack = bare;
+            body.headBack = back;
             return new DressedArt(body, layers, null, moods == null ? null : new MoodSprites(this, moods));
         }
     }

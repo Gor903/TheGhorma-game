@@ -87,6 +87,12 @@ namespace Hidden.Core
         internal float Notice(Vec2 at, float rangeMultiplier) =>
             Stopped ? 0f : IsNear(at, config.contactDistance) ? 1f : Vision.Exposure(map, Pose, view, at, rangeMultiplier, smoke);
 
+        // Whether he could go on aiming at somebody there.
+        internal bool InFocus(Vec2 at, float rangeMultiplier) => Vision.Sees(map, Pose, view.Focus, at, rangeMultiplier, smoke);
+
+        // He turns to another one, who is owed the whole aim.
+        internal void AimAnew() => aimedSeconds = 0f;
+
         public void RaiseAlert(Vec2 at)
         {
             if (Stopped) return;

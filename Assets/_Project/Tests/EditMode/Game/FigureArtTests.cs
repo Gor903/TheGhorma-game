@@ -117,6 +117,22 @@ namespace Hidden.Tests.Game
             CollectionAssert.AreEqual(Catalogue.InSlot(ItemSlot.Skin).Select(s => s.Id), set.scared.Select(s => s.id));
         }
 
+        [Test]
+        public void EveryNeighbour_ShowsTheBackOfHisHead_FromBehind()
+        {
+            DressedArt plain = LevelSet().prisoner.Dress(Look.Default);
+            PrisonArtSet set = PrisonSet();
+            for (int i = 0; i < set.inmates.Length; i++)
+            {
+                InmateArt inmate = set.inmates[i];
+                Assert.IsNotNull(inmate.back, PrisonShapes.Neighbours[i]);
+                Assert.AreEqual("inmate_" + PrisonShapes.Neighbours[i] + "_back", inmate.back.name);
+                Assert.AreNotSame(inmate.bare, inmate.back);
+                Assert.AreSame(inmate.back, inmate.Dress(plain).body.headBack);
+                Assert.AreSame(inmate.head, inmate.Dress(plain).body.headFront);
+            }
+        }
+
         static JobArtSet JobSet()
         {
             var set = AssetDatabase.LoadAssetAtPath<JobArtSet>(FigureArtBuilder.JobSetPath);

@@ -332,7 +332,7 @@ namespace Hidden.Tests.Core
             const string owed = "|ties=owe_nico:1";
             Assert.AreEqual("You owe Nico one free job", HomeHint.Of(Load("1" + owed), Levels));
             Assert.AreEqual("Old Tom is angry. Go to his cell and make peace", HomeHint.Of(Load("1|trust=tom:0" + owed), Levels));
-            Assert.AreEqual("Big Sam keeps them quiet today", HomeHint.Of(Load("1|trust=tom:0" + owed + ",guard:0"), Levels));
+            Assert.AreEqual("Big Sam keeps them quiet for now", HomeHint.Of(Load("1|trust=tom:0" + owed + ",guard:0"), Levels));
             Assert.AreEqual("Bring the radio to Old Tom", HomeHint.Of(Load(CarriesTomsRadio + owed + ",guard:0"), Levels));
         }
 

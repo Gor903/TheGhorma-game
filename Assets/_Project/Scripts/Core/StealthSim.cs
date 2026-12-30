@@ -10,7 +10,7 @@ namespace Hidden.Core
         readonly StealthConfig config;
         readonly Officer[] officers;
         readonly WallCamera[] cameras;
-        // Per guard, whether the one he saw last is the friend.
+        // Per guard, whether the one he goes for is the friend.
         readonly bool[] afterFriend;
         readonly List<Flight> flights = new List<Flight>();
         readonly Smoke smoke = new Smoke();
@@ -78,10 +78,9 @@ namespace Hidden.Core
                 if (flights[i].Tick(dt)) Land(flights[i]);
             for (int i = 0; i < officers.Length; i++)
             {
-                float player = Friend == null ? 0f : officers[i].Notice(PlayerPosition, rangeMultiplier);
-                float other = Friend == null ? 0f : officers[i].Notice(Friend.Position, Friend.RangeMultiplier);
-                bool friend = GoesForFriend(player, other, officers[i].Pose.Position);
-                if (player > 0f || other > 0f) afterFriend[i] = friend;
+                bool friend = Friend != null && AimsOrGoesForFriend(i, rangeMultiplier);
+                if (friend != afterFriend[i]) officers[i].AimAnew();
+                afterFriend[i] = friend;
                 officers[i].Tick(friend ? Friend.Position : PlayerPosition, friend ? Friend.RangeMultiplier : rangeMultiplier, dt);
             }
             bool jammed = Jammed;
@@ -121,6 +120,15 @@ namespace Hidden.Core
             if (Friend == null || Outcome != Outcome.Playing) return false;
             Friend.ToggleWait();
             return true;
+        }
+
+        // A guard who aims stays with that one while he can, or two who are equally near would keep him from ever firing.
+        bool AimsOrGoesForFriend(int guard, float rangeMultiplier)
+        {
+            Officer officer = officers[guard];
+            bool current = afterFriend[guard];
+            if (officer.Aiming && officer.InFocus(current ? Friend.Position : PlayerPosition, current ? Friend.RangeMultiplier : rangeMultiplier)) return current;
+            return GoesForFriend(officer.Notice(PlayerPosition, rangeMultiplier), officer.Notice(Friend.Position, Friend.RangeMultiplier), officer.Pose.Position);
         }
 
         // The one seen better; the nearer one when both are seen alike.

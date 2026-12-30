@@ -206,6 +206,68 @@ namespace Hidden.Tests.Core
             Assert.AreEqual(0f, Angles.Delta(facing, sim.Officers[0].Pose.Facing), 1f);
         }
 
+        static readonly string[] Room = { "##########", "#........#", "#........#", "#........#", "#....P..E#", "##########" };
+
+        // The friend waits at 4.5 and the player stands at 5.5, both in the lowest row.
+        static StealthSim Watched(string[] map, float x, float y, float facing)
+        {
+            var guard = new EnemySpec(EnemyKind.Patrol, new FixedPose(x, y, facing), Config.officer.View());
+            var sim = new StealthSim(Empty(map, guard), Config, true);
+            sim.ToggleFriend();
+            return sim;
+        }
+
+        static void UntilHeAims(StealthSim sim, Vec2 stick)
+        {
+            for (int i = 0; i < 40 && !sim.Officers[0].Aiming; i++) sim.Tick(stick, Dt);
+            Assert.IsTrue(sim.Officers[0].Aiming);
+        }
+
+        [Test]
+        public void WhoStepsInNearer_IsNotShot_ByAnAimAtTheOther()
+        {
+            StealthSim sim = Watched(Room, 2f, 1.5f, 0f);
+            UntilHeAims(sim, Vec2.Zero);
+            float from = sim.Elapsed;
+            while (sim.PlayerPosition.X > 4f && sim.Outcome == Outcome.Playing) sim.Tick(new Vec2(-1f, 0f), Dt);
+            Assert.AreEqual(Outcome.Playing, sim.Outcome, "he is nearer before the shot");
+            Go(sim, 0f, 2f);
+            Assert.AreEqual((Outcome.Shot, true), (sim.Outcome, sim.FriendHit), "the one he aimed at all along");
+            Assert.AreEqual(Config.officer.aimSeconds, sim.Elapsed - from, 2 * Dt);
+        }
+
+        [Test]
+        public void WhenTheOneHeAimsAtIsGone_TheAimAtTheOtherStartsOver()
+        {
+            StealthSim sim = Watched(new[] { "##########", "#........#", "#####.####", "#....P..E#", "##########" }, 7.5f, 1.5f, 180f);
+            UntilHeAims(sim, Vec2.Zero);
+            Go(sim, 0f, Config.officer.aimSeconds / 2f);
+            float gone = 0f;
+            for (int i = 0; i < 60 && sim.Outcome == Outcome.Playing; i++)
+            {
+                // Behind the wall's edge at the latest when he is in the gap.
+                if (sim.PlayerPosition.Y < 2f) gone = sim.Elapsed;
+                sim.Tick(sim.PlayerPosition.Y < 3.4f ? new Vec2(0f, 1f) : Vec2.Zero, Dt);
+            }
+            Assert.AreEqual((Outcome.Shot, true), (sim.Outcome, sim.FriendHit));
+            Assert.GreaterOrEqual(sim.Elapsed - gone, Config.officer.aimSeconds - Dt, "a full aim at the friend");
+        }
+
+        // The player rocks across the line on which both are equally near, so another one is nearer on every tick.
+        [Test]
+        public void BetweenTwoEquallyNear_HeStillFires()
+        {
+            StealthSim sim = Watched(Room, 5f, 3.5f, -90f);
+            float push = Walk;
+            for (int i = 0; i < 40 && !sim.Officers[0].Aiming; i++, push = -push) sim.Tick(new Vec2(push, 0f), Dt);
+            Vec2 guard = sim.Officers[0].Pose.Position;
+            bool friend = Vec2.Distance(sim.Friend.Position, guard) < Vec2.Distance(sim.PlayerPosition, guard);
+            float from = sim.Elapsed;
+            for (int i = 0; i < 40 && sim.Outcome == Outcome.Playing; i++, push = -push) sim.Tick(new Vec2(push, 0f), Dt);
+            Assert.AreEqual((Outcome.Shot, friend), (sim.Outcome, sim.FriendHit));
+            Assert.AreEqual(Config.officer.aimSeconds, sim.Elapsed - from, 2 * Dt);
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void WhoWasCaught_IsKnown(bool friend)

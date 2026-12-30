@@ -45,6 +45,7 @@ namespace Hidden.Game
         Text callLabel;
         // What the friend's button says now; null before it is first shown.
         bool? callWaits;
+        Color waitFace;
         // Made once per run, since they show for as long as the friend is missing at the exit.
         string missingWords;
         string callWords;
@@ -191,11 +192,14 @@ namespace Hidden.Game
         {
             var layout = new CallLayout(width, safe.xMin, safe.yMin, right, below);
             pad.LayCall(new Vec2(layout.X, layout.Y), new Vec2(layout.W, layout.H));
+            Color face = layout.OnBoard ? config.view.wallFront : config.view.wall;
+            if (face != waitFace) callWaits = null;
+            waitFace = face;
             call.rectTransform.anchoredPosition = new Vector2(layout.X, layout.Y) / scale;
             call.rectTransform.sizeDelta = new Vector2(layout.W, layout.H) / scale;
             callLabel.fontSize = callLabel.resizeTextMaxSize = Mathf.RoundToInt(layout.Font / scale);
             callLabel.resizeTextMinSize = callLabel.fontSize / 2;
-            return new KitHintLayout(width, layout.HintLeft, layout.HintBottom, right, below);
+            return new KitHintLayout(width, layout.HintLeft, layout.HintBottom, right, layout.HintTop);
         }
 
         // Says it for a moment; saying the same again only starts the time anew.
@@ -265,7 +269,7 @@ namespace Hidden.Game
             callWaits = waits;
             callLabel.text = Strings.Get(waits ? Strings.Key.TogetherCome : Strings.Key.TogetherWait);
             callLabel.color = waits ? config.view.buttonText : config.view.text;
-            call.color = waits ? config.view.button : config.view.wall;
+            call.color = waits ? config.view.button : waitFace;
         }
 
         void ShowGainChip(CameraFrame frame, int width, int height, float dt)

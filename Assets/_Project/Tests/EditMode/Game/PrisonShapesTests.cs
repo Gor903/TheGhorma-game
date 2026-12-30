@@ -43,6 +43,33 @@ namespace Hidden.Tests.Game
             }
         }
 
+        [TestCase("nico", "#7d4c2e", "#17100b")]
+        [TestCase("tom", "#dcae8c", "#b9bcc4")]
+        [TestCase("slick", "#c58d62", "#a8682a")]
+        [TestCase("doc", "#e0b08a", "#5b4a3a")]
+        [TestCase("sam", "#54321f", "#0d0907")]
+        [TestCase("red", "#e6b897", "#c4501f")]
+        [TestCase("rookie", "#a56b43", "#1e130c")]
+        [TestCase("chef", "#c58d62", "#1b1512")]
+        [TestCase("ed", "#d9a27c", "#c9a24a")]
+        public void FromBehind_HisHairCoversHisHead(string name, string skin, string hair)
+        {
+            Shape[] back = ShapesOf("inmate_" + name + "_back");
+            Assert.AreEqual(hair, HexOf(back.Last(s => s.Contains(0f, -7f))), "where his face would be");
+            Assert.AreEqual(skin, HexOf(back.Last(s => s.Contains(0f, 0f))), "a little of his nape");
+            // Eyes, the frame of glasses, a moustache and the mouth over a beard.
+            string[] face = { "#222222", "#1b2230", "#7a4a1c", PrisonShapes.MouthOf(name) };
+            CollectionAssert.IsEmpty(back.Select(HexOf).Intersect(face), "nothing of his face");
+        }
+
+        [Test]
+        public void FromBehind_TheHatsStayOn_AndNoTwoLookTheSame()
+        {
+            CollectionAssert.IsSubsetOf(PrisonerShapes.All().Single(p => p.Name == "cap_beanie_back").Shapes.Select(HexOf), ShapesOf("inmate_rookie_back").Select(HexOf));
+            CollectionAssert.IsSubsetOf(new[] { "#f1efe8", "#d5d9e0" }, ShapesOf("inmate_chef_back").Select(HexOf));
+            CollectionAssert.AllItemsAreUnique(PrisonShapes.Neighbours.Select(name => string.Join(" ", ShapesOf("inmate_" + name + "_back").Select(HexOf))));
+        }
+
         // Nobody's plain face may change because a face for the moods was cut out of it.
         [TestCase("nico", "#704328 #704328 #7d4c2e #17100b #3d2214 #222222 #222222")]
         [TestCase("tom", "#c99573 #c99573 #dcae8c #b9bcc4 #8a5a42 #222222 #222222 #b9bcc4 #8a5a42")]

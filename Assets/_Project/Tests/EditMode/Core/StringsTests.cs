@@ -104,8 +104,9 @@ namespace Hidden.Tests.Core
             Assert.AreEqual("Done! You owe Nico nothing now.", Strings.Get(Strings.Key.JobPaidBack, "Nico"));
             Assert.AreEqual("You are safe from him until the day ends. The shield at your cell shows it.", Strings.Get(Strings.Key.ProtectionNote));
             Assert.AreEqual("You are safe from him until you win a level. The shield at your cell shows it.", Strings.Get(Strings.Key.ProtectionNoteWin));
+            Assert.AreEqual("Somebody wants to tell the guard about you. I can stop him.", Strings.Get(Strings.Key.ProtectionAsk));
             Assert.AreEqual("If you say no, he trusts you 1 less.", Strings.Get(Strings.Key.ProtectionAskNote));
-            Assert.AreEqual("Done! Nico keeps them quiet today.", Strings.Get(Strings.Key.JobGuarded, "Nico"));
+            Assert.AreEqual("Done! Nico keeps them quiet for now.", Strings.Get(Strings.Key.JobGuarded, "Nico"));
             Assert.AreEqual("Ask for: Smoke can", Strings.Get(Strings.Key.FavorAsk, "Smoke can"));
             Assert.AreEqual("Listen to his story", Strings.Get(Strings.Key.StoryAsk));
             Assert.AreEqual("He also showed you a way out. You will see his steps in your next level.", Strings.Get(Strings.Key.StoryWay));
@@ -123,7 +124,7 @@ namespace Hidden.Tests.Core
             Assert.AreEqual("They shot Nico!", Strings.Get(Strings.Key.TogetherShot, "Nico"));
             Assert.AreEqual("Press \"Come\" to call Nico.", Strings.Get(Strings.Key.TogetherCall, "Nico"));
             Assert.AreEqual("\"Wait here\" makes Nico stay. \"Come\" calls him.", Strings.Get(Strings.Key.TogetherPress, "Nico"));
-            Assert.AreEqual("Only your friend Big Sam can open the heavy door.", Strings.Get(Strings.Key.HintDoorShut));
+            Assert.AreEqual("Only Big Sam can open the heavy door. He must be your best friend.", Strings.Get(Strings.Key.HintDoorShut));
             Assert.AreEqual("Big Sam opened the heavy door. It is a short way.", Strings.Get(Strings.Key.HintDoorOpen));
             Assert.AreEqual("In all", Strings.Get(Strings.Key.RewardTotal));
             Assert.AreEqual("Escape with Nico", Strings.Get(Strings.Key.TogetherAsk, "Nico"));

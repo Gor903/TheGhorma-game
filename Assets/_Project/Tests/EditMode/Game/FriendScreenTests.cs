@@ -244,12 +244,27 @@ namespace Hidden.Tests.Game
             screen.TogetherPressed += () => asked++;
             Assert.AreEqual((true, "Escape with Nico"), (Shown(screen.TogetherButton), screen.TogetherText));
             Story();
-            Assert.AreEqual((true, false, false), (Shown(screen.TogetherButton), Shown(screen.StoryButton), Shown(screen.OkButton)), "it stays when nothing else is left");
+            Assert.AreEqual((true, false, true), (Shown(screen.TogetherButton), Shown(screen.StoryButton), Shown(screen.OkButton)), "it stays when nothing else is left, and OK is the way out");
+            Assert.Greater(screen.TogetherButton.transform.position.y, screen.OkButton.transform.position.y);
             screen.TogetherButton.onClick.Invoke();
             Assert.AreEqual(0, asked, "the tap on the story presses nothing here");
             screen.Step(Later);
             screen.TogetherButton.onClick.Invoke();
             Assert.AreEqual(1, asked);
+            screen.OkButton.onClick.Invoke();
+            Assert.AreEqual(1, left);
+        }
+
+        [Test]
+        public void BesideTheEscape_AskingForAThingIsGrey()
+        {
+            Open(Ed, "ed:3");
+            Assert.AreNotEqual(screen.StoryColor, screen.FavorColor, "alone it is the first thing to press");
+            Color first = screen.FavorColor;
+
+            Open(Ed, "ed:4");
+            Assert.AreEqual(screen.StoryColor, screen.FavorColor);
+            Assert.AreEqual(first, screen.TogetherColor);
         }
 
         [Test]

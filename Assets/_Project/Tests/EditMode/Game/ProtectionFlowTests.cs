@@ -27,7 +27,7 @@ namespace Hidden.Tests.Game
         const int Slick = 3;
         const int Day = 100;
         const string SlickIsAngry = "1|money=cash:100|trust=told:524287,slick:0";
-        const string Quiet = "Nico keeps them quiet today";
+        const string Quiet = "Nico keeps them quiet for now";
         const string Angry = "Slick is angry. Go to his cell and make peace";
 
         GameController controller;
@@ -197,7 +197,7 @@ namespace Hidden.Tests.Game
 
             JobHands.PlayAll(home.Job);
 
-            Assert.AreEqual("Done! Nico keeps them quiet today.", home.Job.CountText);
+            Assert.AreEqual("Done! Nico keeps them quiet for now.", home.Job.CountText);
             Assert.AreEqual((100, 3, 1), (Money, Trust, store.Saves));
             AssertQuiet(true);
             home.Job.OkButton.onClick.Invoke();

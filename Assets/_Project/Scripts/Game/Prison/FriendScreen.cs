@@ -46,6 +46,9 @@ namespace Hidden.Game
         public Button NoButton => no.Press;
         public Button OkButton => ok.Press;
         public string FavorText => favor.Label.text;
+        public Color FavorColor => favor.Face.color;
+        public Color TogetherColor => together.Face.color;
+        public Color StoryColor => story.Face.color;
         public string TogetherText => together.Label.text;
         public string RulesText => rules.gameObject.activeSelf ? rules.text : "";
         public string PayText => pay.Label.text + " " + payPrice.text;
@@ -197,7 +200,7 @@ namespace Hidden.Game
             Arrange();
         }
 
-        // What he still has to offer, from the lowest place up; with nothing left there is only OK.
+        // What he still has to offer, from the lowest place up; OK is the way out once he has nothing to give or to tell.
         void Arrange()
         {
             bool asks = scene == Scene.Asking;
@@ -207,12 +210,15 @@ namespace Hidden.Game
             bool tells = talks && save.HasStory(room);
             bool leaves = talks && GoesTogether;
             if (item.HasValue) favor.Label.text = Strings.Get(Strings.Key.FavorAsk, NameOf(item.Value));
+            // Two green buttons would compete, and the escape is the bigger offer.
+            favor.Face.color = leaves ? view.wall : view.button;
+            favor.Label.color = leaves ? view.text : view.buttonText;
             if (leaves) together.Label.text = Strings.Get(Strings.Key.TogetherAsk, Roster.Name(room));
             rules.gameObject.SetActive(explains);
             int slot = 0;
             Put(notNow, explains, ref slot);
             Put(go, explains, ref slot);
-            Put(ok, !asks && !explains && !item.HasValue && !tells && !leaves, ref slot);
+            Put(ok, !asks && !explains && !item.HasValue && !tells, ref slot);
             Put(no, asks, ref slot);
             Put(work, asks, ref slot);
             Put(pay, asks, ref slot);

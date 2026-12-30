@@ -2,6 +2,7 @@
 # Applies project settings and regenerates art and scene; idempotent.
 #
 #   tools/bootstrap.sh setup    art, scene and release settings
+#   tools/bootstrap.sh art      only the drawings and their sets
 #   tools/bootstrap.sh levels   only the level for two and its link in the config
 #   tools/bootstrap.sh verify   read every committed setting back (run after setup in a fresh launch)
 #   tools/bootstrap.sh frame    capture world frames for a visual check
@@ -26,12 +27,13 @@ run_step() {
 
 case "$mode" in
   setup) run_step setup "\[Hidden\] CI step OK" -nographics -quit -executeMethod Hidden.Editor.ProjectBootstrap.CISetup ;;
+  art) run_step art "\[Hidden\] CI step OK" -nographics -quit -executeMethod Hidden.Editor.ProjectBootstrap.CIArt ;;
   levels) run_step levels "\[Hidden\] CI step OK" -nographics -quit -executeMethod Hidden.Editor.ProjectBootstrap.CILevels ;;
   verify) run_step verify "\[Hidden\] PREFLIGHT OK" -nographics -quit -executeMethod Hidden.Editor.ReleaseTool.CIVerify ;;
   # No -nographics: the capture renders real pictures, which needs a graphics device.
   frame) HIDDEN_ARTIFACTS="$ARTIFACTS" run_step frame "\[Hidden\] FRAMES OK" -quit -executeMethod Hidden.Editor.FrameCapture.CICapture ;;
   relations) HIDDEN_ARTIFACTS="$ARTIFACTS" run_step relations "\[Hidden\] FRAMES OK" -quit -executeMethod Hidden.Editor.FrameCapture.CICaptureRelations ;;
-  *) echo "usage: $0 [setup|levels|verify|frame|relations]" >&2; exit 2 ;;
+  *) echo "usage: $0 [setup|art|levels|verify|frame|relations]" >&2; exit 2 ;;
 esac
 status=$?
 

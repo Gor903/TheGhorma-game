@@ -161,7 +161,7 @@ namespace Hidden.Tests.Game
             PlayWith(Nico);
             Assert.AreEqual("\"Wait here\" makes Nico stay. \"Come\" calls him.", controller.KitHud.HintText);
             Advance(Mathf.CeilToInt(new KitViewConfig().hintSeconds / Tick) + 2);
-            Assert.AreEqual("Only your friend Big Sam can open the heavy door.", controller.KitHud.HintText);
+            Assert.AreEqual("Only Big Sam can open the heavy door. He must be your best friend.", controller.KitHud.HintText);
 
             PlayWith(Nico, WithNico + "|ties=free_ed:1");
             Assert.AreEqual("", controller.KitHud.HintText);
@@ -424,7 +424,7 @@ namespace Hidden.Tests.Game
             PlayWith(Ed, "1|money=cash:0|trust=told:524287,ed:5");
             StopTheGuards();
             SpriteRenderer head = actors.transform.Find("Friend/Figure/Head").GetComponent<SpriteRenderer>();
-            Assert.AreEqual("inmate_ed_bare", head.sprite.name, "both start facing up");
+            Assert.AreEqual("inmate_ed_back", head.sprite.name, "both start facing up");
             WalkTo(new Cell(6, 1));
             Assert.AreEqual("inmate_ed_head", head.sprite.name);
         }
@@ -466,16 +466,19 @@ namespace Hidden.Tests.Game
         }
 
         // The words as they are really set, in the narrowest place there is for them.
-        [TestCase(1920)]
-        [TestCase(2400)]
-        public void EveryWord_FitsBesideTwoItems(int height)
+        [TestCase(1080, 1920)]
+        [TestCase(1080, 2400)]
+        [TestCase(1536, 2048)]
+        [TestCase(1840, 2208)]
+        [TestCase(2076, 2152)]
+        public void EveryWord_FitsBesideTwoItems(int width, int height)
         {
             PlayWith(Ed, "1|money=cash:0,bottle:1,jammer:1,take:bottle.jammer|trust=told:524287,ed:5");
-            float scale = Mathf.Pow(2f, 0.5f * Mathf.Log(height / 1920f, 2f));
+            float scale = Mathf.Pow(2f, 0.5f * (Mathf.Log(width / 1080f, 2f) + Mathf.Log(height / 1920f, 2f)));
             Canvas canvas = Object.FindAnyObjectByType<Canvas>();
             canvas.GetComponent<CanvasScaler>().enabled = false;
             canvas.scaleFactor = scale;
-            controller.UseFixedScreen(1080, height);
+            controller.UseFixedScreen(width, height);
             controller.Frame(Tick);
             string ed = Roster.Name(Ed);
             Text hint = controller.KitHud.Hint;
@@ -488,6 +491,7 @@ namespace Hidden.Tests.Game
             })
                 Assert.IsTrue(Fits(hint, words), words);
             Transform label = controller.KitHud.transform.Find("Call/CallLabel");
+            if (width > height * 2f / 3f) Assert.AreNotEqual(new ViewConfig().wall, label.parent.GetComponent<Image>().color, "it is lost on the wall it lies on");
             foreach (string key in new[] { Strings.Key.TogetherWait, Strings.Key.TogetherCome }) Assert.IsTrue(Fits(label.GetComponent<Text>(), Strings.Get(key)), key);
             Text title = controller.Hud.CaughtPanel.transform.Find("Title").GetComponent<Text>();
             foreach (string key in new[] { Strings.Key.TogetherCaught, Strings.Key.TogetherShot }) Assert.IsTrue(Fits(title, Strings.Get(key, ed)), key);
