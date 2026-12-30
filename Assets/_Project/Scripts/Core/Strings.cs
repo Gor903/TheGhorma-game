@@ -253,6 +253,24 @@ namespace Hidden.Core
             public const string ItemPrayerBeads = "item_extra_prayer_beads";
             public const string ItemGoldEarring = "item_extra_gold_earring";
             public const string ItemSunglasses = "item_extra_sunglasses";
+            public const string AdPrice = "ad_price";
+            public const string WatchForItem = "watch_for_item";
+            public const string WatchFor = "watch_for";
+            public const string WatchAnAd = "watch_an_ad";
+            public const string AdsLeft = "ads_left";
+            public const string NoAdNow = "no_ad_now";
+            public const string AdsTomorrow = "ads_tomorrow";
+            public const string YoursToKeep = "yours_to_keep";
+            public const string PaidWhenAdEnds = "paid_when_ad_ends";
+            public const string AdsConnect = "ads_connect";
+            public const string ItemPrisonCook = "item_outfit_cook";
+            public const string ItemGreenSuit = "item_outfit_green";
+            public const string ItemPaperHat = "item_cap_paper";
+            public const string ItemHeadband = "item_cap_headband";
+            public const string ItemStrawHat = "item_cap_straw";
+            public const string ItemScarf = "item_extra_scarf";
+            public const string ItemPlaster = "item_extra_plaster";
+            public const string ItemWatch = "item_extra_watch";
         }
 
         static readonly Dictionary<string, string> English = new Dictionary<string, string>
@@ -502,6 +520,24 @@ namespace Hidden.Core
             [Key.ItemPrayerBeads] = "Prayer beads",
             [Key.ItemGoldEarring] = "Gold earring",
             [Key.ItemSunglasses] = "Sunglasses",
+            [Key.AdPrice] = "1 ad",
+            [Key.WatchForItem] = "Watch 1 ad to get it",
+            [Key.WatchFor] = "Watch for",
+            [Key.WatchAnAd] = "Watch an ad",
+            [Key.AdsLeft] = "{0} of {1} left today",
+            [Key.NoAdNow] = "No ad right now",
+            [Key.AdsTomorrow] = "Come back tomorrow",
+            [Key.YoursToKeep] = "Yours to keep",
+            [Key.PaidWhenAdEnds] = "Paid when the ad ends",
+            [Key.AdsConnect] = "Connect to the internet first",
+            [Key.ItemPrisonCook] = "Prison cook",
+            [Key.ItemGreenSuit] = "Green work suit",
+            [Key.ItemPaperHat] = "Paper hat",
+            [Key.ItemHeadband] = "Blue headband",
+            [Key.ItemStrawHat] = "Straw hat",
+            [Key.ItemScarf] = "Red scarf",
+            [Key.ItemPlaster] = "Face plaster",
+            [Key.ItemWatch] = "Wristwatch",
         };
 
         public static bool TryGet(string key, out string value) => English.TryGetValue(key, out value);

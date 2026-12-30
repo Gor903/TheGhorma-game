@@ -25,8 +25,8 @@ namespace Hidden.Game
         const float BeamTopHalf = 9f;
         const float BeamBottomHalf = 34f;
         const float BackIconUnits = 24f;
-        // No ad is built; the layout keeps its place for it.
-        const bool AdCard = false;
+        // A tab with more cards than this draws them in three smaller rows.
+        const int FewCards = 6;
 
         static readonly Facing4[] Turns = { Facing4.Front, Facing4.Left, Facing4.Back, Facing4.Right };
 
@@ -46,22 +46,26 @@ namespace Hidden.Game
             // Made when the tab is first shown, so opening the shop does not build every picture at once.
             public ShopCard[] Cards;
             public PackCard[] Packs = new PackCard[0];
+            public AdCardView Ad;
         }
 
         ShopModel shop;
         ViewConfig view;
         TabView[] tabs = new TabView[0];
         ShopLayout layout;
+        ShopLayout manyLayout;
         RectTransform content;
         Vector2 laidOut;
         int turn;
         float messageLeft;
+        bool adsLeftDrawn;
+        int? adsLeftDrawnValue;
 
         Image header, backIcon, preview, skirting, floor, stageWindow, crateTop, crateFront, spot, footShadow, tabBar, turnLeftFace, turnRightFace,
-            turnLeftIcon, turnRightIcon, messageBox, messageLine, balanceBill, amountBill;
+            turnLeftIcon, turnRightIcon, messageBox, messageLine, balanceBill, amountBill, actionPlay, actionBill;
         BeamGraphic beam;
         FigurePicture figure;
-        Text title, itemName, note, actionLabel, restoreLabel, messageLabel, balance, amountName;
+        Text title, itemName, note, actionLabel, actionAmount, restoreLabel, messageLabel, balance, amountName;
 
         public event Action Closed;
 
@@ -80,6 +84,9 @@ namespace Hidden.Game
         public string BalanceText => balance.text;
         public string AmountText => amountName.gameObject.activeSelf ? amountName.text : "";
         public string NoteText => note.text;
+        public Button AdButton => Current.Ad?.Button;
+        public string AdLeftText => Current.Ad?.LeftText ?? "";
+        public string ActionAmountText => actionAmount.gameObject.activeSelf ? actionAmount.text : "";
 
         public Button TabButton(int index) => tabs[index].Button;
         public Button CardButton(string id) => Card(id)?.Button;
@@ -145,7 +152,16 @@ namespace Hidden.Game
                 return;
             }
             Tick(Time.unscaledDeltaTime);
+            Follow();
             if (content.rect.size != laidOut) Relayout();
+        }
+
+        // The day can become known, or change, with the shop open, and the ad card must show it.
+        public void Follow()
+        {
+            if (!IsOpen || !shop.AdOffered) return;
+            if (adsLeftDrawn && shop.AdsLeft == adsLeftDrawnValue) return;
+            Refresh();
         }
 
         public void Tick(float seconds)
@@ -209,6 +225,9 @@ namespace Hidden.Game
             ActionButton = ShopUi.Press(action, shop.Press);
             actionLabel = ShopUi.Label(action.transform, "Label", font, view.buttonText, TextAnchor.MiddleCenter);
             ShopUi.Stretch(actionLabel.rectTransform);
+            actionPlay = ShopUi.Picture(action.transform, "Play", art.ui_play_dark, Color.white);
+            actionBill = ShopUi.Picture(action.transform, "Bill", art.ui_bill, Color.white);
+            actionAmount = ShopUi.Label(action.transform, "Amount", font, view.shop.adText, TextAnchor.MiddleLeft);
             RestoreButton = ShopUi.Press(ShopUi.Picture(content, "Restore", square, Color.clear), shop.Restore);
             restoreLabel = ShopUi.Label(content, "RestoreLabel", font, view.shop.muted, TextAnchor.MiddleCenter);
             restoreLabel.text = Strings.Get(Strings.Key.RestorePurchases);
@@ -275,6 +294,8 @@ namespace Hidden.Game
                 tab.Grid.gameObject.SetActive(current);
                 if (current) FillTab(tab);
             }
+            adsLeftDrawn = true;
+            adsLeftDrawnValue = shop.AdsLeft;
             ShowFigure();
             ShowSelected();
         }
@@ -283,27 +304,32 @@ namespace Hidden.Game
         {
             if (tab.Cards == null)
             {
-                tab.Cards = Catalogue.InSlot(tab.Tab.Slot).Select(item => new ShopCard(tab.Grid, item, art, square, font, view, shop.Tap)).ToArray();
+                tab.Cards = shop.Items(tab.Tab).Select(item => new ShopCard(tab.Grid, item, art, square, font, view, shop.Tap)).ToArray();
                 if (tab.Tab == ShopTab.Money)
+                {
                     tab.Packs = shop.Packs.Select((pack, i) => new PackCard(tab.Grid, pack, i, art, square, font, view, shop.TapPack)).ToArray();
+                    if (shop.AdOffered) tab.Ad = new AdCardView(tab.Grid, shop.AdPay, art, square, font, view, shop.TapAd);
+                }
                 if (layout != null) PlaceCards(tab);
             }
             foreach (ShopCard card in tab.Cards) card.Refresh(shop);
             foreach (PackCard pack in tab.Packs) pack.Refresh(shop);
+            tab.Ad?.Refresh(shop);
         }
 
         void ShowSelected()
         {
-            itemName.text = shop.Selected == null ? "" : Strings.Get(shop.Selected.NameKey);
+            itemName.text = shop.AdChosen ? Strings.Get(Strings.Key.WatchAnAd) : shop.Selected == null ? "" : Strings.Get(shop.Selected.NameKey);
             note.text = shop.Note == null ? "" : Strings.Get(shop.Note);
             PlaceMoney();
 
             ShopButton button = shop.Button;
             ActionButton.gameObject.SetActive(button != ShopButton.Hidden);
-            ActionButton.interactable = button != ShopButton.InUse;
+            ActionButton.interactable = button != ShopButton.InUse && button != ShopButton.NoAd && button != ShopButton.Tomorrow;
             bool green = button == ShopButton.Buy || button == ShopButton.Use;
-            ActionButton.targetGraphic.color = green ? view.button : button == ShopButton.TakeOff ? view.wall : view.wallFront;
-            actionLabel.color = green ? view.buttonText : button == ShopButton.TakeOff ? view.text : view.shop.muted;
+            bool watch = button == ShopButton.Watch;
+            ActionButton.targetGraphic.color = green ? view.button : watch ? view.shop.adFace : button == ShopButton.TakeOff ? view.wall : view.wallFront;
+            actionLabel.color = green ? view.buttonText : watch ? view.shop.adText : button == ShopButton.TakeOff ? view.text : view.shop.muted;
             switch (button)
             {
                 case ShopButton.Buy:
@@ -318,14 +344,65 @@ namespace Hidden.Game
                 case ShopButton.InUse:
                     actionLabel.text = Strings.Get(Strings.Key.InUse);
                     break;
+                case ShopButton.Watch:
+                    actionLabel.text = Strings.Get(shop.AdChosen ? Strings.Key.WatchFor : Strings.Key.WatchForItem);
+                    actionAmount.text = shop.AdChosen ? MoneyText.Of(shop.AdPay) : "";
+                    break;
+                case ShopButton.NoAd:
+                    actionLabel.text = Strings.Get(Strings.Key.NoAdNow);
+                    break;
+                case ShopButton.Tomorrow:
+                    actionLabel.text = Strings.Get(Strings.Key.AdsTomorrow);
+                    break;
             }
+            PlaceAction();
+        }
+
+        // The ad button's words keep company with the play mark and, for money, the bill and the amount, the group centred.
+        void PlaceAction()
+        {
+            bool watch = shop.Button == ShopButton.Watch;
+            bool money = watch && shop.AdChosen;
+            actionPlay.gameObject.SetActive(watch);
+            actionBill.gameObject.SetActive(money);
+            actionAmount.gameObject.SetActive(money);
+            if (layout == null) return;
+            if (!watch)
+            {
+                ShopUi.Stretch(actionLabel.rectTransform);
+                return;
+            }
+
+            float unit = layout.Unit;
+            float size = ShopLayout.ButtonFont * unit;
+            Box button = layout.Button;
+            float playWidth = ShopLayout.ActionPlayWidth * unit;
+            float gap = ShopLayout.ActionGap * unit;
+            float billWidth = ShopLayout.ActionBillWidth * unit;
+            float billGap = ShopLayout.ActionBillGap * unit;
+            actionLabel.fontSize = Mathf.RoundToInt(size);
+            actionAmount.fontSize = Mathf.RoundToInt(size);
+            float labelWidth = actionLabel.preferredWidth;
+            float amountWidth = money ? actionAmount.preferredWidth : 0f;
+            float total = playWidth + gap + labelWidth + (money ? gap + billWidth + billGap + amountWidth : 0f);
+
+            float x = (button.W - total) / 2f;
+            ShopUi.Fit(actionPlay, ShopLayout.ActionPlayHeight * unit / ShopLayout.PlayArtHeight, x + playWidth / 2f - button.W / 2f, 0f);
+            x += playWidth + gap;
+            ShopUi.Place(actionLabel, new Box(x, 0f, labelWidth, button.H), size);
+            if (!money) return;
+            x += labelWidth + gap;
+            ShopUi.PlaceBill(actionBill, ShopLayout.ActionBillWidth, unit, x + billWidth / 2f, button.H / 2f);
+            x += billWidth + billGap;
+            ShopUi.Place(actionAmount, new Box(x, 0f, amountWidth, button.H), size);
         }
 
         // Public for the frame capture, which has no frames in which a new screen size would be noticed.
         public void Relayout()
         {
             laidOut = content.rect.size;
-            layout = new ShopLayout(laidOut.x, laidOut.y, tabs.Length, AdCard);
+            layout = new ShopLayout(laidOut.x, laidOut.y, tabs.Length, shop.AdOffered);
+            manyLayout = new ShopLayout(laidOut.x, laidOut.y, tabs.Length, shop.AdOffered, true);
             float unit = layout.Unit;
 
             // The header's colour goes on above the safe area, up behind a cutout.
@@ -354,6 +431,7 @@ namespace Hidden.Game
             ShopUi.Place(note, layout.Note, ShopLayout.NoteFont * unit);
             ShopUi.Place((RectTransform)ActionButton.transform, layout.Button);
             actionLabel.fontSize = Mathf.RoundToInt(ShopLayout.ButtonFont * unit);
+            PlaceAction();
             ShopUi.Place((RectTransform)RestoreButton.transform, layout.RestoreTap);
             ShopUi.Place(restoreLabel, layout.RestoreText, ShopLayout.NoteFont * unit);
             PlaceMoney();
@@ -367,8 +445,9 @@ namespace Hidden.Game
             bool money = shop.Tab == ShopTab.Money;
             balance.gameObject.SetActive(money);
             balanceBill.gameObject.SetActive(money);
-            amountName.gameObject.SetActive(money);
-            amountBill.gameObject.SetActive(money);
+            bool pack = money && !shop.AdChosen;
+            amountName.gameObject.SetActive(pack);
+            amountBill.gameObject.SetActive(pack);
             RestoreButton.gameObject.SetActive(!money);
             restoreLabel.gameObject.SetActive(!money);
             Box message = layout.Message;
@@ -399,8 +478,10 @@ namespace Hidden.Game
 
         void PlaceCards(TabView tab)
         {
-            for (int i = 0; i < tab.Cards.Length; i++) tab.Cards[i].Relayout(layout, i);
+            ShopLayout cards = tab.Cards.Length > FewCards ? manyLayout : layout;
+            for (int i = 0; i < tab.Cards.Length; i++) tab.Cards[i].Relayout(cards, i);
             for (int i = 0; i < tab.Packs.Length; i++) tab.Packs[i].Relayout(layout, i);
+            tab.Ad?.Relayout(layout);
         }
 
         void PlaceStage()

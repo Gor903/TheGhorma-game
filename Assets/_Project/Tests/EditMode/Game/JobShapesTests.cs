@@ -100,7 +100,7 @@ namespace Hidden.Tests.Game
         {
             CollectionAssert.AllItemsAreUnique(JobShapes.All().Select(p => p.Name));
             var sizes = JobShapes.All().Select(Bounds).Select(b => ((b.X1 - b.X0) * JobShapes.PixelsPerUnit, (b.Y1 - b.Y0) * JobShapes.PixelsPerUnit)).ToList();
-            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, JobShapes.AtlasSize, 2));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, JobShapes.AtlasSize, JobShapes.AtlasSize, 2));
         }
     }
 }

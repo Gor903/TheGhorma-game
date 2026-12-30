@@ -51,7 +51,7 @@ namespace Hidden.Tests.Game
                 FigureRaster.Bounds(p.Shapes, out int x0, out int y0, out int x1, out int y1);
                 return ((x1 - x0) * 8, (y1 - y0) * 8);
             }).ToList();
-            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, 2048, 2));
+            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, 2048, 2560, 2));
         }
     }
 }

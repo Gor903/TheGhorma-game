@@ -68,6 +68,7 @@ namespace Hidden.Game
         public PlayerSave Save { get; private set; }
         public KitModel KitModel { get; private set; }
         public IPurchaseService Purchases { get; private set; }
+        public IAdService Ads { get; private set; }
         public KitScreen KitScreen => kitScreen;
         public EscapedScreen Escaped => escaped;
         public KitHud KitHud => kitHud;
@@ -113,7 +114,8 @@ namespace Hidden.Game
             Save.Changed += ShowMoney;
             ShowMoney();
             Purchases = services.Purchases;
-            ShopModel = new ShopModel(Save, Purchases);
+            Ads = services.Ads;
+            ShopModel = new ShopModel(Save, Purchases, null, Ads);
             ShopModel.WornChanged += WearWhatIsWorn;
             WearWhatIsWorn();
             shop.Bind(ShopModel);

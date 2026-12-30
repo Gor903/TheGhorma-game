@@ -102,6 +102,28 @@ namespace Hidden.Tests.Core
         }
 
         [Test]
+        public void TheAdNumbers_AreTheAgreedOnes()
+        {
+            AdsDef ads = Shipped().ads;
+            Assert.AreEqual(20, ads.pay);
+            Assert.AreEqual(5, ads.perDay);
+        }
+
+        [Test]
+        public void BrokenAds_AreNamed()
+        {
+            EconomyDef def = TestEconomy.Def();
+            def.ads = null;
+            StringAssert.Contains("ads is missing", string.Join("\n", def.Validate()));
+            def.ads = new AdsDef { pay = 0, perDay = 0 };
+            string problems = string.Join("\n", def.Validate());
+            StringAssert.Contains("ads.pay", problems);
+            StringAssert.Contains("ads.perDay", problems);
+            def.ads = new AdsDef { pay = def.maxMoney + 1, perDay = 1 };
+            StringAssert.Contains("ads.pay is more than anyone can hold", string.Join("\n", def.Validate()));
+        }
+
+        [Test]
         public void AnEmptyFile_IsRefused_NotACrash()
         {
             CollectionAssert.IsNotEmpty(new EconomyDef().Validate());
