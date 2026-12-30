@@ -605,6 +605,40 @@ namespace Hidden.Tests.Game
             Assert.AreEqual("Use", screen.ActionText);
         }
 
+        bool Plays => Preview("FarArm").enabled == false && Preview("Chain/Piece0").gameObject.activeInHierarchy;
+
+        [Test]
+        public void TheGhorma_PlaysInThePreview_WhileHeIsSeenFromTheFront()
+        {
+            Tap(Catalogue.Ghorma);
+            screen.Tick(1f);
+            Assert.IsTrue(Plays);
+            string finger = "Chain/Piece" + (int)ChainPiece.Palm;
+            Vector2 before = Preview(finger).rectTransform.anchoredPosition;
+            screen.Tick(0.1f);
+            Assert.AreNotEqual(before, Preview(finger).rectTransform.anchoredPosition, "it moves");
+
+            screen.TurnRightButton.onClick.Invoke();
+            Assert.IsFalse(Plays, "from the side it only hangs");
+            screen.TurnLeftButton.onClick.Invoke();
+            Assert.IsTrue(Plays);
+
+            Tap(Catalogue.Ghorma);
+            Assert.IsFalse(Plays);
+            Assert.IsTrue(Preview("FarArm").enabled, "his own arm is back");
+        }
+
+        [Test]
+        public void AWornGhorma_PlaysAgain_AfterANewModelIsBound()
+        {
+            const string saved = "1|owned=" + Catalogue.Ghorma + "|worn=" + Catalogue.Ghorma;
+            for (int i = 0; i < 2; i++)
+            {
+                Use(new EditorPurchaseService(), saved);
+                Assert.IsTrue(Plays, "bound " + (i + 1) + " times");
+            }
+        }
+
         [TestCase(1080f, 2400f)]
         [TestCase(1080f, 1920f)]
         [TestCase(1600f, 2560f)]

@@ -2,8 +2,7 @@ using System;
 
 namespace Hidden.Game
 {
-    // How the hand and The Ghorma move through one loop: written as keys rather than physics, so every phone plays the same trick and it closes on itself.
-    // Lengths are art units from the hand's resting place, y up, with the hand on the left; the rig mirrors them onto the prisoner's left hand.
+    // Keys rather than physics, so every phone plays the same trick and it closes on itself; art units from the resting hand, y up, mirrored later by the rig.
     public static class ChainPlay
     {
         public const int NodeCount = 12;

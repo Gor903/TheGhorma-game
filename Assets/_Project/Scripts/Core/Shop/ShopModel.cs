@@ -158,6 +158,8 @@ namespace Hidden.Core
             if (item.Slot == ItemSlot.Extra && Selected == item && Shown.Wears(id) && !Worn.Wears(id))
             {
                 Shown = Shown.Without(item);
+                // Trying it on emptied his hand, so what he really wears there comes back.
+                if (item.Held && Worn.Extras.FirstOrDefault(e => e.Held) is ItemDef held) Shown = Shown.With(held);
                 Selected = null;
             }
             else

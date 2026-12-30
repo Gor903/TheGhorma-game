@@ -114,6 +114,7 @@ namespace Hidden.Game
             ViewUtil.DiscardChildren(transform);
             shop = model;
             view = config.view;
+            chainShown = false;
             Build();
             shop.Changed += Refresh;
             shop.Said += Say;

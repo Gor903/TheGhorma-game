@@ -176,8 +176,6 @@ namespace Hidden.Game
 
         public bool HasChain => dressed.chain != null;
 
-        public bool ShowsChain => chain != null && chain.Visible;
-
         // What his hand holds the next time it is raised.
         public void Hold(KitItem item, Sprite sprite)
         {
