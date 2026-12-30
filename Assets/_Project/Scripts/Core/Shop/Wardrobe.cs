@@ -20,6 +20,7 @@ namespace Hidden.Core
         const string PaidPrefix = "paid=";
         const string TrustPrefix = "trust=";
         const string AdsPrefix = "ads=";
+        const string TiesPrefix = "ties=";
         const char PartSeparator = '|';
         const char ItemSeparator = ',';
         const int MaxIdLength = 64;
@@ -62,6 +63,9 @@ namespace Hidden.Core
 
         // The ads that paid today, null or empty before the first one; only carried too.
         public string Ads { get; set; }
+
+        // What the player and the prisoners owe each other, null or empty until there is something; only carried too.
+        public string Ties { get; set; }
 
         public bool Owns(string id)
         {
@@ -119,6 +123,7 @@ namespace Hidden.Core
             if (!string.IsNullOrEmpty(Paid) && Paid.Length <= MaxKeptLength) sections.Add(PaidPrefix + Paid);
             if (!string.IsNullOrEmpty(Trust) && Trust.Length <= MaxKeptLength) sections.Add(TrustPrefix + Trust);
             if (!string.IsNullOrEmpty(Ads) && Ads.Length <= MaxKeptLength) sections.Add(AdsPrefix + Ads);
+            if (!string.IsNullOrEmpty(Ties) && Ties.Length <= MaxKeptLength) sections.Add(TiesPrefix + Ties);
             sections.AddRange(kept);
             return string.Join(PartSeparator.ToString(), sections);
         }
@@ -147,6 +152,7 @@ namespace Hidden.Core
                 else if (section.StartsWith(LiarsPrefix, StringComparison.Ordinal)) wardrobe.Liars = Joined(wardrobe.Liars, section.Substring(LiarsPrefix.Length));
                 else if (section.StartsWith(PaidPrefix, StringComparison.Ordinal)) wardrobe.Paid = Joined(wardrobe.Paid, section.Substring(PaidPrefix.Length));
                 else if (section.StartsWith(AdsPrefix, StringComparison.Ordinal)) wardrobe.Ads = Joined(wardrobe.Ads, section.Substring(AdsPrefix.Length));
+                else if (section.StartsWith(TiesPrefix, StringComparison.Ordinal)) wardrobe.Ties = Joined(wardrobe.Ties, section.Substring(TiesPrefix.Length));
                 else if (IsSection(section) && keptLength + section.Length <= MaxKeptLength)
                 {
                     keptLength += section.Length;

@@ -47,7 +47,7 @@
         "oneBadShare": 0.4,
         "allBadShare": 0.35
     },
-    "letters": { "job": 2, "help": 3, "loan": 5 },
+    "letters": { "job": 2, "help": 3, "loan": 5, "protection": 10 },
     "relations": {
         "startTrust": 2,
         "peacePrice": 20,
@@ -62,8 +62,42 @@
         "skillTrust": 5,
         "skills": [
             { "id": "doc", "hearts": 1 },
-            { "id": "slick", "percentOff": 20 }
-        ]
+            { "id": "slick", "percentOff": 20 },
+            { "id": "nico", "stealPercent": 50 },
+            { "id": "tom", "giftMore": 10 },
+            { "id": "red", "envelopePercent": 50 },
+            { "id": "rookie", "noises": 1 },
+            { "id": "chef", "jobPercent": 20 },
+            { "id": "ed", "doneMore": 1 }
+        ],
+        "rivals": [
+            { "a": "nico", "b": "slick" },
+            { "a": "red", "b": "sam" }
+        ],
+        "friends": [
+            { "a": "tom", "b": "ed" },
+            { "a": "doc", "b": "rookie" },
+            { "a": "chef", "b": "sam" }
+        ],
+        "gossipTrust": 4,
+        "gossipMost": 3,
+        "honestShare": 0.8,
+        "favor": {
+            "trust": 4,
+            "gifts": [
+                { "id": "nico", "item": "smoke" },
+                { "id": "tom", "item": "bottle" },
+                { "id": "slick", "item": "jammer" },
+                { "id": "doc", "item": "smoke" },
+                { "id": "sam", "item": "bottle" },
+                { "id": "red", "item": "jammer" },
+                { "id": "rookie", "item": "bottle" },
+                { "id": "chef", "item": "bottle" },
+                { "id": "ed", "item": "smoke" }
+            ]
+        },
+        "protection": { "id": "sam", "price": 20 },
+        "storyTrust": 4
     },
     "packs": [
         { "id": "money_small", "money": 200, "editorPrice": "$0.99" },

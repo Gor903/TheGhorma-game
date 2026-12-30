@@ -26,6 +26,7 @@ namespace Hidden.Core
         public HelpRecord Help { get; }
         public LoanRecord Loan { get; }
         public TrustRecord Trust { get; }
+        public TiesRecord Ties { get; }
         public int Money => wallet.Money;
 
         // Money or items changed.
@@ -45,6 +46,7 @@ namespace Hidden.Core
             gift = GiftRecord.Load(Wardrobe.Gift);
             paid = PaidRecord.Load(Wardrobe.Paid);
             Trust = TrustRecord.Load(Wardrobe.Trust, economy.relations);
+            Ties = TiesRecord.Load(Wardrobe.Ties);
             wallet.PercentOff = () => PercentOff;
             // His good name never falls, so no request was ever taken on at a higher bonus than today's.
             Help = HelpRecord.Load(Wardrobe.Help, RelationsDef.Raise(economy.help.max, Bonus));
@@ -118,6 +120,7 @@ namespace Hidden.Core
         {
             Loan.CountDown();
             if (thingFound) Help.Find();
+            Ties.UseWay();
             levels.Win(level);
             foreach (string reward in onceOnly) levels.Pay(level, reward);
             if (Earn(level, amount)) return;
@@ -127,7 +130,7 @@ namespace Hidden.Core
         // What finishing the job would pay now; halves round up.
         public int JobPay(string job)
         {
-            int pay = Economy.JobPay(job);
+            int pay = RelationsDef.Raise(Economy.JobPay(job), Skill(s => s.jobPercent));
             if (jobs.Done(job, days.Today) < Economy.jobsAtFullPayPerDay) return pay;
             return (int)Math.Round((double)pay * Economy.laterJobShare, MidpointRounding.AwayFromZero);
         }
@@ -135,11 +138,11 @@ namespace Hidden.Core
         // What everybody adds to a prisoner's pay for the player's good name, in percent.
         public int Bonus => Economy.relations.PercentOf(Trust.Done);
 
-        // The same job done for a prisoner: a good name raises it, and an angry one gets it as a peace offering.
+        // The same job done for a prisoner: a good name raises it, and an angry one or one who is owed a job gets it for nothing.
         public int JobPay(string job, int room)
         {
             if (room == NoRoom) return JobPay(job);
-            return Trust.Angry(room) ? 0 : RelationsDef.Raise(JobPay(job), Bonus);
+            return Trust.Angry(room) || Ties.Owes(room) ? 0 : RelationsDef.Raise(JobPay(job), Bonus);
         }
 
         // The money, the count, the loan's count and the trust go in one write, so closing the game neither loses a pay nor gives a full one twice; returns the pay.
@@ -149,7 +152,11 @@ namespace Hidden.Core
             // A job for nothing uses up none of the day's full pays.
             if (pay > 0) jobs.Finish(job, days.Today);
             Loan.CountDown();
-            if (room != NoRoom) Please(room);
+            if (room != NoRoom)
+            {
+                Ties.Owe(room, false);
+                Please(room);
+            }
             if (!Earn(job, pay)) Write();
             return pay;
         }
@@ -159,13 +166,16 @@ namespace Hidden.Core
         // Which of the seven gifts the state is about, from 0.
         public int GiftIndex => gift.IndexOn(days.Today);
 
+        // What that one of the seven gifts gives this player.
+        public int GiftPay(int index) => Economy.dailyGift[index] + Skill(s => s.giftMore);
+
         // The money and the day go in one write, so closing the game neither loses a gift nor gives it twice; false when none is ready.
         public bool TakeGift()
         {
             int? today = days.Today;
             int index = gift.IndexOn(today);
             if (!today.HasValue || !gift.Take(today.Value)) return false;
-            if (!Earn(GiftSource, Economy.dailyGift[index])) Write();
+            if (!Earn(GiftSource, GiftPay(index))) Write();
             return true;
         }
 
@@ -266,8 +276,14 @@ namespace Hidden.Core
 
         void Please(int room)
         {
+            RelationsDef relations = Economy.relations;
             Trust.Raise(room);
-            Trust.Finish();
+            Trust.Finish(1 + Skill(s => s.doneMore));
+            // His enemy minds, but never so much that helping gets the player thrown out.
+            int rival = relations.RivalOf(room);
+            if (rival != NoRoom && Trust.Of(rival) > 1) Trust.Lower(rival);
+            int friend = relations.FriendOf(room);
+            if (friend != NoRoom && Trust.Of(room) >= relations.gossipTrust && Trust.Of(friend) < relations.gossipMost) Trust.Raise(friend);
         }
 
         // The guard caught the player on an errand for him.
@@ -275,8 +291,96 @@ namespace Hidden.Core
         {
             if (room <= NoRoom) return;
             Trust.Lower(room);
+            // His friend hears of it, but only the one who was let down can get angry.
+            int friend = Economy.relations.FriendOf(room);
+            if (friend != NoRoom && Trust.Of(friend) > 1) Trust.Lower(friend);
             Write();
         }
+
+        // The item he would give for nothing, or null for one who gives none or none now.
+        public KitItem? FavorFrom(int room)
+        {
+            FavorDef favor = Economy.relations.favor;
+            if (room <= NoRoom || Trust.Of(room) < favor.trust || Ties.Owes(room)) return null;
+            foreach (GiverDef gift in favor.gifts)
+                if (gift.id == Roster.Ids[room] && KitCatalogue.TryGet(gift.item, out KitItemDef def)) return wallet.Owned(def.Item) < Economy.maxOwned ? def.Item : (KitItem?)null;
+            return null;
+        }
+
+        // The item arrives and the job is owed in one write.
+        public bool TakeFavor(int room)
+        {
+            KitItem? item = FavorFrom(room);
+            if (!item.HasValue) return false;
+            wallet.Give(item.Value);
+            Ties.Owe(room, true);
+            return Saved(true);
+        }
+
+        public bool HasStory(int room) => room > NoRoom && Trust.Of(room) >= Economy.relations.storyTrust && !Ties.KnowsStory(room);
+
+        // His story comes with the safe way through a level, shown until that level is won.
+        public bool HearStory(int room)
+        {
+            if (!HasStory(room)) return false;
+            Ties.Tell(room);
+            Write();
+            return true;
+        }
+
+        public int ProtectorRoom => Roster.TryRoom(Economy.relations.protection.id, out int room) ? room : NoRoom;
+
+        // Nobody tells the guard until the day is over; while the day is unknown it cannot be over.
+        public bool Protected
+        {
+            get
+            {
+                int? until = Ties.GuardDay;
+                return until.HasValue && (!days.Today.HasValue || until == days.Today);
+            }
+        }
+
+        // He offers it only while somebody else could tell on the player.
+        public bool NeedsProtection
+        {
+            get
+            {
+                int protector = ProtectorRoom;
+                if (Protected || Trust.Angry(protector)) return false;
+                for (int room = 1; room < PrisonMap.Rooms; room++)
+                    if (room != protector && Trust.Angry(room)) return true;
+                return false;
+            }
+        }
+
+        public bool PayProtection()
+        {
+            if (!NeedsProtection || !wallet.Spend(Economy.relations.protection.price)) return false;
+            Ties.Guard(days.Today);
+            return Saved(true);
+        }
+
+        // The other way to pay: a job for nothing, in the same write as what it brings.
+        public void WorkForProtection()
+        {
+            Ties.Guard(days.Today);
+            Loan.CountDown();
+            Please(ProtectorRoom);
+            Write();
+        }
+
+        // He takes a no badly, but not so badly that he throws the player out.
+        public void RefuseProtection()
+        {
+            int protector = ProtectorRoom;
+            if (Trust.Of(protector) > 1) Trust.Lower(protector);
+            Write();
+        }
+
+        public int StealPercent => Skill(s => s.stealPercent);
+        public int EnvelopePercent => Skill(s => s.envelopePercent);
+        // How often each friend makes a noise before the next level.
+        public int Noises => 1 + Skill(s => s.noises);
 
         // What trust is was explained, which happens once.
         public void TellOfTrust() => Tell(HomeNote.Trust);
@@ -334,6 +438,7 @@ namespace Hidden.Core
             Wardrobe.Liars = Loan.SaveLiars();
             Wardrobe.Paid = paid.Save();
             Wardrobe.Trust = Trust.Save();
+            Wardrobe.Ties = Ties.Save();
             Wardrobe.Ads = ads.Save();
             store.Save(Wardrobe.Save());
         }

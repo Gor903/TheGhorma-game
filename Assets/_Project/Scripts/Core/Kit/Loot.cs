@@ -35,7 +35,7 @@ namespace Hidden.Core
             if (thing.HasValue) Thing = pay.Thing;
             reach = pay.Steal.rangeCells;
             var rng = new Rng(level.Seed ^ StealSalt);
-            for (int i = 0; i < pockets.Length; i++) pockets[i] = pay.Share(rng.Range(pay.Steal.min, pay.Steal.max));
+            for (int i = 0; i < pockets.Length; i++) pockets[i] = pay.Pocket(rng.Range(pay.Steal.min, pay.Steal.max));
         }
 
         static int Guards(GeneratedLevel level)

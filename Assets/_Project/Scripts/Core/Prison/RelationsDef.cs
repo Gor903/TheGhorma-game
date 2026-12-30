@@ -18,6 +18,41 @@ namespace Hidden.Core
         // From this trust on a prisoner shares what he is good at.
         public int skillTrust;
         public SkillDef[] skills;
+        // Pairs who hate each other, and pairs who talk about the player; a prisoner is in at most one pair of each.
+        public PairDef[] rivals;
+        public PairDef[] friends;
+        // From this trust on a helped prisoner praises the player to his friend, which lifts the friend no higher than gossipMost.
+        public int gossipTrust;
+        public int gossipMost;
+        // How much of a borrower's lying full trust takes away.
+        public float honestShare;
+        public FavorDef favor;
+        public ProtectionDef protection;
+        // From this trust on he tells his story.
+        public int storyTrust;
+
+        // Whom he hates, or 0.
+        public int RivalOf(int room) => Other(rivals, room);
+
+        // Who hears what the player did for him, or 0.
+        public int FriendOf(int room) => Other(friends, room);
+
+        static int Other(PairDef[] pairs, int room)
+        {
+            foreach (PairDef pair in pairs)
+            {
+                string other = pair.a == Roster.Ids[room] ? pair.b : pair.b == Roster.Ids[room] ? pair.a : null;
+                if (other != null && Roster.TryRoom(other, out int found)) return found;
+            }
+            return 0;
+        }
+
+        // How often a borrower pays at this trust: his own share up to where trust starts, and more from there.
+        public float PaysShare(float share, int trust)
+        {
+            float above = Math.Max(0, trust - startTrust) / (float)(TrustRecord.Most - startTrust);
+            return share + (1f - share) * honestShare * above;
+        }
 
         // How many steps so many finished jobs have earned, from 0.
         public int RankOf(int done)
@@ -51,6 +86,7 @@ namespace Hidden.Core
                 if (!(cover.holdSeconds > 0f)) problems.Add("relations.cover.holdSeconds must be above 0");
             }
             ValidateSkills(problems);
+            ValidateTies(problems);
             if (ranks == null)
             {
                 problems.Add("relations.ranks is missing");
@@ -59,6 +95,46 @@ namespace Hidden.Core
             for (int i = 0; i < ranks.Length; i++)
                 if (ranks[i].jobs <= (i == 0 ? 0 : ranks[i - 1].jobs) || ranks[i].percent <= (i == 0 ? 0 : ranks[i - 1].percent))
                     problems.Add("relations.ranks must be above 0 and grow");
+        }
+
+        void ValidateTies(List<string> problems)
+        {
+            ValidatePairs("relations.rivals", rivals, problems);
+            ValidatePairs("relations.friends", friends, problems);
+            if (gossipTrust < 1 || gossipTrust > TrustRecord.Most) problems.Add("relations.gossipTrust must be 1 to " + TrustRecord.Most);
+            if (gossipMost < 1 || gossipMost > TrustRecord.Most) problems.Add("relations.gossipMost must be 1 to " + TrustRecord.Most);
+            if (!(honestShare >= 0f && honestShare <= 1f)) problems.Add("relations.honestShare must be from 0 to 1");
+            if (storyTrust <= startTrust || storyTrust > TrustRecord.Most) problems.Add("relations.storyTrust must be above startTrust and at most " + TrustRecord.Most);
+            if (favor == null || favor.gifts == null) problems.Add("relations.favor is missing");
+            else
+            {
+                if (favor.trust <= startTrust || favor.trust > TrustRecord.Most) problems.Add("relations.favor.trust must be above startTrust and at most " + TrustRecord.Most);
+                var ids = new HashSet<string>();
+                foreach (GiverDef gift in favor.gifts)
+                {
+                    if (!Roster.TryRoom(gift.id, out _) || !ids.Add(gift.id)) problems.Add("relations.favor: '" + gift.id + "' is unknown or listed twice");
+                    if (!KitCatalogue.TryGet(gift.item, out _)) problems.Add("relations.favor: unknown item '" + gift.item + "'");
+                }
+            }
+            if (protection == null) problems.Add("relations.protection is missing");
+            else
+            {
+                if (!Roster.TryRoom(protection.id, out _)) problems.Add("relations.protection: unknown prisoner '" + protection.id + "'");
+                if (protection.price < 1) problems.Add("relations.protection.price must be above 0");
+            }
+        }
+
+        static void ValidatePairs(string name, PairDef[] pairs, List<string> problems)
+        {
+            if (pairs == null)
+            {
+                problems.Add(name + " is missing");
+                return;
+            }
+            var ids = new HashSet<string>();
+            foreach (PairDef pair in pairs)
+                foreach (string id in new[] { pair.a, pair.b })
+                    if (!Roster.TryRoom(id, out _) || !ids.Add(id)) problems.Add(name + ": '" + id + "' is unknown or listed twice");
         }
 
         void ValidateSkills(List<string> problems)
@@ -75,7 +151,7 @@ namespace Hidden.Core
             {
                 if (!Roster.TryRoom(skill.id, out _)) problems.Add("relations.skills: unknown prisoner '" + skill.id + "'");
                 if (!ids.Add(skill.id)) problems.Add("relations.skills: '" + skill.id + "' is listed twice");
-                if (skill.hearts < 0 || skill.percentOff < 0 || skill.hearts + skill.percentOff == 0) problems.Add("relations.skills: '" + skill.id + "' gives nothing");
+                if (skill.Least < 0 || skill.Sum == 0) problems.Add("relations.skills: '" + skill.id + "' gives nothing");
                 off += Math.Max(0, skill.percentOff);
             }
             // Free items would make money pointless.
@@ -107,12 +183,55 @@ namespace Hidden.Core
         public float holdSeconds;
     }
 
-    // What a prisoner who fully trusts the player gives him: more hearts in a level, or cheaper escape items.
+    [Serializable]
+    public class PairDef
+    {
+        public string a;
+        public string b;
+    }
+
+    // A friend's one free item, for which the player then owes him a job: from which trust, and who gives what.
+    [Serializable]
+    public class FavorDef
+    {
+        public int trust;
+        public GiverDef[] gifts;
+    }
+
+    [Serializable]
+    public class GiverDef
+    {
+        public string id;
+        public string item;
+    }
+
+    // Who keeps the snitches quiet for a day, and what he asks for it; one free job is always the other way.
+    [Serializable]
+    public class ProtectionDef
+    {
+        public string id;
+        public int price;
+    }
+
+    // What a prisoner who fully trusts the player gives him; each has one kind, the rest stay zero.
     [Serializable]
     public class SkillDef
     {
         public string id;
         public int hearts;
         public int percentOff;
+        // More in every guard's pocket, more in the envelope, more for every job, each in percent.
+        public int stealPercent;
+        public int envelopePercent;
+        public int jobPercent;
+        // Game money on top of every daily gift.
+        public int giftMore;
+        // Times more that each friend makes a noise.
+        public int noises;
+        // How much more a finished job counts for the good name.
+        public int doneMore;
+
+        internal int Sum => hearts + percentOff + stealPercent + envelopePercent + jobPercent + giftMore + noises + doneMore;
+        internal int Least => Math.Min(Math.Min(Math.Min(hearts, percentOff), Math.Min(stealPercent, envelopePercent)), Math.Min(Math.Min(jobPercent, giftMore), Math.Min(noises, doneMore)));
     }
 }

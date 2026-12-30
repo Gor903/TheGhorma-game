@@ -12,7 +12,7 @@ namespace Hidden.Core
         public LetterKind Kind { get; internal set; }
         // A small job: which one. He learns it only when it opens.
         public string Job { get; internal set; } = JobCatalogue.Laundry;
-        // Help: the thing, the level it is hidden in and what bringing it pays.
+        // Help: the thing, the level it is hidden in and what bringing it pays; for protection the pay is what he asks.
         public string Thing { get; internal set; }
         public string Level { get; internal set; }
         public int Pay { get; internal set; }

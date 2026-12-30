@@ -54,6 +54,13 @@ namespace Hidden.Core
             return true;
         }
 
+        // For nothing; the caller has checked that one more fits.
+        internal void Give(KitItem item)
+        {
+            owned[(int)item]++;
+            Take(item);
+        }
+
         // What the level still lacks, in items of one kind.
         public int Missing(NeedDef need) => Math.Max(0, need.count - Owned(need.Item));
 

@@ -19,7 +19,8 @@ namespace Hidden.Core
         // What a prisoner misses and this level hides, or null.
         internal string Thing { get; }
         internal StealDef Steal => save.Economy.steal;
-        internal int Envelope => Share(save.Economy.rewards.envelope);
+        internal int Envelope => Share(RelationsDef.Raise(save.Economy.rewards.envelope, save.EnvelopePercent));
+        internal int Pocket(int amount) => Share(RelationsDef.Raise(amount, save.StealPercent));
 
         public LevelPay(PlayerSave save, LevelDef level, int fullHearts)
         {
