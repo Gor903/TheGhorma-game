@@ -45,6 +45,7 @@ namespace Hidden.Game
         const float LookAcross = 1.6f;
         const float LookDown = 1.2f;
         const float OpenMouth = 0.08f;
+        const float BarelyOpen = 0.2f;
         const float FrownBelow = -0.3f;
         const float SmileFrom = 0.2f;
         const float GrinFrom = 0.3f;
@@ -212,7 +213,7 @@ namespace Hidden.Game
             if (p.Open > OpenMouth)
             {
                 Mouth = p.Smile > GrinFrom ? MouthKind.Grin : MouthKind.Open;
-                tall = 0.2f + 0.8f * p.Open;
+                tall = BarelyOpen + (1f - BarelyOpen) * p.Open;
             }
             else
             {

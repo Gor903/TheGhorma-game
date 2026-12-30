@@ -1,3 +1,4 @@
+using System.Reflection;
 using Hidden.Core;
 using Hidden.Editor;
 using Hidden.Game;
@@ -152,6 +153,7 @@ namespace Hidden.Tests.Game
             home.Peace.GiftButton.onClick.Invoke();
 
             Assert.AreEqual(100 - Price, controller.Save.Money);
+            Assert.AreEqual(MoneyText.Of(100 - Price), home.Screen.BalanceText);
             Assert.AreEqual(1, Trust);
             Assert.AreEqual(1, store.Saves, "the money and the trust are one write, made before anything moves");
             home.Peace.GiftButton.onClick.Invoke();
@@ -185,6 +187,31 @@ namespace Hidden.Tests.Game
             WalkTo(home.Sim.Map.Spot(Nico));
             Assert.IsTrue(home.Peace.IsOpen, "he can try again");
             Assert.IsFalse(home.Peace.Throwing);
+        }
+
+        // A frame of the screen itself, which reads the keyboard; its clock is stepped by hand.
+        void PressBackKey(Keyboard keyboard)
+        {
+            Press(keyboard.escapeKey);
+            typeof(TalkScreen).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(home.Peace, null);
+            Release(keyboard.escapeKey);
+        }
+
+        [Test]
+        public void TheBackKey_StartsTheThrowOnce_AndCannotCutItShort()
+        {
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            OpenPeace();
+
+            PressBackKey(keyboard);
+            Assert.IsTrue(home.Peace.Throwing);
+            home.Peace.Step(ThrowPlay.End / 2f);
+
+            PressBackKey(keyboard);
+            Assert.IsTrue(home.Peace.IsOpen);
+            Assert.IsTrue(home.Peace.Throwing);
+            home.Peace.Step(ThrowPlay.End / 2f);
+            AssertAtHisDoor();
         }
 
         [Test]

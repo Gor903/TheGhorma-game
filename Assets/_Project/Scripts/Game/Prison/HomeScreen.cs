@@ -21,6 +21,9 @@ namespace Hidden.Game
         const float PlayerX = 26f;
         const float AlertX = 4f;
         const float AlertY = -46f;
+        // How many times faster than its whole life a pop appears and goes.
+        const float PopFadesIn = 8f;
+        const float PopFadesOut = 3f;
 
         static readonly string[] RankKeys = { Strings.Key.RankNew, Strings.Key.RankHelper, Strings.Key.RankRespected, Strings.Key.RankLegend };
 
@@ -377,7 +380,7 @@ namespace Hidden.Game
             float age = Mathf.Max(0f, popAge[room]);
             float u = age / view.prison.popSeconds;
             ShopUi.Place(pops[room], layout.Pop(room, u), HomeLayout.PopFont * layout.Unit);
-            pops[room].canvasRenderer.SetAlpha(Mathf.Clamp01(Mathf.Min((1f - u) * 3f, u * 8f)));
+            pops[room].canvasRenderer.SetAlpha(Mathf.Clamp01(Mathf.Min((1f - u) * PopFadesOut, u * PopFadesIn)));
         }
 
         float TextWidth(Tag tag)
