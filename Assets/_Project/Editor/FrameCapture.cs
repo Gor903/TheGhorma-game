@@ -176,7 +176,7 @@ namespace Hidden.Editor
         {
             string root = Environment.GetEnvironmentVariable(EnvArtifacts);
             if (string.IsNullOrEmpty(root))
-                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop/games/game-artifacts/Hidden");
+                root = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Desktop/games/game-artifacts/TheGhorma");
             return Path.Combine(root, "screenshots");
         }
 
