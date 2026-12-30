@@ -11,6 +11,8 @@ namespace Hidden.Game
         public ToneArt[] tones = new ToneArt[0];
         public OutfitArt[] outfits = new OutfitArt[0];
         public WearArt[] wear = new WearArt[0];
+        public HandArt[] hands = new HandArt[0];
+        public GhormaArt ghorma = new GhormaArt();
 
         // An id without art gives the first tone or outfit, so an old picture set still draws a whole person.
         public DressedArt Dress(Look look)
@@ -42,8 +44,51 @@ namespace Hidden.Game
             }
             foreach (WearArt w in wear)
                 if (look.Wears(w.id)) layers[(int)w.layer] = new WearSprites(w.side, w.front, w.back);
-            return new DressedArt(body, layers);
+            return new DressedArt(body, layers, look.Wears(Catalogue.Ghorma) ? Play(hood ? outfit.id : tone.id, hood ? tone.hoodPlay : tone.headPlay, outfit) : null);
         }
+
+        // Null when an old picture set has no such hand, so he stands as before.
+        ChainSprites Play(string handId, Sprite head, OutfitArt outfit)
+        {
+            HandArt hand = Array.Find(hands, h => h.id == handId);
+            if (hand == null) return null;
+            var chain = new ChainSprites { head = head };
+            chain.pieces[(int)ChainPiece.UpperSleeve] = outfit.sleeveUpper;
+            chain.pieces[(int)ChainPiece.LowerSleeve] = outfit.sleeveLower;
+            chain.pieces[(int)ChainPiece.Palm] = hand.palm;
+            chain.pieces[(int)ChainPiece.Thumb] = hand.thumb;
+            for (int i = 0; i < ChainPlay.FingerCount; i++) chain.pieces[(int)ChainPiece.Finger + i] = hand.finger;
+            for (int i = 0; i < ChainPlay.NodeCount - 1; i++) chain.pieces[(int)ChainPiece.Link + i] = ghorma.link;
+            for (int i = 0; i < ChainPlay.NodeCount; i++)
+                chain.pieces[(int)ChainPiece.Node + i] = i % ChainPlay.PatternCount == 0 ? ghorma.node0 : i % ChainPlay.PatternCount == 1 ? ghorma.node1 : ghorma.node2;
+            return chain;
+        }
+    }
+
+    // The fingers of the hand that plays with The Ghorma, one set per skin tone and one per pair of gloves.
+    [Serializable]
+    public class HandArt
+    {
+        public string id;
+        public Sprite palm;
+        public Sprite thumb;
+        public Sprite finger;
+    }
+
+    [Serializable]
+    public class GhormaArt
+    {
+        public Sprite node0;
+        public Sprite node1;
+        public Sprite node2;
+        public Sprite link;
+    }
+
+    // What is drawn while he plays: a sprite per ChainPiece, and the face that watches the hand.
+    public sealed class ChainSprites
+    {
+        public readonly Sprite[] pieces = new Sprite[ChainRig.PieceCount];
+        public Sprite head;
     }
 
     // The bare parts of one skin tone; the hoods show the same face through the ninja's mask.
@@ -58,8 +103,10 @@ namespace Hidden.Game
         public Sprite headSide;
         public Sprite headFront;
         public Sprite headBack;
+        public Sprite headPlay;
         public Sprite hoodSide;
         public Sprite hoodFront;
+        public Sprite hoodPlay;
         public Sprite hoodBack;
     }
 
@@ -69,6 +116,8 @@ namespace Hidden.Game
     {
         public string id;
         public bool coversSkin;
+        public Sprite sleeveUpper;
+        public Sprite sleeveLower;
     }
 
     // A cap or an extra; a missing view means it is out of sight from there.
@@ -105,10 +154,14 @@ namespace Hidden.Game
         public readonly CharacterArt body;
         public readonly WearSprites[] layers;
 
-        public DressedArt(CharacterArt body, WearSprites[] layers)
+        // Null without The Ghorma, and then he just stands.
+        public readonly ChainSprites chain;
+
+        public DressedArt(CharacterArt body, WearSprites[] layers, ChainSprites chain = null)
         {
             this.body = body;
             this.layers = layers;
+            this.chain = chain;
         }
 
         public static DressedArt Plain(CharacterArt body) => new DressedArt(body, new WearSprites[WearRig.LayerCount]);

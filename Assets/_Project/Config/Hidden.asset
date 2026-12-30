@@ -153,6 +153,8 @@ MonoBehaviour:
       armAwayDegrees: 125
       armTowardDegrees: 55
       armPressDegrees: 110
+      chainWaitSeconds: 0.25
+      chainRaiseSeconds: 0.3
       hideFadeSeconds: 0.25
       hiddenBrightness: 0.45
       hideOutlineAlpha: 0.9
@@ -178,6 +180,7 @@ MonoBehaviour:
       messageSeconds: 2.5
       muted: {r: 0.7647059, g: 0.7882353, b: 0.83137256, a: 1}
       price: {r: 1, g: 0.8509804, b: 0.5411765, a: 1}
+      special: {r: 0.8901961, g: 0.7019608, b: 0.25490198, a: 1}
       stageWall: {r: 0.27450982, g: 0.3137255, b: 0.39607844, a: 1}
       stageFloor: {r: 0.13333334, g: 0.16862746, b: 0.23137255, a: 1}
       beam: {r: 1, g: 0.961, b: 0.69, a: 0.039}
@@ -186,6 +189,8 @@ MonoBehaviour:
       billDark: {r: 0.14117648, g: 0.5019608, b: 0.24705882, a: 1}
       billLight: {r: 0.18431373, g: 0.61960787, b: 0.30980393, a: 1}
       billBand: {r: 0.937, g: 0.902, b: 0.812, a: 0.9}
+      adFace: {r: 0.54901963, g: 0.79607844, b: 0.9607843, a: 1}
+      adText: {r: 0.0627451, g: 0.1254902, b: 0.18039216, a: 1}
     kit:
       fullDragScreenWidth: 0.37
       hintSeconds: 2.5

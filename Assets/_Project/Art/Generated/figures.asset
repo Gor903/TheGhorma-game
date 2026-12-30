@@ -22,8 +22,10 @@ MonoBehaviour:
       headSide: {fileID: -45250489, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headFront: {fileID: 1780890424, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headBack: {fileID: 1468222150, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      headPlay: {fileID: -468282911, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodSide: {fileID: 137089799, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       hoodFront: {fileID: -1260082334, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      hoodPlay: {fileID: -1266624085, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodBack: {fileID: -741164033, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     - id: skin_tone_2
       nearHand: {fileID: 1043947129, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -33,8 +35,10 @@ MonoBehaviour:
       headSide: {fileID: 2107728026, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headFront: {fileID: -1319272897, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headBack: {fileID: -1342542128, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      headPlay: {fileID: 476501217, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodSide: {fileID: -1788452258, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       hoodFront: {fileID: -2092836947, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      hoodPlay: {fileID: -819862634, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodBack: {fileID: 2115664, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     - id: skin_tone_3
       nearHand: {fileID: 83309886, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -44,8 +48,10 @@ MonoBehaviour:
       headSide: {fileID: -493803106, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headFront: {fileID: 706009164, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headBack: {fileID: 132510090, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      headPlay: {fileID: 197672383, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodSide: {fileID: -591805983, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       hoodFront: {fileID: -132562945, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      hoodPlay: {fileID: 369139507, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodBack: {fileID: -2127963083, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     - id: skin_tone_4
       nearHand: {fileID: -566190335, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -55,8 +61,10 @@ MonoBehaviour:
       headSide: {fileID: -1336209841, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headFront: {fileID: 656975985, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headBack: {fileID: 777253122, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      headPlay: {fileID: 911903382, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodSide: {fileID: 434704271, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       hoodFront: {fileID: -538218375, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      hoodPlay: {fileID: 1427647439, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodBack: {fileID: -2075857368, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     - id: skin_tone_5
       nearHand: {fileID: 1242406516, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -66,8 +74,10 @@ MonoBehaviour:
       headSide: {fileID: 1972988423, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headFront: {fileID: -775514323, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       headBack: {fileID: 519446454, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      headPlay: {fileID: 729420974, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodSide: {fileID: 448498315, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       hoodFront: {fileID: -180574726, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      hoodPlay: {fileID: -1712323460, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
       hoodBack: {fileID: -227663205, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     outfits:
     - nearLeg: {fileID: 1476357425, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -83,6 +93,8 @@ MonoBehaviour:
       torsoBack: {fileID: -227174925, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       id: outfit_classic
       coversSkin: 0
+      sleeveUpper: {fileID: -454994660, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: 382887163, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
     - nearLeg: {fileID: 700369933, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       farLeg: {fileID: -637882621, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       nearArm: {fileID: 355381738, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -96,6 +108,8 @@ MonoBehaviour:
       torsoBack: {fileID: 100271221, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       id: outfit_stripes
       coversSkin: 0
+      sleeveUpper: {fileID: -697705615, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: 1889613092, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
     - nearLeg: {fileID: -1016772505, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       farLeg: {fileID: -248717140, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       nearArm: {fileID: 714039362, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -109,6 +123,8 @@ MonoBehaviour:
       torsoBack: {fileID: 53133866, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       id: outfit_guard
       coversSkin: 0
+      sleeveUpper: {fileID: 1601752624, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: 1134764541, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
     - nearLeg: {fileID: 509199380, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       farLeg: {fileID: -617660613, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       nearArm: {fileID: 245113569, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -122,6 +138,8 @@ MonoBehaviour:
       torsoBack: {fileID: 281407638, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       id: outfit_ninja
       coversSkin: 1
+      sleeveUpper: {fileID: 1112028986, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: 2097746150, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
     - nearLeg: {fileID: -1938744987, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       farLeg: {fileID: -2051847219, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       nearArm: {fileID: -1842987339, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -135,6 +153,38 @@ MonoBehaviour:
       torsoBack: {fileID: -1702263902, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       id: outfit_gold
       coversSkin: 0
+      sleeveUpper: {fileID: 342440925, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: -142482739, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - nearLeg: {fileID: -1217323098, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farLeg: {fileID: 1440788457, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearArm: {fileID: -1649661029, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farArm: {fileID: 1965655057, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearShoe: {fileID: 1518043508, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farShoe: {fileID: -1612160337, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearShoeFront: {fileID: -1191445232, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farShoeFront: {fileID: -535498904, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoSide: {fileID: -309371003, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoFront: {fileID: -1142357971, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoBack: {fileID: -482605155, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      id: outfit_cook
+      coversSkin: 0
+      sleeveUpper: {fileID: -1522573669, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: -331756625, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - nearLeg: {fileID: -1529461750, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farLeg: {fileID: 605176580, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearArm: {fileID: -1639291044, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farArm: {fileID: -2033234194, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearShoe: {fileID: 662706042, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farShoe: {fileID: -1201445953, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      nearShoeFront: {fileID: -1723796911, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      farShoeFront: {fileID: 58452799, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoSide: {fileID: 1679641657, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoFront: {fileID: -1199039908, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      torsoBack: {fileID: -502465824, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      id: outfit_green
+      coversSkin: 0
+      sleeveUpper: {fileID: -56583883, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      sleeveLower: {fileID: -191663464, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
     wear:
     - id: cap_red
       layer: 8
@@ -161,6 +211,21 @@ MonoBehaviour:
       side: {fileID: -322564667, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       front: {fileID: -1195068687, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       back: {fileID: 1254365982, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+    - id: cap_paper
+      layer: 8
+      side: {fileID: 1206993576, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: -165666245, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: -255014373, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+    - id: cap_headband
+      layer: 8
+      side: {fileID: -405856013, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: 631862470, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: -432073619, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+    - id: cap_straw
+      layer: 8
+      side: {fileID: -1774344535, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: 904958304, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: 122925918, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     - id: extra_gold_chain
       layer: 3
       side: {fileID: -231927828, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
@@ -186,6 +251,56 @@ MonoBehaviour:
       side: {fileID: 1723645534, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       front: {fileID: 441827930, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
       back: {fileID: 0}
+    - id: extra_the_ghorma
+      layer: 5
+      side: {fileID: 1780624874, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      front: {fileID: 1780624874, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      back: {fileID: 1780624874, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: extra_scarf
+      layer: 9
+      side: {fileID: 1852767353, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: 959503901, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: 1036551382, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+    - id: extra_plaster
+      layer: 11
+      side: {fileID: 1346788798, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: -777102931, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: 0}
+    - id: extra_watch
+      layer: 10
+      side: {fileID: 173965263, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      front: {fileID: 173965263, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+      back: {fileID: 173965263, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
+    hands:
+    - id: skin_tone_1
+      palm: {fileID: -226191078, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: 2064876395, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: 1942512843, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: skin_tone_2
+      palm: {fileID: -1020051762, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: -701774277, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: -510475507, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: skin_tone_3
+      palm: {fileID: 1421230255, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: 1011793769, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: 895661502, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: skin_tone_4
+      palm: {fileID: -1363331065, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: -964027896, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: -1790118540, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: skin_tone_5
+      palm: {fileID: 663772070, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: 444204407, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: -303603119, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    - id: outfit_ninja
+      palm: {fileID: 702958972, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      thumb: {fileID: 1645900519, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      finger: {fileID: -226072766, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+    ghorma:
+      node0: {fileID: 1223347685, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      node1: {fileID: 844984679, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      node2: {fileID: 1833888369, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
+      link: {fileID: -1878029134, guid: e7ffe94c63532cd8f8cde472137d724a, type: 3}
   officer:
     nearLeg: {fileID: 597887103, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}
     farLeg: {fileID: 1660934627, guid: ca228debb5bbb4fcab803c3239a638c4, type: 3}

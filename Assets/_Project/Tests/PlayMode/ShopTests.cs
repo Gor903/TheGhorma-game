@@ -18,6 +18,7 @@ namespace Hidden.Tests.PlayMode
     {
         const string GameScene = "Game";
         const string ChainId = "extra_gold_chain";
+        const string PaperHatId = "cap_paper";
         // A fixed frame time makes a run reproducible whatever the CI machine's speed.
         const int CaptureFramerate = 60;
         const int MaxSeconds = 90;
@@ -39,10 +40,10 @@ namespace Hidden.Tests.PlayMode
         }
 
         // The override is set before the scene loads, so the game never reads or writes the PlayerPrefs; a restart keeps the save and nothing else.
-        IEnumerator Boot(IPurchaseService purchases, bool restart = false)
+        IEnumerator Boot(IPurchaseService purchases, bool restart = false, IAdService ads = null)
         {
             if (!restart) store = new MemoryWardrobeStore();
-            ShopServices.Override = () => new ShopServices(store, purchases);
+            ShopServices.Override = () => new ShopServices(store, purchases, new FixedDay(), ads);
             GameController.SeedOverride = KnownSeed;
             // A phone reports a new touchscreen to a restarted game, and a kept one is read from the wrong memory while the old scene unloads.
             if (screen != null) InputSystem.RemoveDevice(screen);
@@ -156,7 +157,7 @@ namespace Hidden.Tests.PlayMode
             for (int i = 0; i < game.ShopModel.Tabs.Count; i++)
             {
                 yield return Tap(game.Shop.TabButton(i));
-                foreach (ItemDef item in Catalogue.InSlot(game.ShopModel.Tabs[i].Slot).Where(item => !item.Free))
+                foreach (ItemDef item in Catalogue.InSlot(game.ShopModel.Tabs[i].Slot).Where(item => item.ProductId != null))
                 {
                     yield return Tap(game.Shop.CardButton(item.Id));
                     Assert.AreSame(item, game.ShopModel.Selected, item.Id + " should be tried on");
@@ -179,7 +180,7 @@ namespace Hidden.Tests.PlayMode
             yield return Tap(game.Shop.RestoreButton);
             Assert.AreEqual(Strings.Get(Strings.Key.StoreUnreachable), game.Shop.Message);
 
-            CollectionAssert.AreEquivalent(Catalogue.Items.Where(item => !item.Free).Select(item => item.Id), visited, "every paid item has to be looked at");
+            CollectionAssert.AreEquivalent(Catalogue.Items.Where(item => item.ProductId != null).Select(item => item.Id), visited, "every paid item has to be looked at");
             foreach (string id in visited) Assert.IsFalse(game.ShopModel.Owns(id), id + " was granted");
             Assert.AreEqual(Look.Default, game.ShopModel.Worn);
             Assert.AreEqual(0, store.Saves);
@@ -236,6 +237,64 @@ namespace Hidden.Tests.PlayMode
 
             yield return Boot(new EditorPurchaseService(true, memory), restart: true);
             Assert.AreEqual(before + pack, game.Save.Money, "the second does not pay it again");
+        }
+
+        [UnityTest]
+        public IEnumerator WatchingAnAd_ForACap_PutsItOn()
+        {
+            var ads = new HandAds();
+            yield return Boot(new EditorPurchaseService(), ads: ads);
+            yield return EndTheRun();
+            Assert.IsFalse(Worn("Crown").enabled, "he starts without a cap");
+
+            yield return OpenTheShop();
+            yield return Tap(game.Shop.TabButton(TabOf(ItemSlot.Cap)));
+            yield return Tap(game.Shop.CardButton(PaperHatId));
+            Assert.AreEqual(ShopButton.Watch, game.ShopModel.Button);
+            Assert.AreEqual("1 ad", game.Shop.PriceText(PaperHatId));
+
+            yield return Tap(game.Shop.ActionButton);
+            Assert.AreEqual(1, ads.Shows, "the tap should start one ad");
+            Assert.AreEqual(0, store.Saves, "nothing is given before the ad pays");
+
+            ads.Rewarded();
+            ads.Closed();
+            yield return null;
+
+            Assert.IsTrue(Catalogue.TryGet(PaperHatId, out ItemDef hat));
+            Assert.AreEqual(Strings.Get(Strings.Key.ItemIsYours, Strings.Get(hat.NameKey)), game.Shop.Message);
+            Assert.IsTrue(game.ShopModel.Worn.Wears(PaperHatId));
+            Assert.AreEqual(1, store.Saves, "owned and on, in one write");
+            Assert.AreEqual("Yours", game.Shop.PriceText(PaperHatId));
+
+            yield return Tap(game.Shop.BackButton);
+            Assert.IsTrue(Worn("Crown").enabled, "he wears it behind the panel");
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingTheShopDuringAnAd_StillPays()
+        {
+            var ads = new HandAds();
+            yield return Boot(new EditorPurchaseService(), ads: ads);
+            yield return EndTheRun();
+            yield return OpenTheShop();
+            yield return Tap(game.Shop.TabButton(MoneyTabIndex));
+            Assert.IsTrue(game.ShopModel.AdChosen, "the money tab opens on the ad");
+            int before = game.Save.Money;
+            int pay = game.ShopModel.AdPay;
+
+            yield return Tap(game.Shop.ActionButton);
+            Assert.AreEqual(1, ads.Shows);
+            yield return Tap(game.Shop.BackButton);
+            Assert.IsFalse(game.Shop.IsOpen);
+
+            ads.Rewarded();
+            ads.Closed();
+            yield return null;
+
+            Assert.AreEqual(before + pay, game.Save.Money);
+            yield return OpenTheShop();
+            Assert.AreEqual("You got " + MoneyText.Of(pay) + "!", game.Shop.Message, "told at the next opening");
         }
 
         [UnityTest]

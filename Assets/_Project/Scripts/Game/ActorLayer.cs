@@ -291,6 +291,7 @@ namespace Hidden.Game
             float speed = dt > 0f ? distance / dt : 0f;
 
             FigureClip clip = ClipPicker.Player(sim.Outcome, weapon, sim.Stance, sim.Hidden, speed, anim);
+            p.Animator.HasChain = p.View.HasChain;
             p.Animator.Tick(clip, facing, distance, 0f, dt);
             p.Badge.Tick(BadgeKind.None, dt);
             p.Last = at;

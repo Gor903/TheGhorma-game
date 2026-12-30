@@ -19,6 +19,7 @@ namespace Hidden.Core
         const string LiarsPrefix = "liars=";
         const string PaidPrefix = "paid=";
         const string TrustPrefix = "trust=";
+        const string AdsPrefix = "ads=";
         const char PartSeparator = '|';
         const char ItemSeparator = ',';
         const int MaxIdLength = 64;
@@ -58,6 +59,9 @@ namespace Hidden.Core
 
         // What the prisoners think of the player, null or empty until one changes his mind; only carried too.
         public string Trust { get; set; }
+
+        // The ads that paid today, null or empty before the first one; only carried too.
+        public string Ads { get; set; }
 
         public bool Owns(string id)
         {
@@ -114,6 +118,7 @@ namespace Hidden.Core
             if (!string.IsNullOrEmpty(Liars) && Liars.Length <= MaxKeptLength) sections.Add(LiarsPrefix + Liars);
             if (!string.IsNullOrEmpty(Paid) && Paid.Length <= MaxKeptLength) sections.Add(PaidPrefix + Paid);
             if (!string.IsNullOrEmpty(Trust) && Trust.Length <= MaxKeptLength) sections.Add(TrustPrefix + Trust);
+            if (!string.IsNullOrEmpty(Ads) && Ads.Length <= MaxKeptLength) sections.Add(AdsPrefix + Ads);
             sections.AddRange(kept);
             return string.Join(PartSeparator.ToString(), sections);
         }
@@ -141,6 +146,7 @@ namespace Hidden.Core
                 else if (section.StartsWith(TrustPrefix, StringComparison.Ordinal)) wardrobe.Trust = Joined(wardrobe.Trust, section.Substring(TrustPrefix.Length));
                 else if (section.StartsWith(LiarsPrefix, StringComparison.Ordinal)) wardrobe.Liars = Joined(wardrobe.Liars, section.Substring(LiarsPrefix.Length));
                 else if (section.StartsWith(PaidPrefix, StringComparison.Ordinal)) wardrobe.Paid = Joined(wardrobe.Paid, section.Substring(PaidPrefix.Length));
+                else if (section.StartsWith(AdsPrefix, StringComparison.Ordinal)) wardrobe.Ads = Joined(wardrobe.Ads, section.Substring(AdsPrefix.Length));
                 else if (IsSection(section) && keptLength + section.Length <= MaxKeptLength)
                 {
                     keptLength += section.Length;

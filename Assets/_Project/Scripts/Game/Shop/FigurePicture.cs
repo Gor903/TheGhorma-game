@@ -11,6 +11,9 @@ namespace Hidden.Game
 
         const int PictureCount = FigureRig.PartCount + WearRig.LayerCount;
 
+        // The pieces, then the watch on that wrist.
+        const int ChainImageCount = ChainRig.PieceCount + 1;
+
         readonly AnimConfig anim;
         // The body parts, then the worn layers; the lens slot stays empty, since only an officer has a torch.
         readonly Image[] images = new Image[PictureCount];
@@ -23,6 +26,13 @@ namespace Hidden.Game
         FigurePose shown = Pose;
         ArmTurns? turns;
         float unit = 1f;
+        // The hand with The Ghorma, over everything else; made when first played with.
+        readonly ChainRig chain = new ChainRig();
+        readonly int[] sortedChain = new int[ChainImageCount];
+        readonly Transform[] chainPlaces = new Transform[ChainImageCount];
+        RectTransform chainRoot;
+        Image[] chainImages;
+        float playSeconds = -1f;
 
         // How far each arm swings out sideways, in degrees; positive is toward the screen's right, so a hand held out to the left is negative.
         public readonly struct ArmTurns
@@ -61,6 +71,16 @@ namespace Hidden.Game
             Draw();
         }
 
+        // He plays with it whenever he wears it and is seen from the front in his plain pose.
+        public bool Plays => playSeconds >= 0f && dressed?.chain != null && facing == Facing4.Front && !turns.HasValue;
+
+        // Moves the trick to a moment; negative leaves the chain hanging from his hand.
+        public void Play(float seconds)
+        {
+            playSeconds = seconds;
+            if (dressed?.chain != null) Draw();
+        }
+
         // Canvas units per art unit.
         public void Resize(float unit)
         {
@@ -76,28 +96,67 @@ namespace Hidden.Game
                 body[(int)FigurePart.NearArm].Rotation = turns.Value.Near;
                 body[(int)FigurePart.FarArm].Rotation = turns.Value.Far;
             }
+            bool plays = Plays;
+            if (plays) chain.Solve(playSeconds, playSeconds / anim.chainRaiseSeconds, body);
             FigurePart[] ranks = FigureRig.DrawOrder(facing);
             HeadKind head = FigureRig.HeadSprite(facing, shown.HeadTurn, out _);
             for (int rank = 0; rank < ranks.Length; rank++)
             {
                 int part = (int)ranks[rank];
                 orders[part] = rank * WearRig.OrdersPerPart;
-                if (images[part] != null) Put(part, dressed.body.Part(ranks[rank], facing, head), body[part]);
+                if (images[part] == null) continue;
+                Sprite sprite = dressed.body.Part(ranks[rank], facing, head);
+                if (plays && ranks[rank] == FigurePart.Head) sprite = dressed.chain.head;
+                if (plays && ranks[rank] == FigurePart.FarArm) sprite = null;
+                Put(images[part], sprite, body[part]);
             }
             for (int i = 0; i < WearRig.LayerCount; i++)
             {
                 var layer = (WearLayer)i;
                 int index = FigureRig.PartCount + i;
-                bool seen = WearRig.TryView(layer, facing, shown.HeadTurn, out HeadKind view);
+                // The bent arm has a picture of its own for a watch.
+                bool seen = WearRig.TryView(layer, facing, shown.HeadTurn, out HeadKind view) && !(plays && WearRig.PartOf(layer, facing) == FigurePart.FarArm);
                 orders[index] = orders[(int)WearRig.PartOf(layer, facing)] + WearRig.OrderOffset(layer);
-                Put(index, seen ? dressed.layers[i].In(view) : null, WearRig.Place(layer, facing, view, body));
+                Put(images[index], seen ? dressed.layers[i].In(view) : null, WearRig.Place(layer, facing, view, body));
             }
             Sort();
+            DrawChain(plays);
         }
 
-        void Put(int index, Sprite sprite, PartPlacement p)
+        void DrawChain(bool plays)
         {
-            Image image = images[index];
+            if (chainRoot != null) chainRoot.gameObject.SetActive(plays);
+            if (!plays) return;
+            if (chainRoot == null)
+            {
+                chainRoot = ShopUi.Node(Root, "Chain");
+                chainRoot.sizeDelta = Vector2.zero;
+                chainImages = new Image[ChainImageCount];
+                for (int i = 0; i < chainImages.Length; i++) chainImages[i] = ShopUi.Picture(chainRoot, "Piece" + i, null, Color.white);
+            }
+            bool moved = false;
+            for (int i = 0; i < chainImages.Length; i++)
+            {
+                bool watch = i == ChainRig.PieceCount;
+                Put(chainImages[i], watch ? dressed.layers[(int)WearLayer.LeftWrist].Front : dressed.chain.pieces[i], watch ? chain.Wrist : chain.Places[i]);
+                int order = watch ? ChainRig.WristOrder : chain.Orders[i];
+                moved |= sortedChain[i] != order;
+                sortedChain[i] = order;
+            }
+            // Only when a node has gone over the fingers, since moving children makes the canvas rebuild.
+            if (!moved) return;
+            for (int i = 0; i < chainImages.Length; i++)
+            {
+                int place = 0;
+                for (int j = 0; j < chainImages.Length; j++)
+                    if (sortedChain[j] < sortedChain[i]) place++;
+                chainPlaces[place] = chainImages[i].transform;
+            }
+            for (int i = 0; i < chainPlaces.Length; i++) chainPlaces[i].SetSiblingIndex(i);
+        }
+
+        void Put(Image image, Sprite sprite, PartPlacement p)
+        {
             image.sprite = sprite;
             image.enabled = sprite != null;
             ShopUi.Fit(image, unit, p.X * unit, p.Y * unit);

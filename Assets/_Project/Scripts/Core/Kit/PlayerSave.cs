@@ -7,6 +7,7 @@ namespace Hidden.Core
     public sealed class PlayerSave
     {
         const string GiftSource = "daily_gift";
+        const string AdSource = "ad";
         const string HelpSource = "help";
         const string LoanSource = "loan";
         const int NoRoom = 0;
@@ -17,6 +18,7 @@ namespace Hidden.Core
         readonly JobRecord jobs;
         readonly GiftRecord gift;
         readonly PaidRecord paid;
+        readonly AdRecord ads;
         readonly IDaySource days;
 
         public Wardrobe Wardrobe { get; }
@@ -45,6 +47,7 @@ namespace Hidden.Core
             Trust = TrustRecord.Load(Wardrobe.Trust, economy.relations);
             // His good name never falls, so no request was ever taken on at a higher bonus than today's.
             Help = HelpRecord.Load(Wardrobe.Help, RelationsDef.Raise(economy.help.max, Bonus));
+            ads = AdRecord.Load(Wardrobe.Ads);
             Loan = LoanRecord.Load(Wardrobe.Loan, Wardrobe.Liars, economy.loan);
         }
 
@@ -162,6 +165,39 @@ namespace Hidden.Core
             return true;
         }
 
+        // How many ads can still pay today, or null while the day is unknown, when like the daily gift none can.
+        public int? AdsLeft
+        {
+            get
+            {
+                int? today = days.Today;
+                return today.HasValue ? Math.Max(0, Economy.ads.perDay - ads.Watched(today)) : (int?)null;
+            }
+        }
+
+        // For an ad already watched, so it asks nothing; the money and the count go in one write, and it returns what really arrived.
+        public int PayAd()
+        {
+            int before = Money;
+            ads.Add(days.Today);
+            if (!Earn(AdSource, Economy.ads.pay))
+            {
+                // A full wallet pays nothing, but the ad still counts and the shop shows it.
+                Write();
+                Changed?.Invoke();
+            }
+            return Money - before;
+        }
+
+        // The item is owned and on in one write; false when he had it or it is not got with an ad.
+        public bool GiveAdItem(ItemDef item)
+        {
+            if (!item.ByAd || !Wardrobe.Grant(item.Id)) return false;
+            Wardrobe.Wear(item.Id);
+            Write();
+            return true;
+        }
+
         // At the start of the game: a request from a build with other levels stays possible.
         public void KeepHelpIn(IReadOnlyList<string> levels) => Help.KeepIn(levels);
 
@@ -243,6 +279,7 @@ namespace Hidden.Core
             Wardrobe.Liars = Loan.SaveLiars();
             Wardrobe.Paid = paid.Save();
             Wardrobe.Trust = Trust.Save();
+            Wardrobe.Ads = ads.Save();
             store.Save(Wardrobe.Save());
         }
 

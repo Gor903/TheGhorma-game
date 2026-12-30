@@ -5,6 +5,7 @@ using Hidden.Editor;
 using Hidden.Game;
 using Hidden.Tests.Core;
 using NUnit.Framework;
+using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.UI;
@@ -41,12 +42,49 @@ namespace Hidden.Tests.Game
             ((RectTransform)canvas.transform).sizeDelta = new Vector2(width, height);
         }
 
-        void Use(IPurchaseService purchases, string saved = null, IReadOnlyList<ShopTab> tabs = null)
+        void Use(IPurchaseService purchases, string saved = null, IReadOnlyList<ShopTab> tabs = null, IAdService ads = null, IDaySource days = null)
         {
             store = new MemoryWardrobeStore { Text = saved };
-            model = new ShopModel(new PlayerSave(store, TestEconomy.Def()), purchases, tabs);
+            model = new ShopModel(new PlayerSave(store, TestEconomy.Def(), days), purchases, tabs, ads);
             screen.Bind(model);
             screen.Open();
+        }
+
+        sealed class Day : IDaySource
+        {
+            public int? Today { get; set; }
+        }
+
+        const int Today = 5;
+        const int CapsTab = 2;
+
+        HandAds ads;
+        Day day;
+
+        // The test economy pays 3 an ad, twice a day.
+        void UseAds(string saved = null, int? today = Today)
+        {
+            ads = new HandAds();
+            day = new Day { Today = today };
+            Use(new EditorPurchaseService(), saved, null, ads, day);
+        }
+
+        static ViewConfig View => AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
+
+        Text Named(string path) => screen.transform.Find("SafeArea/" + path).GetComponent<Text>();
+
+        static float Top(Component part)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)part.transform).GetWorldCorners(corners);
+            return corners[1].y;
+        }
+
+        static float Bottom(Component part)
+        {
+            var corners = new Vector3[4];
+            ((RectTransform)part.transform).GetWorldCorners(corners);
+            return corners[0].y;
         }
 
         void PressTab(int index)
@@ -74,9 +112,9 @@ namespace Hidden.Tests.Game
             {
                 PressTab(i);
                 counts.Add(screen.CardCount);
-                foreach (ItemDef item in Catalogue.InSlot(ShopTab.All[i].Slot)) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
+                foreach (ItemDef item in model.Items(ShopTab.All[i])) Assert.IsTrue(screen.CardButton(item.Id).gameObject.activeInHierarchy, item.Id);
             }
-            CollectionAssert.AreEqual(new[] { 5, 5, 6, 5, 0 }, counts);
+            CollectionAssert.AreEqual(new[] { 5, 5, 6, 6, 0 }, counts);
         }
 
         [Test]
@@ -170,7 +208,7 @@ namespace Hidden.Tests.Game
             for (int i = 0; i < screen.TabCount; i++)
             {
                 PressTab(i);
-                foreach (ItemDef item in Catalogue.InSlot(ShopTab.All[i].Slot).Where(item => !item.Free))
+                foreach (ItemDef item in model.Items(ShopTab.All[i]).Where(item => item.ProductId != null))
                 {
                     Tap(item.Id);
                     Assert.AreEqual("", screen.PriceText(item.Id));
@@ -332,6 +370,291 @@ namespace Hidden.Tests.Game
             float messageRight = corners[2].x;
             ((RectTransform)screen.transform.Find("SafeArea/BalanceBill")).GetWorldCorners(corners);
             Assert.LessOrEqual(messageRight, corners[0].x + Slack, "the message runs over the balance");
+        }
+
+        [Test]
+        public void TheAdCard_IsAboveThePacks_AndChosen()
+        {
+            UseAds();
+            PressTab(MoneyTab);
+
+            Assert.IsNotNull(screen.AdButton, "no ad card");
+            Assert.IsTrue(screen.AdButton.gameObject.activeInHierarchy);
+            Assert.IsTrue(model.AdChosen);
+            Assert.AreEqual(4, screen.PackCount);
+            Assert.GreaterOrEqual(Bottom(screen.AdButton), Top(screen.PackButton("money_small")) - Slack, "the ad card is not above the packs");
+            Assert.AreEqual("2 of 2 left today", screen.AdLeftText);
+            Assert.AreEqual("Watch an ad", Named("ItemName").text);
+            Assert.AreEqual("", screen.AmountText, "the amount of a pack is not the ad's");
+            Assert.AreEqual("Paid when the ad ends", screen.NoteText);
+            Assert.AreEqual(View.button, screen.AdButton.targetGraphic.color, "the frame shows the choice");
+
+            screen.PackButton("money_small").onClick.Invoke();
+            Assert.IsFalse(model.AdChosen);
+            Assert.AreEqual("50", screen.AmountText);
+            Assert.AreEqual("Buy for $0.99", screen.ActionText);
+            Assert.AreEqual(View.wallFront, screen.AdButton.targetGraphic.color);
+
+            screen.AdButton.onClick.Invoke();
+            Assert.IsTrue(model.AdChosen);
+            Assert.AreEqual("", screen.AmountText);
+        }
+
+        [Test]
+        public void AnAdItem_SaysOneAd_UntilItIsYours()
+        {
+            UseAds();
+            PressTab(CapsTab);
+
+            Assert.AreEqual("1 ad", screen.PriceText("cap_paper"));
+            Assert.AreEqual("$0.99", screen.PriceText("cap_red"));
+            Assert.AreEqual(View.shop.adFace, Price("cap_paper").color);
+
+            Tap("cap_paper");
+            screen.ActionButton.onClick.Invoke();
+            ads.Rewarded();
+            ads.Closed();
+
+            Assert.AreEqual("Yours", screen.PriceText("cap_paper"));
+            Assert.IsTrue(screen.IsTagged("cap_paper"));
+        }
+
+        Text Price(string id) => screen.CardButton(id).transform.Find("Price").GetComponent<Text>();
+
+        [Test]
+        public void TheButton_SaysWhatTheAdGives()
+        {
+            UseAds();
+            PressTab(MoneyTab);
+            ShopConfig look = View.shop;
+
+            Assert.AreEqual("Watch for", screen.ActionText);
+            Assert.AreEqual("3", screen.ActionAmountText);
+            Assert.AreEqual(look.adFace, screen.ActionButton.targetGraphic.color);
+            Assert.AreEqual(look.adText, Named("Action/Label").color);
+            Assert.IsTrue(screen.ActionButton.interactable);
+            Assert.IsTrue(screen.ActionButton.transform.Find("Play").gameObject.activeSelf);
+            Assert.IsTrue(screen.ActionButton.transform.Find("Bill").gameObject.activeSelf);
+
+            PressTab(CapsTab);
+            Tap("cap_paper");
+
+            Assert.AreEqual("Watch 1 ad to get it", screen.ActionText);
+            Assert.AreEqual("", screen.ActionAmountText);
+            Assert.IsTrue(screen.ActionButton.transform.Find("Play").gameObject.activeSelf);
+            Assert.IsFalse(screen.ActionButton.transform.Find("Bill").gameObject.activeSelf);
+
+            Tap("cap_red");
+            Assert.AreEqual("Buy for $0.99", screen.ActionText);
+            Assert.IsFalse(screen.ActionButton.transform.Find("Play").gameObject.activeSelf);
+            Assert.AreEqual(View.button, screen.ActionButton.targetGraphic.color);
+        }
+
+        [Test]
+        public void TheGroupOnTheButton_StaysInsideIt_OnEverySize([Values(1080f, 1600f)] float width, [Values(1920f, 2400f)] float height)
+        {
+            Resize(width, height);
+            UseAds();
+            PressTab(MoneyTab);
+            screen.Relayout();
+
+            var corners = new Vector3[4];
+            ((RectTransform)screen.ActionButton.transform).GetWorldCorners(corners);
+            float left = corners[0].x;
+            float right = corners[2].x;
+            foreach (string part in new[] { "Play", "Bill", "Amount", "Label" })
+            {
+                ((RectTransform)screen.ActionButton.transform.Find(part)).GetWorldCorners(corners);
+                Assert.GreaterOrEqual(corners[0].x, left - Slack, part + " leaves the button on the left");
+                Assert.LessOrEqual(corners[2].x, right + Slack, part + " leaves the button on the right");
+            }
+            ((RectTransform)screen.ActionButton.transform.Find("Label")).GetWorldCorners(corners);
+            float labelRight = corners[2].x;
+            ((RectTransform)screen.ActionButton.transform.Find("Bill")).GetWorldCorners(corners);
+            float billLeft = corners[0].x;
+            float billRight = corners[2].x;
+            Assert.LessOrEqual(labelRight, billLeft + Slack, "the words run over the bill");
+            ((RectTransform)screen.ActionButton.transform.Find("Amount")).GetWorldCorners(corners);
+            Assert.GreaterOrEqual(corners[0].x, billRight - Slack, "the amount is not after the bill");
+            Text amount = Named("Action/Amount");
+            Assert.LessOrEqual(amount.preferredWidth, amount.rectTransform.rect.width + Slack);
+        }
+
+        [Test]
+        public void NoneLoaded_IsGrey_AndWakesWhenOneLoads()
+        {
+            UseAds();
+            ads.Ready = false;
+            ads.Raise();
+            PressTab(MoneyTab);
+            ViewConfig view = View;
+
+            Assert.AreEqual("No ad right now", screen.ActionText);
+            Assert.IsFalse(screen.ActionButton.interactable);
+            Assert.AreEqual(view.wallFront, screen.ActionButton.targetGraphic.color);
+            Assert.AreEqual(view.shop.muted, Named("Action/Label").color);
+            Assert.IsFalse(screen.ActionButton.transform.Find("Play").gameObject.activeSelf);
+            Assert.IsFalse(screen.ActionButton.transform.Find("Bill").gameObject.activeSelf);
+
+            ads.Ready = true;
+            ads.Raise();
+
+            Assert.AreEqual("Watch for", screen.ActionText);
+            Assert.IsTrue(screen.ActionButton.interactable);
+
+            PressTab(CapsTab);
+            Tap("cap_paper");
+            ads.Ready = false;
+            ads.Raise();
+            Assert.AreEqual("No ad right now", screen.ActionText);
+            Assert.IsFalse(screen.ActionButton.interactable);
+        }
+
+        [Test]
+        public void AtTheLimit_ComeBackTomorrow()
+        {
+            UseAds("1|ads=day:5,watched:2");
+            PressTab(MoneyTab);
+
+            Assert.AreEqual("0 of 2 left today", screen.AdLeftText);
+            Assert.AreEqual("Come back tomorrow", screen.ActionText);
+            Assert.IsFalse(screen.ActionButton.interactable);
+            Assert.AreEqual(View.wallFront, screen.ActionButton.targetGraphic.color);
+
+            screen.ActionButton.onClick.Invoke();
+            Assert.AreEqual(0, ads.Shows);
+        }
+
+        [Test]
+        public void AMoneyAd_PaysAndSays_WithTheCountFollowing()
+        {
+            UseAds();
+            PressTab(MoneyTab);
+
+            screen.ActionButton.onClick.Invoke();
+            Assert.AreEqual("No ad right now", screen.ActionText, "a second ad while one is up");
+            ads.Rewarded();
+            ads.Closed();
+
+            Assert.AreEqual("You got 3!", screen.Message);
+            Assert.AreEqual("3", screen.BalanceText);
+            Assert.AreEqual("1 of 2 left today", screen.AdLeftText);
+            Assert.AreEqual("Watch for", screen.ActionText);
+        }
+
+        [Test]
+        public void ADayThatBecomesKnown_WakesTheAd()
+        {
+            UseAds(null, null);
+            PressTab(MoneyTab);
+
+            Assert.AreEqual("Connect to the internet first", screen.AdLeftText);
+            Assert.AreEqual("No ad right now", screen.ActionText);
+            Assert.IsFalse(screen.ActionButton.interactable);
+
+            day.Today = Today;
+            screen.Follow();
+
+            Assert.AreEqual("2 of 2 left today", screen.AdLeftText);
+            Assert.AreEqual("Watch for", screen.ActionText);
+            Assert.IsTrue(screen.ActionButton.interactable);
+        }
+
+        [Test]
+        public void WithoutAds_TheTabsLookAsBefore()
+        {
+            AssertHasTabs();
+            var counts = new List<int>();
+            for (int i = 0; i < screen.TabCount; i++)
+            {
+                PressTab(i);
+                counts.Add(screen.CardCount);
+            }
+            CollectionAssert.AreEqual(new[] { 5, 5, 6, 6, 0 }, counts);
+            foreach (string id in new[] { "outfit_cook", "outfit_green", "cap_paper", "cap_headband", "cap_straw", "extra_scarf", "extra_plaster", "extra_watch" })
+            {
+                Assert.IsTrue(Catalogue.TryGet(id, out ItemDef item), id);
+                PressTab(ShopTab.All.ToList().FindIndex(t => t.Slot == item.Slot));
+                Assert.IsNull(screen.CardButton(id), id + " has a card without ads");
+            }
+
+            PressTab(MoneyTab);
+            Assert.IsNull(screen.AdButton);
+            Assert.AreEqual(4, screen.PackCount);
+            Assert.AreEqual("50", screen.AmountText);
+            Assert.AreEqual("Buy for $0.99", screen.ActionText);
+            Assert.AreEqual("For escape items only", screen.NoteText);
+            Assert.AreNotEqual("Watch an ad", Named("ItemName").text);
+        }
+
+        [Test]
+        public void WithoutAds_AnOwnedAdItem_CanBeWornAndTakenOff()
+        {
+            Use(new EditorPurchaseService(), "1|owned=cap_straw|worn=");
+            PressTab(CapsTab);
+            Assert.AreEqual(7, screen.CardCount);
+            Assert.AreEqual("Yours", screen.PriceText("cap_straw"));
+
+            screen.CardButton("cap_straw").onClick.Invoke();
+            Assert.AreEqual("Use", screen.ActionText);
+            screen.ActionButton.onClick.Invoke();
+            Assert.IsTrue(screen.IsTagged("cap_straw"));
+            Assert.AreEqual("Take off", screen.ActionText);
+            screen.ActionButton.onClick.Invoke();
+            Assert.IsFalse(screen.IsTagged("cap_straw"));
+            Assert.AreEqual("Use", screen.ActionText);
+        }
+
+        [TestCase(1080f, 2400f)]
+        [TestCase(1080f, 1920f)]
+        [TestCase(1600f, 2560f)]
+        public void NineCards_StayInside_OnAShortScreen(float width, float height)
+        {
+            Resize(width, height);
+            UseAds();
+            AssertHasTabs();
+            var counts = new List<int>();
+            for (int i = 0; i < screen.TabCount - 1; i++)
+            {
+                PressTab(i);
+                screen.Relayout();
+                counts.Add(screen.CardCount);
+                AssertCardsFit();
+            }
+            CollectionAssert.AreEqual(new[] { 5, 7, 9, 9 }, counts);
+        }
+
+        void AssertCardsFit()
+        {
+            Button[] cards = model.Items(model.Tab).Select(item => screen.CardButton(item.Id)).ToArray();
+            float nameTop = Top(Named("ItemName"));
+            var corners = new Vector3[4];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                Assert.GreaterOrEqual(Bottom(cards[i]), nameTop - Slack, cards[i].name + " runs into the item's name");
+                for (int j = i + 1; j < cards.Length; j++) Assert.IsFalse(Overlap(cards[i], cards[j]), cards[i].name + " and " + cards[j].name + " overlap");
+                ((RectTransform)cards[i].transform).GetWorldCorners(corners);
+                float left = corners[0].x;
+                float right = corners[2].x;
+                foreach (string part in new[] { "Name", "Price" })
+                {
+                    Text text = cards[i].transform.Find(part).GetComponent<Text>();
+                    var box = new Vector3[4];
+                    text.rectTransform.GetWorldCorners(box);
+                    Assert.GreaterOrEqual(box[0].x, left - Slack, part + " of " + cards[i].name + " leaves its card");
+                    Assert.LessOrEqual(box[2].x, right + Slack, part + " of " + cards[i].name + " leaves its card");
+                    Assert.LessOrEqual(text.preferredWidth, text.rectTransform.rect.width + Slack, part + " " + text.text + " of " + cards[i].name + " is cut off");
+                }
+            }
+        }
+
+        static bool Overlap(Button a, Button b)
+        {
+            var one = new Vector3[4];
+            var two = new Vector3[4];
+            ((RectTransform)a.transform).GetWorldCorners(one);
+            ((RectTransform)b.transform).GetWorldCorners(two);
+            return one[0].x < two[2].x - Slack && two[0].x < one[2].x - Slack && one[0].y < two[1].y - Slack && two[0].y < one[1].y - Slack;
         }
 
         [Test]

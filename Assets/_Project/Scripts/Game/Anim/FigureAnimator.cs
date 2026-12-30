@@ -15,6 +15,7 @@ namespace Hidden.Game
         float blendSeconds;
         bool blending;
         float clipSeconds;
+        float stillSeconds;
 
         public FigureAnimator(AnimConfig config, bool torch)
         {
@@ -31,6 +32,12 @@ namespace Hidden.Game
         public float Phase { get; private set; }
         public float HideAmount { get; private set; }
 
+        // He carries The Ghorma, so standing still is playing with it.
+        public bool HasChain { get; set; }
+        public bool Plays => ChainSeconds >= 0f;
+        // Into the trick; negative until he has stood long enough.
+        public float ChainSeconds => stillSeconds - config.chainWaitSeconds;
+
         public void Reset(Facing4 facing)
         {
             Facing = facing;
@@ -38,6 +45,7 @@ namespace Hidden.Game
             Phase = 0f;
             HideAmount = 0f;
             clipSeconds = 0f;
+            stillSeconds = 0f;
             blending = false;
             Arm.Start(ItemGesture.None);
             Pose = body = Target(0f);
@@ -56,7 +64,10 @@ namespace Hidden.Game
         {
             if (dt <= 0f) return;
 
-            Facing = clip == FigureClip.Fallen ? Facing4.Front : FacingPicker.Pick(Facing, facingDegrees, config.facingHysteresis);
+            bool still = HasChain && clip == FigureClip.Idle && Arm.Gesture == ItemGesture.None;
+            stillSeconds = still ? stillSeconds + dt : 0f;
+            // The fingers can only be seen from the front.
+            Facing = clip == FigureClip.Fallen || Plays ? Facing4.Front : FacingPicker.Pick(Facing, facingDegrees, config.facingHysteresis);
 
             if (clip != Clip) Begin(clip);
             else clipSeconds += dt;
@@ -74,6 +85,7 @@ namespace Hidden.Game
             else body = target;
             Arm.Tick(dt);
             Pose = Arm.Over(body, Facing, facingDegrees);
+            if (Plays) Pose = Pose.With(headTurn: 0);
 
             float fade = dt / config.hideFadeSeconds;
             HideAmount = clip == FigureClip.Hide ? Math.Min(1f, HideAmount + fade) : Math.Max(0f, HideAmount - fade);

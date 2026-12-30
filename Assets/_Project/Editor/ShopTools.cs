@@ -13,13 +13,14 @@ namespace Hidden.Editor
         const string EditorSource = "editor";
         const int EditorMoney = 1000;
 
+        // Every pref the menu forgets; apart so a test can read it without wiping the editor's own.
+        public static readonly string[] ResetKeys =
+            { ShopServices.EditorSaveKey, EditorDays.Key, EditorStore.Key, EditorStore.AnswerKey, EditorAds.AnswerKey };
+
         [MenuItem("Hidden/Reset Purchases and Money")]
         public static void ResetPurchases()
         {
-            PlayerPrefs.DeleteKey(ShopServices.EditorSaveKey);
-            PlayerPrefs.DeleteKey(EditorDays.Key);
-            PlayerPrefs.DeleteKey(EditorStore.Key);
-            PlayerPrefs.DeleteKey(EditorStore.AnswerKey);
+            foreach (string key in ResetKeys) PlayerPrefs.DeleteKey(key);
             EditorDays.Offline = false;
             PlayerPrefs.Save();
             Debug.Log("[Hidden] the editor's purchases, money and items are gone; play mode shows it from the next start");
@@ -85,6 +86,40 @@ namespace Hidden.Editor
         static bool MarkAnswer(string name, StoreAnswer answer)
         {
             Menu.SetChecked(AnswerMenu + name, EditorStore.Answer == answer);
+            return true;
+        }
+
+        const string AdMenu = "Hidden/Next Ad/";
+
+        // What the fake ad does the next time one is watched, kept until changed.
+        [MenuItem(AdMenu + "Is Watched to the End")]
+        static void AdFinishes() => SetAd(AdAnswer.Finishes);
+
+        [MenuItem(AdMenu + "Is Closed Early")]
+        static void AdClosesEarly() => SetAd(AdAnswer.ClosesEarly);
+
+        [MenuItem(AdMenu + "None Available")]
+        static void AdNoneLoaded() => SetAd(AdAnswer.NoneLoaded);
+
+        [MenuItem(AdMenu + "Is Watched to the End", true)]
+        static bool MarkAdFinishes() => MarkAd("Is Watched to the End", AdAnswer.Finishes);
+
+        [MenuItem(AdMenu + "Is Closed Early", true)]
+        static bool MarkAdClosesEarly() => MarkAd("Is Closed Early", AdAnswer.ClosesEarly);
+
+        [MenuItem(AdMenu + "None Available", true)]
+        static bool MarkAdNoneLoaded() => MarkAd("None Available", AdAnswer.NoneLoaded);
+
+        // The running game is told, because a change in what is loaded is news to its shop.
+        static void SetAd(AdAnswer answer)
+        {
+            EditorAds.Answer = answer;
+            if (EditorApplication.isPlaying) (Object.FindAnyObjectByType<GameController>()?.Ads as EditorAdService)?.AnswerChanged();
+        }
+
+        static bool MarkAd(string name, AdAnswer answer)
+        {
+            Menu.SetChecked(AdMenu + name, EditorAds.Answer == answer);
             return true;
         }
 

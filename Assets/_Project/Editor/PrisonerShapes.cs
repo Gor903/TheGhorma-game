@@ -5,7 +5,7 @@ using System.Linq;
 namespace Hidden.Editor
 {
     // Everything the prisoner can look like: skin per tone, clothes per outfit, caps and extras, each drawn in the frame of the body part it rides on.
-    public static class PrisonerShapes
+    public static partial class PrisonerShapes
     {
         const float NoClip = float.PositiveInfinity;
         const float CapShade = 0.55f;
@@ -60,6 +60,9 @@ namespace Hidden.Editor
         static readonly Cloth Ninja = NewCloth("outfit_ninja", "#59627a", "#485067", "#505870", "#3d4459", "#3d4459", "#15181f", "#0f1116", "#15181f");
         static readonly Cloth Golden = NewCloth("outfit_gold", "#E3B341", "#C8952B", "#D6A535", "#B08024", "#B08024", "#FFE08A", "#D9BC6C", "#EBCD7A");
 
+        static readonly Cloth Cook = NewCloth("outfit_cook", "#ECE9E1", "#d0cdc3", "#566175", "#434d60", "#c4c1b7", "#23262f", "#1a1c23", "#23262f");
+        static readonly Cloth Green = NewCloth("outfit_green", "#6BA763", "#558c4e", "#5d9656", "#487a42", "#487a42", "#3a2d22", "#2a2018", "#32271d");
+
         static Tone NewTone(string id, string skin, string shade, string ear, string hair, string mouth, string eye, bool whites) => new Tone
         {
             Id = id, Skin = H(skin), Shade = H(shade), Ear = H(ear), Hair = H(hair), Mouth = H(mouth), Eye = H(eye), Whites = whites,
@@ -79,13 +82,17 @@ namespace Hidden.Editor
         {
             var parts = new List<PartArt>();
             foreach (Tone t in Tones) parts.AddRange(Skin(t));
-            foreach (Cloth c in new[] { Classic, Stripes, Guard, Ninja, Golden }) parts.AddRange(Outfit(c));
+            foreach (Cloth c in new[] { Classic, Stripes, Guard, Ninja, Golden, Cook, Green }) parts.AddRange(Outfit(c));
             parts.AddRange(Cap("cap_red", H("#D13B3B"), H("#8f2225"), H("#f4efe6")));
             parts.AddRange(Cap("cap_black", H("#454b5a"), H("#23262f"), H("#97C459")));
             parts.AddRange(Beanie());
             parts.AddRange(Bucket());
             parts.AddRange(Cap("cap_gold", Gold, GoldDark, GoldLight));
+            parts.AddRange(PaperHat());
+            parts.AddRange(Headband());
+            parts.AddRange(StrawHat());
             parts.AddRange(Extras());
+            parts.AddRange(AdExtras());
             return parts;
         }
 
@@ -176,6 +183,18 @@ namespace Hidden.Editor
 
         static IEnumerable<Shape> FrontTrim(Cloth c, Shape body)
         {
+            if (c == Cook)
+            {
+                foreach (float y in new[] { -17f, -12f, -7f }) foreach (float x in new[] { -3f, 3f }) yield return E(x, y, 0.9f, 0.9f, H("#59627a"));
+                yield return new ShapePath(-7, -27).To(7, -27).To(0, -19.5f).Fill(H("#D13B3B")).Inside(body);
+            }
+            if (c == Green)
+            {
+                yield return R(-8, -18, -2, -12, 0.6f, H("#41723c"));
+                yield return R(-11, -4, 11, -1.4f, 0, H("#33402f")).Inside(body);
+                yield return R(-1.6f, -4, 1.6f, -1.4f, 0, H("#cfd6df"));
+            }
+
             if (c == Stripes) foreach (Shape s in Bands(body, 11)) yield return s;
             if (c == Classic || c == Stripes || c == Golden)
             {
@@ -205,6 +224,17 @@ namespace Hidden.Editor
         // The near arm hides the middle of a side torso, so its details sit at the chest edge.
         static IEnumerable<Shape> SideTrim(Cloth c, Shape body)
         {
+            if (c == Cook)
+            {
+                foreach (float y in new[] { -17f, -12f, -7f }) yield return E(-6.4f, y, 0.9f, 0.9f, H("#59627a"));
+                yield return new ShapePath(-8, -26).To(-1, -26).To(-6.5f, -20).Fill(H("#D13B3B")).Inside(body);
+            }
+            if (c == Green)
+            {
+                yield return R(-7, -19, -3, -14, 0.6f, H("#41723c"));
+                yield return R(-8, -4, 8, -1.4f, 0, H("#33402f")).Inside(body);
+            }
+
             if (c == Stripes) foreach (Shape s in Bands(body, 8)) yield return s;
             if (c == Classic || c == Stripes || c == Golden) yield return R(-7, -20, -1, -16, 0, Paper);
             if (c == Golden) yield return new ShapePath(-1, -26).To(-6, 3).To(-8, 3).To(-4, -26).Fill(Rgba.Mix(c.Body, GoldLight, Shine)).Inside(body);
@@ -223,6 +253,17 @@ namespace Hidden.Editor
 
         static IEnumerable<Shape> BackTrim(Cloth c, Shape body)
         {
+            if (c == Cook)
+            {
+                yield return new ShapePath(-5, -26).To(5, -26).To(0, -22.5f).Fill(H("#D13B3B")).Inside(body);
+                yield return R(-11, -5, 11, -3.6f, 0, H("#c4c1b7")).Inside(body);
+            }
+            if (c == Green)
+            {
+                yield return R(-11, -19.5f, 11, -18.6f, 0, H("#487a42")).Inside(body);
+                yield return R(-11, -4, 11, -1.4f, 0, H("#33402f")).Inside(body);
+            }
+
             if (c == Stripes) foreach (Shape s in Bands(body, 11)) yield return s;
             if (c == Golden) foreach (Shape s in Streak(c.Shade, c.Body)) yield return s;
             if (c == Classic || c == Stripes || c == Golden)
@@ -330,6 +371,100 @@ namespace Hidden.Editor
             {
                 R(-10.4f, -12.2f, 6.5f, -11.1f, 0, Glass), R(-10.4f, -12.2f, -3.4f, -7.2f, 1.8f, Glass), R(-8.8f, -11, -6.6f, -10, 0.5f, GlassLight),
             });
+        }
+
+        static IEnumerable<PartArt> PaperHat()
+        {
+            Rgba paper = H("#F4F1E8"), shade = H("#cfccc2"), brim = H("#dedbd1"), print = H("#9aa0ab");
+            Shape hat = new ShapePath(-13, -12).To(0, -27).To(13, -12).Quad(0, -15.5f, -13, -12).Fill(paper);
+            Shape fold = new ShapePath(-13, -12).Quad(0, -18.5f, 13, -12).To(12, -8.8f).Quad(0, -14, -12, -8.8f).Fill(brim);
+            yield return new PartArt("cap_paper_front", new[]
+            {
+                hat, R(0, -27, 13, -11, 0, shade).Inside(hat), ShapePath.Line(-6, -17.5f, -1, -17.5f, 0.7f, print), ShapePath.Line(-7, -15.6f, -2, -15.6f, 0.7f, print), fold,
+            });
+            yield return new PartArt("cap_paper_back", new[] { hat, R(-13, -27, 0, -11, 0, shade).Inside(hat), fold });
+            Shape side = new ShapePath(-10.8f, -13).To(-2, -27.5f).To(2, -27.5f).To(10.8f, -13).Quad(0, -15.5f, -10.8f, -13).Fill(paper);
+            yield return new PartArt("cap_paper_side", new[]
+            {
+                side, R(0, -28, 11, -12, 0, shade).Inside(side),
+                new ShapePath(-11.4f, -13.6f).Quad(0, -17, 11.4f, -13.6f).To(10.9f, -10.4f).Quad(0, -13.6f, -10.9f, -10.4f).Fill(brim),
+            });
+        }
+
+        static IEnumerable<PartArt> Headband()
+        {
+            Rgba blue = H("#3B9AD9"), shade = H("#2B82BD"), dark = H("#1F6FA8");
+            Shape band = R(-10.7f, -15, 10.7f, -10.8f, 1, blue);
+            Shape side = R(-10.4f, -16.6f, 10.2f, -12.6f, 1, blue);
+            yield return new PartArt("cap_headband_front", new[]
+            {
+                new ShapePath(9.5f, -13).To(15.5f, -9).To(13.5f, -7.5f).To(17, -3.5f).To(14, -3).To(9, -10).Fill(dark), band, R(0, -15, 11, -10, 0, shade).Inside(band),
+            });
+            yield return new PartArt("cap_headband_side", new[]
+            {
+                new ShapePath(9, -15).To(16, -11).To(14, -9.3f).To(16.8f, -5).To(13.8f, -4.6f).To(8.6f, -12).Fill(dark), side, R(0, -17, 11, -12, 0, shade).Inside(side),
+            });
+            yield return new PartArt("cap_headband_back", new[]
+            {
+                band, R(-11, -15, 0, -10, 0, shade).Inside(band), new ShapePath(-1, -12).To(-4.5f, -3).To(-1.8f, -2.5f).To(1, -12).Fill(shade),
+                new ShapePath(-0.5f, -12).To(2, -1.5f).To(4.6f, -2.6f).To(1.5f, -12).Fill(dark), E(0, -12.9f, 2.2f, 2, dark),
+            });
+        }
+
+        static IEnumerable<PartArt> StrawHat()
+        {
+            yield return new PartArt("cap_straw_front", StrawShapes(-1.2f, false));
+            yield return new PartArt("cap_straw_back", StrawShapes(-1.2f, true));
+            yield return new PartArt("cap_straw_side", StrawShapes(-3.6f, false));
+        }
+
+        static IEnumerable<Shape> StrawShapes(float rise, bool shadeLeft)
+        {
+            Rgba straw = H("#E8C370");
+            Shape crown = new ShapePath(-8.6f, -13 + rise).Cubic(-8.6f, -24 + rise, 8.6f, -24 + rise, 8.6f, -13 + rise).Quad(0, -10.6f + rise, -8.6f, -13 + rise).Fill(straw);
+            yield return E(0, -11.6f + rise, 15.5f, 3.8f, H("#C99A45"));
+            yield return E(0, -12.4f + rise, 15.5f, 3.6f, straw);
+            yield return crown;
+            yield return R(shadeLeft ? -9 : 0, -22 + rise, shadeLeft ? 0 : 9, -10 + rise, 0, H("#D3A852")).Inside(crown);
+            yield return new ShapePath(-8.7f, -15.6f + rise).Quad(0, -13 + rise, 8.7f, -15.6f + rise).To(8.7f, -13 + rise).Quad(0, -10.6f + rise, -8.7f, -13 + rise).Fill(H("#B5433C"));
+        }
+
+        static IEnumerable<PartArt> AdExtras()
+        {
+            Rgba red = H("#D13B3B"), shade = H("#B22F31"), dark = H("#8f2225"), stripe = H("#F4EFE6");
+            Shape front = R(-8.5f, -28.4f, 8.5f, -22, 3, red);
+            Shape side = R(-7.5f, -28.6f, 5, -22, 3, red);
+            Shape back = R(-8.5f, -28.4f, 8.5f, -22.4f, 3, red);
+            yield return new PartArt("extra_scarf_front", new[]
+            {
+                new ShapePath(3, -23).To(10, -10).To(6.5f, -7).To(1, -20).Fill(dark), front, R(0, -29, 9, -21, 0, shade).Inside(front),
+                new ShapePath(1, -23).To(5, -7).To(-0.5f, -7).To(-2.5f, -22).Fill(red), ShapePath.Line(4.4f, -9.4f, -0.8f, -9.4f, 1.2f, stripe),
+            });
+            yield return new PartArt("extra_scarf_side", new[]
+            {
+                new ShapePath(-4.5f, -23).To(-1.5f, -22).To(-3, -11).To(-6, -11).Fill(dark), side, R(0, -29, 6, -21, 0, shade).Inside(side),
+                new ShapePath(-7.6f, -23).To(-4, -23).To(-4.6f, -8).To(-9.4f, -8).Fill(red), ShapePath.Line(-9.1f, -10.2f, -4.6f, -10.2f, 1.2f, stripe),
+            });
+            yield return new PartArt("extra_scarf_back", new[] { back, R(-9, -29, 0, -21, 0, shade).Inside(back) });
+
+            yield return new PartArt("extra_plaster_front", Plaster(5.4f, -3.4f, 2.1f, 1.3f, -24));
+            yield return new PartArt("extra_plaster_side", Plaster(-2.6f, -4.4f, 2.1f, 1.3f, -24));
+            yield return new PartArt("extra_watch_any", new[]
+            {
+                R(-3.8f, 15.4f, 3.8f, 18, 1, BeltBlack), E(0, 16.7f, 2.7f, 2.7f, H("#c9ced8")), E(0, 16.7f, 1.9f, 1.9f, H("#1b2230")),
+            });
+        }
+
+        // A strip with round ends and a darker pad across its middle.
+        public static IEnumerable<Shape> Plaster(float cx, float cy, float reach, float radius, float degrees)
+        {
+            Rgba strip = H("#F2D3A7");
+            float c = (float)Math.Cos(degrees * Math.PI / 180.0), s = (float)Math.Sin(degrees * Math.PI / 180.0);
+            float pad = reach * 0.52f;
+            yield return ShapePath.Line(cx - reach * c, cy - reach * s, cx + reach * c, cy + reach * s, radius * 2, strip);
+            yield return E(cx - reach * c, cy - reach * s, radius, radius, strip);
+            yield return E(cx + reach * c, cy + reach * s, radius, radius, strip);
+            yield return ShapePath.Line(cx - pad * c, cy - pad * s, cx + pad * c, cy + pad * s, radius * 2, H("#D9B482"));
         }
 
         static IEnumerable<Shape> ChainFront() => new[] { ShapePath.Arc(0, -24, 7, 9, 0, 180, 3, GoldDark) }

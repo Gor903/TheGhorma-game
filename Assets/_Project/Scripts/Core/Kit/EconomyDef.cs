@@ -36,6 +36,7 @@ namespace Hidden.Core
         public LettersDef letters;
         public RelationsDef relations;
         public PackDef[] packs;
+        public AdsDef ads;
 
         public int Price(KitItem item)
         {
@@ -174,6 +175,13 @@ namespace Hidden.Core
                 if (!packIds.Add(pack.id)) problems.Add("packs: '" + pack.id + "' is listed twice");
                 if (string.IsNullOrEmpty(pack.editorPrice)) problems.Add("packs: no editorPrice for '" + pack.id + "'");
                 Above(problems, "packs: money in '" + pack.id + "'", pack.money);
+            }
+            if (ads == null) problems.Add("ads is missing");
+            else
+            {
+                Above(problems, "ads.pay", ads.pay);
+                Above(problems, "ads.perDay", ads.perDay);
+                if (ads.pay > maxMoney) problems.Add("ads.pay is more than anyone can hold");
             }
             return problems;
         }
@@ -331,6 +339,14 @@ namespace Hidden.Core
         public string id;
         public int money;
         public string editorPrice;
+    }
+
+    // Game money for watching an ad: how much one pays and how many pay in a day.
+    [Serializable]
+    public class AdsDef
+    {
+        public int pay;
+        public int perDay;
     }
 
     [Serializable]

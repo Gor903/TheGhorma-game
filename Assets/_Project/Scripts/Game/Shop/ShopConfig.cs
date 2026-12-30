@@ -10,6 +10,7 @@ namespace Hidden.Game
         public float messageSeconds = 2.5f;
         public Color muted = new Color32(0xC3, 0xC9, 0xD4, 255);
         public Color price = new Color32(0xFF, 0xD9, 0x8A, 255);
+        public Color special = new Color32(0xE3, 0xB3, 0x41, 255);
         public Color stageWall = new Color32(0x46, 0x50, 0x65, 255);
         public Color stageFloor = new Color32(0x22, 0x2B, 0x3B, 255);
         // Fainter than in the design picture, because the game blends light in linear colour.
@@ -19,5 +20,8 @@ namespace Hidden.Game
         public Color billDark = new Color32(0x24, 0x80, 0x3F, 255);
         public Color billLight = new Color32(0x2F, 0x9E, 0x4F, 255);
         public Color billBand = new Color(0.937f, 0.902f, 0.812f, 0.9f);
+        // The blue of everything that plays an ad, and the dark on it.
+        public Color adFace = new Color32(0x8C, 0xCB, 0xF5, 255);
+        public Color adText = new Color32(0x10, 0x20, 0x2E, 255);
     }
 }

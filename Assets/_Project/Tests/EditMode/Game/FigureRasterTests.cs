@@ -108,13 +108,13 @@ namespace Hidden.Tests.Game
         public void Pack_KeepsEveryPartInsideAndApart()
         {
             var sizes = Enumerable.Range(0, 30).Select(i => (Width: 20 + i * 3, Height: 15 + (i % 7) * 9)).ToArray();
-            (int X, int Y)[] at = FigureRaster.Pack(sizes, 512, 2);
+            (int X, int Y)[] at = FigureRaster.Pack(sizes, 512, 640, 2);
 
             for (int i = 0; i < sizes.Length; i++)
             {
                 Assert.GreaterOrEqual(at[i].X, 2);
                 Assert.LessOrEqual(at[i].X + sizes[i].Width + 2, 512);
-                Assert.LessOrEqual(at[i].Y + sizes[i].Height + 2, 512);
+                Assert.LessOrEqual(at[i].Y + sizes[i].Height + 2, 640);
                 for (int j = i + 1; j < sizes.Length; j++)
                 {
                     bool apartX = at[i].X + sizes[i].Width + 2 <= at[j].X || at[j].X + sizes[j].Width + 2 <= at[i].X;
@@ -128,7 +128,18 @@ namespace Hidden.Tests.Game
         public void Pack_ThrowsWhenTheAtlasOverflows()
         {
             var sizes = Enumerable.Repeat((Width: 300, Height: 300), 4).ToArray();
-            Assert.Throws<System.InvalidOperationException>(() => FigureRaster.Pack(sizes, 512, 2));
+            Assert.Throws<System.InvalidOperationException>(() => FigureRaster.Pack(sizes, 512, 512, 2));
+        }
+
+        [Test]
+        public void Pack_TakesTheWidthAndTheHeightApart()
+        {
+            var sizes = Enumerable.Repeat((Width: 300, Height: 300), 4).ToArray();
+
+            Assert.DoesNotThrow(() => FigureRaster.Pack(sizes, 640, 640, 2));
+            Assert.Throws<System.InvalidOperationException>(() => FigureRaster.Pack(sizes, 512, 640, 2), "too narrow for two across");
+            Assert.Throws<System.InvalidOperationException>(() => FigureRaster.Pack(sizes, 640, 512, 2), "too short for two rows");
+            StringAssert.Contains("512x640", Assert.Throws<System.InvalidOperationException>(() => FigureRaster.Pack(sizes, 512, 640, 2)).Message);
         }
 
         [Test]

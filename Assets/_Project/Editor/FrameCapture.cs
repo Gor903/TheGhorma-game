@@ -102,7 +102,15 @@ namespace Hidden.Editor
         const int StampedForPicture = 5;
         const int ShelvedForPicture = 4;
         const int WateredForPicture = 3;
+        const string GhormaSave = "1|owned=" + Catalogue.Ghorma + ",skin_tone_3,cap_red|worn=" + Catalogue.Ghorma + "|money=cash:95|gift=day:1,next:2";
+        static readonly float[] GhormaMoments = { 1.05f, 3.4f, 6.3f, 8.2f };
+        const int GhormaEvery = 4;
+        // Long enough for the whole trick from the wait to the next start.
+        const int GhormaTicks = 600;
         const string MoneySave = "1|money=cash:95";
+        // The day of the ad pictures, and a save whose five ads of that day are all watched.
+        const int AdDay = 5;
+        const string AdsDoneSave = "1|money=cash:95|ads=day:5,watched:5";
         const string KitSave = "1|money=cash:350,bottle:2,shock:1,take:bottle.shock";
         const int CaptureMoney = 3000;
         const int MaxCatchUpTicks = 1500;
@@ -119,6 +127,12 @@ namespace Hidden.Editor
         const float SmokeThrowShare = 0.5f;
         const int CaptureFinger = 1;
         static readonly Vec2 CaptureDrag = new Vec2(210f, 300f);
+
+        static readonly string[] CookIds = { "outfit_cook", "cap_paper", "extra_scarf", "extra_plaster", "extra_watch" };
+        static readonly string[] GreenIds = { "outfit_green", "cap_straw", "extra_gold_chain", "extra_scarf", "extra_watch", "extra_prayer_beads" };
+        static readonly string[] AdItemIds =
+            { "outfit_cook", "outfit_green", "cap_paper", "cap_headband", "cap_straw", "extra_scarf", "extra_plaster", "extra_watch" };
+        const int FirstAdItemPicture = 145;
 
         // What the shop pictures have been bought, so the fifth shows the Take off button and the On tags.
         const string BoughtSave = "1|owned=skin_tone_3,outfit_gold,cap_gold,extra_sunglasses|worn=skin_tone_3,outfit_gold,cap_gold,extra_sunglasses";
@@ -212,12 +226,14 @@ namespace Hidden.Editor
 
             CaptureLives(directory, controller, canvas, camera);
             CaptureShop(directory, controller, canvas, camera);
+            CaptureAds(directory, controller, canvas, camera);
             CaptureWorn(directory, controller, canvas, camera);
             CaptureKit(directory, controller, canvas, camera);
             CaptureItems(directory, controller, canvas, camera);
             CaptureLoot(directory, controller, canvas, camera);
             CaptureEnds(directory, controller, canvas, camera);
             CaptureHome(directory, controller, canvas, camera);
+            CaptureGhorma(directory, controller, canvas, camera);
             // Last, because the sheets switch the game and its canvas off.
             CaptureSheets(directory, controller, canvas, camera);
         }
@@ -561,9 +577,9 @@ namespace Hidden.Editor
         }
 
         // The shop opened on a fresh model that saves nowhere, then the picks of the concept.
-        static ShopModel OpenShop(GameController controller, string saved, IPurchaseService purchases = null, ShopTab tab = null)
+        static ShopModel OpenShop(GameController controller, string saved, IPurchaseService purchases = null, ShopTab tab = null, IAdService ads = null, IDaySource days = null)
         {
-            var model = new ShopModel(new PlayerSave(new MemoryWardrobeStore { Text = saved }, controller.Save.Economy), purchases ?? new EditorPurchaseService());
+            var model = new ShopModel(new PlayerSave(new MemoryWardrobeStore { Text = saved }, controller.Save.Economy, days), purchases ?? new EditorPurchaseService(), null, ads);
             controller.Shop.Bind(model);
             controller.Shop.Open(tab);
             return model;
@@ -614,6 +630,110 @@ namespace Hidden.Editor
             Save(directory, "108-shop-money-no-store-9x16", Width, Height, canvas, camera, shop);
 
             shop.Close();
+        }
+
+        // The Ghorma tried on in the shop at four moments of the trick, in the level under other clothes, and the whole trick in the shop and in his cell as sequences.
+        static void CaptureGhorma(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            string sequence = Path.Combine(directory, SequenceFolder);
+            Directory.CreateDirectory(sequence);
+            ShopScreen shop = controller.Shop;
+            ShopModel model = OpenShop(controller, null, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            model.Tap(Catalogue.Ghorma);
+            float at = 0f;
+            for (int i = 0; i < GhormaMoments.Length; i++)
+            {
+                shop.Tick(GhormaMoments[i] - at);
+                at = GhormaMoments[i];
+                Save(directory, "160-ghorma-shop-" + (i + 1), Width, TallHeight, canvas, camera, shop);
+            }
+            Save(directory, "161-ghorma-shop-9x16", Width, Height, canvas, camera, shop);
+
+            model = OpenShop(controller, null, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            model.Tap(Catalogue.Ghorma);
+            for (int tick = 0; tick < GhormaTicks; tick++)
+            {
+                if (tick % GhormaEvery == 0) Save(sequence, "20-ghorma-shop-" + (tick / GhormaEvery).ToString("D3"), Width / 2, TallHeight / 2, canvas, camera, shop);
+                shop.Tick(Tick);
+            }
+            shop.Close();
+
+            model = OpenShop(controller, GhormaSave, null, null, new EditorAdService(), new CaptureDay { Today = AdDay });
+            model.SelectTab(ItemSlot.Extra);
+            shop.Tick(GhormaMoments[0]);
+            Save(directory, "165-ghorma-shop-worn", Width, TallHeight, canvas, camera, shop);
+            shop.Close();
+
+            var actors = Object.FindAnyObjectByType<ActorLayer>();
+            actors.Wear(Dressed("skin_tone_3", "outfit_ninja", "extra_watch", Catalogue.Ghorma));
+            SetScreen(controller, canvas, Width, Height);
+            controller.StartAttempt(Seed);
+            Ticks(controller, WarmUpTicks * 2);
+            SaveWithZoom(directory, "162-ghorma-level", actors, canvas, camera);
+            FaceByWalking(controller, new Vec2(1f, 0f));
+            SaveWithZoom(directory, "163-ghorma-walking", actors, canvas, camera);
+            actors.Wear(Look.Default);
+
+            HomeController home = BindHome(controller, canvas, GhormaSave, out PlayerSave save);
+            home.Wear(save.Wardrobe.Worn);
+            SetScreen(controller, canvas, Width, Height);
+            // Puts the level just played to sleep and points the camera at the prison.
+            controller.GoHome();
+            for (int tick = 0; tick < GhormaTicks; tick++)
+            {
+                if (tick % GhormaEvery == 0) Save(sequence, "21-ghorma-home-" + (tick / GhormaEvery).ToString("D3"), Width, Height, canvas, camera, home: home);
+                controller.HomeAdvance(Vec2.Zero, Tick);
+            }
+            Save(directory, "164-ghorma-home", Width, Height, canvas, camera, home: home);
+            home.Wear(Look.Default);
+        }
+
+        // The ad card in four states, then the ad items of each tab and one worn after its ad; tall first, 9:16 second.
+        static void CaptureAds(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            ShopScreen shop = controller.Shop;
+            var days = new CaptureDay { Today = AdDay };
+            var finishes = new EditorAdService();
+            var none = new EditorAdService(() => AdAnswer.NoneLoaded);
+
+            ShopModel model = OpenShop(controller, MoneySave, null, ShopTab.Money, finishes, days);
+            ShopPair(directory, "127-shop-ad-money", "128-shop-ad-money-9x16", shop, canvas, camera);
+            model.Press();
+            ShopPair(directory, "129-shop-ad-paid", "130-shop-ad-paid-9x16", shop, canvas, camera);
+
+            OpenShop(controller, AdsDoneSave, null, ShopTab.Money, finishes, days);
+            ShopPair(directory, "131-shop-ad-tomorrow", "132-shop-ad-tomorrow-9x16", shop, canvas, camera);
+
+            model = OpenShop(controller, null, null, null, none, days);
+            model.SelectTab(ItemSlot.Cap);
+            model.Tap("cap_paper");
+            ShopPair(directory, "133-shop-ad-none", "134-shop-ad-none-9x16", shop, canvas, camera);
+
+            model = OpenShop(controller, null, null, null, finishes, days);
+            model.SelectTab(ItemSlot.Outfit);
+            model.Tap("outfit_cook");
+            ShopPair(directory, "135-shop-ad-clothes", "136-shop-ad-clothes-9x16", shop, canvas, camera);
+
+            model.SelectTab(ItemSlot.Cap);
+            model.Tap("cap_straw");
+            ShopPair(directory, "137-shop-ad-caps", "138-shop-ad-caps-9x16", shop, canvas, camera);
+
+            model.SelectTab(ItemSlot.Extra);
+            model.Tap("extra_scarf");
+            ShopPair(directory, "139-shop-ad-extras", "140-shop-ad-extras-9x16", shop, canvas, camera);
+
+            model.Press();
+            ShopPair(directory, "141-shop-ad-yours", "142-shop-ad-yours-9x16", shop, canvas, camera);
+
+            shop.Close();
+        }
+
+        static void ShopPair(string directory, string tall, string shortOne, ShopScreen shop, Canvas canvas, Camera camera)
+        {
+            Save(directory, tall, Width, TallHeight, canvas, camera, shop);
+            Save(directory, shortOne, Width, Height, canvas, camera, shop);
         }
 
         // The kit screen, then the aim, the crash and a frozen guard in a level; the items are bought from the capture's own save.
@@ -980,10 +1100,18 @@ namespace Hidden.Editor
             controller.gameObject.SetActive(false);
             canvas.gameObject.SetActive(false);
 
-            string[] names = { "10-sheet-prisoner", "11-sheet-officer", "12-sheet-camera", "32-sheet-dressed", "33-sheet-ninja" };
-            AnimationSheet.Who[] who = { AnimationSheet.Who.Prisoner, AnimationSheet.Who.Officer, AnimationSheet.Who.Camera, AnimationSheet.Who.Prisoner, AnimationSheet.Who.Prisoner };
-            Look[] looks = { Look.Default, Look.Default, Look.Default, Dressed(DressedIds), Dressed(NinjaIds) };
-            for (int i = 0; i < names.Length; i++)
+            var names = new List<string> { "10-sheet-prisoner", "11-sheet-officer", "12-sheet-camera", "32-sheet-dressed", "33-sheet-ninja", "143-sheet-ad-cook", "144-sheet-ad-green" };
+            var who = new List<AnimationSheet.Who> { AnimationSheet.Who.Prisoner, AnimationSheet.Who.Officer, AnimationSheet.Who.Camera };
+            var looks = new List<Look> { Look.Default, Look.Default, Look.Default, Dressed(DressedIds), Dressed(NinjaIds), Dressed(CookIds), Dressed(GreenIds) };
+            while (who.Count < names.Count) who.Add(AnimationSheet.Who.Prisoner);
+            // One sheet for each item that comes with an ad, worn alone, so all four views of it can be checked.
+            for (int i = 0; i < AdItemIds.Length; i++)
+            {
+                names.Add(FirstAdItemPicture + i + "-worn-" + AdItemIds[i]);
+                who.Add(AnimationSheet.Who.Prisoner);
+                looks.Add(Dressed(AdItemIds[i]));
+            }
+            for (int i = 0; i < names.Count; i++)
             {
                 GameObject sheet = AnimationSheet.Build(who[i], art, config.view, disc, square, material, camera, looks[i]);
                 try
