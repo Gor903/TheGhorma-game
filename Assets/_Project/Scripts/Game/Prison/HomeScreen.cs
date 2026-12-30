@@ -49,6 +49,7 @@ namespace Hidden.Game
         readonly Tag[] tags = new Tag[PrisonMap.Rooms];
         readonly TrustMarks[] marks = new TrustMarks[PrisonMap.Rooms];
         readonly Text[] pops = new Text[PrisonMap.Rooms];
+        readonly Outline[] popEdges = new Outline[PrisonMap.Rooms];
         // Seconds into each pop's life; negative when it is not showing.
         readonly float[] popAge = new float[PrisonMap.Rooms];
         Image badgeStar;
@@ -263,6 +264,8 @@ namespace Hidden.Game
             {
                 pops[room] = ShopUi.Words(content, "Pop" + room, font, view.prison.trustUp, TextAnchor.MiddleCenter);
                 pops[room].fontStyle = FontStyle.Bold;
+                popEdges[room] = pops[room].gameObject.AddComponent<Outline>();
+                popEdges[room].effectColor = view.prison.popEdge;
                 pops[room].gameObject.SetActive(false);
             }
 
@@ -338,7 +341,13 @@ namespace Hidden.Game
 
             PlaceBadge();
             for (int room = 1; room < marks.Length; room++) PlaceMarks(room);
-            for (int room = 1; room < pops.Length; room++) PlacePop(room);
+            // Only here, since a new edge draws the words anew, while moving and fading them does not.
+            float edge = HomeLayout.PopEdge / 2f * HomeLayout.PopFont * unit;
+            for (int room = 1; room < pops.Length; room++)
+            {
+                popEdges[room].effectDistance = new Vector2(edge, -edge);
+                PlacePop(room);
+            }
 
             for (int i = 0; i < Buttons; i++) PlaceButton(i);
             PlaceSeen();

@@ -6,7 +6,7 @@ using UnityEngine.UI;
 
 namespace Hidden.Game
 {
-    // What the three prisoner screens share: the header, his cell with him in it and what he says; each builds its own pieces and decides nothing.
+    // What the four prisoner screens share: the header, his cell with him in it and what he says; each builds its own pieces and decides nothing.
     public abstract class TalkScreen : MonoBehaviour
     {
         const float BackIconUnits = 24f;
@@ -31,6 +31,8 @@ namespace Hidden.Game
         protected int room;
 
         Vector2 laidOut;
+        // Where he stands now, which his steam rises from.
+        Box hisFeet;
         FigurePicture figure;
         TrustMarks marks;
         readonly Image[] steam = new Image[MoodPlay.SteamCount];
@@ -103,7 +105,21 @@ namespace Hidden.Game
         // How he looks at his trust, or null for the plain figure; at the middle step he is drawn as he always was.
         protected virtual MoodPose? Mood(int level) => MoodPlay.Shown(level) ? MoodPlay.Of(level, seconds, view.prison) : (MoodPose?)null;
 
-        protected void Leave() => Left?.Invoke();
+        // False while something plays that must reach its end.
+        protected virtual bool CanLeave => true;
+
+        // Only an angry man fumes.
+        protected virtual bool Steams => trust == 0 && Mood(trust).HasValue;
+
+        protected void Leave()
+        {
+            if (CanLeave) Go();
+        }
+
+        // What leaving means here.
+        protected virtual void Go() => Left?.Invoke();
+
+        protected void Feel(MoodPose? pose) => figure.Feel(pose);
 
         void Build()
         {
@@ -167,6 +183,13 @@ namespace Hidden.Game
             Relayout();
         }
 
+        // After something was paid for on the open screen.
+        protected void ShowBalance()
+        {
+            balance.text = MoneyText.Of(save.Money);
+            PlaceMoney(balanceBill, balance, layout.Balance, BalanceBillHeight, TalkLayout.BalanceFont);
+        }
+
         protected void Say(string words) => speechWords.text = words;
 
         // The floor and the walls take other colours for a bad end.
@@ -197,18 +220,14 @@ namespace Hidden.Game
             ShopUi.Place(wall.rectTransform, layout.Wall);
             ShopUi.Place(skirting.rectTransform, layout.Skirting);
             ShopUi.Place(floor.rectTransform, layout.Floor);
-            ShopUi.Place(spot.rectTransform, layout.Spot);
-            ShopUi.Place(footShadow.rectTransform, layout.FootShadow);
-            Box feet = layout.Feet;
             figure.Root.anchorMin = figure.Root.anchorMax = figure.Root.pivot = new Vector2(0f, 1f);
-            figure.Root.anchoredPosition = new Vector2(feet.X, -feet.Y);
+            Stand(layout.Feet, layout.Spot, layout.FootShadow);
             figure.Resize(layout.FigureUnit);
 
             Box words = layout.Speech;
             ShopUi.Place(speech.rectTransform, words);
             Box row = layout.Marks;
             marks.Place(row.X, row.Y + row.H / 2f, TalkLayout.MarkWidth * unit, row.H, TalkLayout.MarkPitch * unit, unit);
-            PlaceSteam();
             Box tip = layout.SpeechPointer;
             ShopUi.Fit(pointer, TalkLayout.PointerUnit * unit, tip.X - words.W / 2f, words.H / 2f - tip.Y);
             ShopUi.Place(speechName, layout.SpeechName, TalkLayout.NameFont * unit);
@@ -216,11 +235,21 @@ namespace Hidden.Game
             PlaceOwn();
         }
 
+        // Puts him, the light and his shadow somewhere on the floor; his steam goes with him.
+        protected void Stand(Box feet, Box light, Box shadow)
+        {
+            hisFeet = feet;
+            figure.Root.anchoredPosition = new Vector2(feet.X, -feet.Y);
+            ShopUi.Place(spot.rectTransform, light);
+            ShopUi.Place(footShadow.rectTransform, shadow);
+            PlaceSteam();
+        }
+
         // An angry man puffs steam beside his head; the puffs are measured in his art units from the soles.
         void PlaceSteam()
         {
-            bool angry = layout != null && trust == 0 && Mood(trust).HasValue;
-            Box feet = angry ? layout.Feet : default;
+            bool angry = layout != null && Steams;
+            Box feet = hisFeet;
             float unit = layout == null ? 0f : layout.FigureUnit;
             for (int i = 0; i < steam.Length; i++)
             {
@@ -257,6 +286,9 @@ namespace Hidden.Game
         protected float BillWidth(float billHeight) => billHeight * layout.Unit * BillArtWidth / BillArtHeight;
 
         protected float Gap => BillGap * layout.Unit;
+
+        // What the player cannot pay for is grey.
+        protected Color Faded(Color color) => new Color(color.r, color.g, color.b, color.a * view.kit.unlitAlpha);
 
         // Words are measured at the size they were last placed in.
         protected static float Measured(Text text) => text.preferredWidth + WordSlack;

@@ -107,6 +107,20 @@ namespace Hidden.Editor
         const int GhormaEvery = 4;
         // Long enough for the whole trick from the wait to the next start.
         const int GhormaTicks = 600;
+        const string MixedTrust = AsksMoney + "|trust=done:16,nico:0,tom:1,slick:2,doc:3,sam:4,red:5,rookie:0,chef:3,ed:4";
+        const string AngryPoor = "1|money=cash:5|gift=day:1,next:2|trust=nico:0";
+        const string AngryNico = AsksMoney + "|trust=nico:0";
+        const string FriendlyNico = AsksMoney + "|trust=nico:5";
+        // Until Sam, whose turn to wave is his own, is in the middle of one.
+        const int WaveTicks = 258;
+        const float ShoveSeconds = 1.15f;
+        const float FlightSeconds = 1.4f;
+        const float LandedSeconds = 2.4f;
+        const float TakenSeconds = 0.5f;
+        const float PeaceSeconds = 1.6f;
+        const int PopTicks = 40;
+        const int PauseTicks = 30;
+        const int MoodSequenceTicks = 360;
         const string MoneySave = "1|money=cash:95";
         // The day of the ad pictures, and a save whose five ads of that day are all watched.
         const int AdDay = 5;
@@ -138,11 +152,16 @@ namespace Hidden.Editor
         const string BoughtSave = "1|owned=skin_tone_3,outfit_gold,cap_gold,extra_sunglasses|worn=skin_tone_3,outfit_gold,cap_gold,extra_sunglasses";
 
         [MenuItem("Hidden/Capture Frames")]
-        public static void CICapture()
+        public static void CICapture() => Run(Capture);
+
+        // Only the pictures of how the prisoners feel about the player and of making peace with one.
+        public static void CICaptureRelations() => Run(CaptureRelations);
+
+        static void Run(Action capture)
         {
             try
             {
-                Capture();
+                capture();
                 Debug.Log(OkMarker);
                 EditorApplication.Exit(0);
             }
@@ -163,25 +182,8 @@ namespace Hidden.Editor
 
         static void Capture()
         {
-            string directory = OutputDirectory();
-            Directory.CreateDirectory(directory);
-
-            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
-            var controller = Object.FindAnyObjectByType<GameController>();
-            var canvas = Object.FindAnyObjectByType<Canvas>();
-            Camera camera = Camera.main;
-
-            // An overlay canvas is not part of a camera's picture, so the capture draws it through the camera instead.
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = camera.nearClipPlane + 1f;
-            canvas.sortingOrder = UiSortingOrder;
-            canvas.GetComponent<CanvasScaler>().enabled = false;
-
             Measure();
-
-            SetScreen(controller, canvas, Width, Height);
-            controller.Boot();
+            string directory = StartGame(out GameController controller, out Canvas canvas, out Camera camera);
 
             CaptureHomeStart(directory, controller, canvas, camera);
 
@@ -236,6 +238,29 @@ namespace Hidden.Editor
             CaptureGhorma(directory, controller, canvas, camera);
             // Last, because the sheets switch the game and its canvas off.
             CaptureSheets(directory, controller, canvas, camera);
+        }
+
+        // The scene opened and the game started for a camera instead of a screen; returns where the pictures go.
+        static string StartGame(out GameController controller, out Canvas canvas, out Camera camera)
+        {
+            string directory = OutputDirectory();
+            Directory.CreateDirectory(directory);
+
+            EditorSceneManager.OpenScene(SceneBuilder.ScenePath, OpenSceneMode.Single);
+            controller = Object.FindAnyObjectByType<GameController>();
+            canvas = Object.FindAnyObjectByType<Canvas>();
+            camera = Camera.main;
+
+            // An overlay canvas is not part of a camera's picture, so the capture draws it through the camera instead.
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = camera;
+            canvas.planeDistance = camera.nearClipPlane + 1f;
+            canvas.sortingOrder = UiSortingOrder;
+            canvas.GetComponent<CanvasScaler>().enabled = false;
+
+            SetScreen(controller, canvas, Width, Height);
+            controller.Boot();
+            return directory;
         }
 
         // The prison as it first shows on a new phone: his own cell, no request yet and the guard on his way.
@@ -438,6 +463,114 @@ namespace Hidden.Editor
             controller.Escaped.Hide();
 
             controller.Home.Bind(controller.Save, new UnknownDay(), Seed, controller.ListFor(controller.Save));
+        }
+
+        // Trust on the prison, the ways an angry prisoner's door opens again or throws the player out, and what being seen costs.
+        static void CaptureRelations()
+        {
+            string directory = StartGame(out GameController controller, out Canvas canvas, out Camera camera);
+            controller.GoHome();
+            HomeController home = BindHome(controller, canvas, MixedTrust, out _);
+            Ticks(controller, SettleTicks, home: true);
+            Pair(directory, "170-home-trust", "171-home-trust-9x16", controller, canvas, camera, home);
+            Ticks(controller, WaveTicks - SettleTicks, home: true);
+            Pair(directory, "172-home-wave", "173-home-wave-9x16", controller, canvas, camera, home);
+
+            home = AtAngryNico(controller, canvas, MixedTrust);
+            Pair(directory, "174-peace-angry", "175-peace-angry-9x16", controller, canvas, camera, home);
+            home.Peace.BackButton.onClick.Invoke();
+            home.Peace.Step(ShoveSeconds);
+            Pair(directory, "178-throw-shove", "179-throw-shove-9x16", controller, canvas, camera, home);
+            home.Peace.Step(FlightSeconds - ShoveSeconds);
+            Pair(directory, "192-throw-flight", "193-throw-flight-9x16", controller, canvas, camera, home);
+            home.Peace.Step(LandedSeconds - FlightSeconds);
+            Pair(directory, "180-throw-landed", "181-throw-landed-9x16", controller, canvas, camera, home);
+
+            // The clothes that cover the skin, with everything worn that could come loose in the air.
+            Look worn = home.Look;
+            home = AtAngryNico(controller, canvas, AngryNico);
+            home.Wear(Dressed(NinjaIds));
+            home.Peace.BackButton.onClick.Invoke();
+            home.Peace.Step(FlightSeconds);
+            Pair(directory, "198-throw-ninja", "199-throw-ninja-9x16", controller, canvas, camera, home);
+            home.Wear(worn);
+
+            home = AtAngryNico(controller, canvas, AngryPoor);
+            Pair(directory, "176-peace-poor", "177-peace-poor-9x16", controller, canvas, camera, home);
+
+            home = AtAngryNico(controller, canvas, AngryNico);
+            home.Peace.GiftButton.onClick.Invoke();
+            home.Peace.Step(TakenSeconds);
+            Pair(directory, "194-peace-gift", "195-peace-gift-9x16", controller, canvas, camera, home);
+            home.Peace.Step(PeaceSeconds - TakenSeconds);
+            Pair(directory, "182-peace-made", "183-peace-made-9x16", controller, canvas, camera, home);
+            home.Peace.Step(GivePlay.End);
+            Ticks(controller, PopTicks, home: true);
+            Pair(directory, "196-home-pop-up", "197-home-pop-up-9x16", controller, canvas, camera, home);
+
+            home = BindHome(controller, canvas, MixedTrust, out _);
+            Ask(home, DocRoom, LetterKind.Job);
+            Walk(controller, PrisonScript.ToCorridor(home.Sim), "the corridor");
+            for (int i = 0; i < MostHomeTicks && home.Sim.State == PrisonState.Walking; i++) controller.HomeAdvance(Vec2.Zero, Tick);
+            if (home.Sim.State != PrisonState.Seen) throw new InvalidOperationException("The guard never saw him.");
+            Pair(directory, "184-seen-minus-one", "185-seen-minus-one-9x16", controller, canvas, camera, home);
+            home.Screen.OkButton.onClick.Invoke();
+            Ticks(controller, PopTicks, home: true);
+            Pair(directory, "186-home-pop", "187-home-pop-9x16", controller, canvas, camera, home);
+
+            home = AtAngryNico(controller, canvas, AngryNico);
+            home.Peace.WorkButton.onClick.Invoke();
+            foreach (int height in new[] { TallHeight, Height })
+            {
+                SetScreen(controller, canvas, Width, height);
+                Save(directory, height == TallHeight ? "188-free-job" : "189-free-job-9x16", Width, height, canvas, camera, home: home,
+                    afterLayout: () => HoldTheNext(home.Job, MoppedForPicture));
+            }
+
+            home = BindHome(controller, canvas, FriendlyNico, out _);
+            Ask(home, NicoRoom, LetterKind.Help);
+            WalkUp(controller, home, NicoRoom, () => home.Help.IsOpen, "his request");
+            Pair(directory, "190-help-happy", "191-help-happy-9x16", controller, canvas, camera, home);
+
+            CaptureRelationSequences(directory, controller, canvas, camera);
+        }
+
+        static HomeController AtAngryNico(GameController controller, Canvas canvas, string saved)
+        {
+            HomeController home = BindHome(controller, canvas, saved, out _);
+            WalkUp(controller, home, NicoRoom, () => home.Peace.IsOpen, "his angry face");
+            return home;
+        }
+
+        // The throw, the gift and a few seconds of the prison, each from a pause before it to the home after it.
+        static void CaptureRelationSequences(string directory, GameController controller, Canvas canvas, Camera camera)
+        {
+            string sequence = Path.Combine(directory, SequenceFolder);
+            Directory.CreateDirectory(sequence);
+            CapturePeaceSequence(sequence, "22-throw", controller, canvas, camera, peace => peace.BackButton);
+            CapturePeaceSequence(sequence, "23-peace", controller, canvas, camera, peace => peace.GiftButton);
+
+            HomeController home = BindHome(controller, canvas, MixedTrust, out _);
+            int ticks = 0;
+            CaptureSequence(sequence, "24-home-moods", controller, canvas, camera, () => ticks >= MoodSequenceTicks, () =>
+            {
+                ticks++;
+                controller.HomeAdvance(Vec2.Zero, Tick);
+            }, home);
+        }
+
+        static void CapturePeaceSequence(string sequence, string prefix, GameController controller, Canvas canvas, Camera camera, Func<PeaceScreen, Button> pressed)
+        {
+            HomeController home = AtAngryNico(controller, canvas, AngryNico);
+            SetScreen(controller, canvas, Width, Height);
+            controller.LayHome();
+            int ticks = 0;
+            CaptureSequence(sequence, prefix, controller, canvas, camera, () => !home.Peace.IsOpen, () =>
+            {
+                if (++ticks == PauseTicks) pressed(home.Peace).onClick.Invoke();
+                if (home.Peace.IsOpen) home.Peace.Step(Tick);
+                controller.HomeAdvance(Vec2.Zero, Tick);
+            }, home);
         }
 
         // The list as a new player, with a thing hidden, lacking an item, too poor for it and with everything; then every level at its start with its hint.

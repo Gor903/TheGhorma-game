@@ -35,10 +35,10 @@ namespace Hidden.Game
         // The pointer stands this far left of his feet.
         const float PointerLeftOfFeet = 46f;
         // The glow and the shadow under him, per pixel of his art unit.
-        const float SpotHalfWidth = 26.875f;
-        const float SpotHalfHeight = 6.5f;
-        const float ShadowHalfWidth = 14f;
-        const float ShadowHalfHeight = 3.25f;
+        protected const float SpotHalfWidth = 26.875f;
+        protected const float SpotHalfHeight = 6.5f;
+        protected const float ShadowHalfWidth = 14f;
+        protected const float ShadowHalfHeight = 3.25f;
         const float SpotAboveFeet = 12f;
         const float SpeechInset = 44f;
         const float NameY = 30f;
@@ -88,8 +88,8 @@ namespace Hidden.Game
         public Box Floor => Across(floorY, floorHeight);
         // The points where a drawing's own pivot goes have no size.
         public Box Feet => At(feetX, feetY, 0f, 0f);
-        public Box Spot => Under(SpotHalfWidth, SpotHalfHeight);
-        public Box FootShadow => Under(ShadowHalfWidth, ShadowHalfHeight);
+        public Box Spot => Under(feetX, SpotHalfWidth, SpotHalfHeight);
+        public Box FootShadow => Under(feetX, ShadowHalfWidth, ShadowHalfHeight);
 
         public Box Speech => At(Side, speechY, Inner, speechHeight);
         // The pieces of the speech are measured from its own corner.
@@ -101,16 +101,23 @@ namespace Hidden.Game
 
         static float MarksWidth => (TrustMarks.Count - 1) * MarkPitch + MarkWidth;
 
-        Box Under(float halfWidth, float halfHeight)
+        protected Box Under(float x, float halfWidth, float halfHeight)
         {
             float artUnit = FigureUnit / Unit;
-            return At(feetX - halfWidth * artUnit, feetY - SpotAboveFeet - halfHeight * artUnit, 2f * halfWidth * artUnit, 2f * halfHeight * artUnit);
+            return At(x - halfWidth * artUnit, feetY - SpotAboveFeet - halfHeight * artUnit, 2f * halfWidth * artUnit, 2f * halfHeight * artUnit);
         }
 
         // The stage's flat colours reach both edges on a screen wider than the concept.
         Box Across(float y, float h) => new Box(0f, y * Unit, width, h * Unit);
 
         protected Box At(float x, float y, float w, float h) => new Box(columnX + x * Unit, y * Unit, w * Unit, h * Unit);
+
+        // From a place on the floor plan to the screen's right edge, however wide the screen is.
+        protected Box ToTheEdge(float x, float y, float h)
+        {
+            Box from = At(x, y, 0f, h);
+            return new Box(from.X, from.Y, width - from.X, from.H);
+        }
 
         protected Box Inside(float x, float y, float w, float h) => new Box(x * Unit, y * Unit, w * Unit, h * Unit);
 

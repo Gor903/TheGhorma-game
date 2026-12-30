@@ -151,6 +151,20 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void APop_HasADarkEdge_OfAFifthOfItsFont()
+        {
+            Open();
+            ViewConfig view = UnityEditor.AssetDatabase.LoadAssetAtPath<HiddenConfig>(ConfigBuilder.ConfigPath).view;
+            screen.Pop(2, -1);
+            Text pop = screen.GetComponentsInChildren<Text>().First(t => t.name == "Pop2");
+            var edge = pop.GetComponent<Outline>();
+            Assert.IsNotNull(edge, "the pop has no edge");
+            Assert.AreEqual(view.prison.popEdge, edge.effectColor);
+            Assert.AreEqual(0.2f * pop.fontSize, 2f * edge.effectDistance.x, 0.5f, "half of the line lies on each side");
+            Assert.AreEqual(0.2f * pop.fontSize, 2f * Mathf.Abs(edge.effectDistance.y), 0.5f);
+        }
+
+        [Test]
         public void ALongStep_EndsThePop()
         {
             Open();

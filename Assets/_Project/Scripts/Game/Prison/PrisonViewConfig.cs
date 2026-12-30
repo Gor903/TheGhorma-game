@@ -45,11 +45,19 @@ namespace Hidden.Game
         public Color markEmpty = new Color32(0x3A, 0x44, 0x58, 255);
         public Color trustUp = new Color32(0x97, 0xC4, 0x59, 255);
         public Color trustDown = new Color32(0xFF, 0x6B, 0x61, 255);
+        // The dark line around a floating +1 or -1, so it reads over anything.
+        public Color popEdge = new Color32(0x14, 0x1A, 0x26, 255);
         public Color steam = new Color32(0xE8, 0xEB, 0xF2, 255);
         public Color hallWall = new Color32(0x2A, 0x32, 0x42, 255);
         public Color hallFloor = new Color32(0x1A, 0x20, 0x30, 255);
         public Color hallSkirting = new Color32(0x22, 0x2A, 0x3A, 255);
         public Color doorway = new Color32(0x1B, 0x22, 0x30, 255);
+        // The hall behind an angry prisoner's door, and what flies about when he throws the player into it.
+        public Color barLight = new Color32(0xC9, 0xCE, 0xD8, 255);
+        public Color lamp = new Color32(0xFF, 0xD9, 0x8A, 255);
+        public Color streak = new Color32(0xC9, 0xCE, 0xD8, 150);
+        public Color dust = new Color32(0x8D, 0x96, 0xA8, 140);
+        public Color dizzyStar = new Color32(0xFF, 0xD9, 0x8A, 255);
         // From the new guy's to the legend's.
         public Color[] rankStars =
         {

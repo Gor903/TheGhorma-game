@@ -29,6 +29,8 @@ namespace Hidden.Game
         public const float BadgeNameFont = 40f;
         public const float BadgePayFont = 28f;
         public const float PopFont = 44f;
+        // The dark line around a pop, as a share of its font; half of it shows outside the letters.
+        public const float PopEdge = 0.2f;
         // The five marks of a cell: each one's size, the step between them and the gap to the name tag.
         public const float MarkWidth = 26f;
         public const float MarkHeight = 17f;
@@ -55,8 +57,8 @@ namespace Hidden.Game
         const float MarkGap = 18f;
         const float PopWidth = 300f;
         const float PopHeight = 60f;
-        const float PopStart = 74f;
-        const float PopRise = 80f;
+        const float PopStart = 250f;
+        const float PopRise = 60f;
         // The rise is done before the pop's life is, so it hangs there while it fades.
         const float PopRiseSpeed = 1.3f;
         const float PopupX = 70f;
@@ -131,7 +133,7 @@ namespace Hidden.Game
             return new Box(x, InBlock(PrisonPlan.CellY(room) + MarkTop), w, MarkHeight * Unit);
         }
 
-        // A +1 or -1 over a prisoner's feet, u from 0 to 1 over its life.
+        // A +1 or -1 that floats up from a prisoner's feet to his waist, u from 0 to 1 over its life; higher up are his face, his name and his marks.
         public Box Pop(int room, float u)
         {
             float rise = Math.Min(1f, u * PopRiseSpeed);

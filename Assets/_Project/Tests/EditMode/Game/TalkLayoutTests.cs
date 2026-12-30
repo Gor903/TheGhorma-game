@@ -64,6 +64,26 @@ namespace Hidden.Tests.Game
             var outcome = new OutcomeLayout(width, height);
             Check(outcome, width, height, outcome.Note, outcome.Ok);
             Assert.IsTrue(outcome.Wall.Contains(outcome.Gain));
+
+            var peace = new PeaceLayout(width, height);
+            Check(peace, width, height, peace.Note, peace.Gift, peace.Work);
+            var screen = new Box(-Eps, -Eps, width + 2f * Eps, height + 2f * Eps);
+            Box thrown = peace.FeetAt(PeaceLayout.LandX);
+            float reach = PeaceLayout.ThrownHalfWidth * peace.Unit;
+            Assert.IsTrue(screen.Contains(new Box(thrown.X - reach, thrown.Y, 2f * reach, 0f)), "the thrown player stays on the screen");
+            Assert.IsTrue(peace.Speech.Y > thrown.Y, "and above the speech");
+            Assert.Greater(thrown.X - reach, peace.HallWall.X - reach / 2f, "and in the hall");
+            foreach (Box hall in new[] { peace.HallWall, peace.HallSkirting, peace.HallFloor })
+            {
+                Assert.AreEqual(width, hall.Right, Eps, "the hall reaches the edge");
+                Assert.Greater(hall.W, 0f);
+                Assert.AreEqual(peace.Bars.Right, hall.X, Eps, "the hall starts at the bars");
+            }
+            Assert.AreEqual(peace.Bars.Bottom, peace.Doorway.Y, Eps);
+            for (int i = 0; i < PeaceLayout.BarCount; i++) Assert.IsTrue(peace.Bars.Contains(peace.Bar(i)), "bar " + i);
+            Assert.IsTrue(peace.HallWall.Contains(peace.Lamp));
+            Assert.IsTrue(screen.Contains(peace.Light));
+            Assert.AreEqual(peace.Lamp.Bottom, peace.Light.Y, Eps, "the light falls from the lamp");
         }
 
         static void Check(TalkLayout layout, float width, float height, params Box[] own)

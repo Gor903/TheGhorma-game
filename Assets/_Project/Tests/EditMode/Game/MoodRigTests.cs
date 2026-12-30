@@ -216,6 +216,22 @@ namespace Hidden.Tests.Game
         }
 
         [Test]
+        public void AStraightArmRaised_StaysAtHisShoulder()
+        {
+            foreach (float up in new[] { 30.6f, 53f, 70f })
+            {
+                PartPlacement[] body = Standing();
+                new MoodRig().Solve(Hands(-30f, up, 30f, up), body, false, 0f);
+                // The middle of the sleeve's round end is what must lie on the shoulder.
+                Assert.That(Below(body[(int)FigurePart.NearArm], MoodRig.SleeveRadius).X, Is.InRange(-11f, -9f), "left at " + up);
+                Assert.That(Below(body[(int)FigurePart.FarArm], MoodRig.SleeveRadius).X, Is.InRange(9f, 11f), "right at " + up);
+            }
+            PartPlacement[] hanging = Standing(), before = Standing();
+            new MoodRig().Solve(Hands(before[(int)FigurePart.NearArm].X, 20f, before[(int)FigurePart.FarArm].X, 20f), hanging, false, 0f);
+            Assert.AreEqual(before[(int)FigurePart.NearArm].X, hanging[(int)FigurePart.NearArm].X, Eps, "an arm hanging down is where it always was");
+        }
+
+        [Test]
         public void ThePieces_GoOverTheHeadInTheirOrder()
         {
             var rig = new MoodRig();

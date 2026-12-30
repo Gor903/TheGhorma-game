@@ -18,6 +18,8 @@ namespace Hidden.Game
         public const float BoneLength = 11.25f;
         // From the pivot of an arm, and of the hand worn on it, down to the middle of the hand.
         public const float HandUnits = 22f;
+        // Half a straight sleeve's width, which is also its round end.
+        public const float SleeveRadius = 3.5f;
 
         // Seen from the front the head is the last of the body's parts.
         const int HeadOrder = (FigureRig.PartCount - 1) * WearRig.OrdersPerPart;
@@ -25,6 +27,9 @@ namespace Hidden.Game
         const float ShoulderDown = 0.5f;
         // Just short of two bones, so an elbow never quite straightens.
         const float Reach = 22.2f;
+        // How far a straight arm's shoulder moves in when it is raised, and how soon, or it would hang in the air beside him.
+        const float ShoulderIn = 3f;
+        const float ShoulderHaste = 2f;
         const float NearestHand = 0.5f;
         const float ElbowFirmness = 5f;
         const float ElbowDrop = 0.8f;
@@ -114,7 +119,13 @@ namespace Hidden.Game
 
         static void Aim(ref PartPlacement arm, float handX, float handY)
         {
-            arm.Rotation = Degrees(handX - arm.X, handY - arm.Y);
+            float dx = handX - arm.X;
+            float dy = handY - arm.Y;
+            float length = Math.Max(NearestHand, (float)Math.Sqrt(dx * dx + dy * dy));
+            float raised = dy >= 0f ? 1f : Math.Min(1f, ShoulderHaste * Math.Abs(dx) / length);
+            arm.X -= Math.Sign(arm.X) * ShoulderIn * raised + SleeveRadius * dx / length;
+            arm.Y -= SleeveRadius + SleeveRadius * dy / length;
+            arm.Rotation = Degrees(dx, dy);
             arm.ScaleY = 1f;
         }
 

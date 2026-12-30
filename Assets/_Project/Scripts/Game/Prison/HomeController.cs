@@ -20,6 +20,7 @@ namespace Hidden.Game
         [SerializeField] GiftScreen gift;
         [SerializeField] HelpScreen help;
         [SerializeField] LoanScreen loan;
+        [SerializeField] PeaceScreen peace;
         [SerializeField] OutcomeScreen outcome;
 
         PlayerSave save;
@@ -33,6 +34,8 @@ namespace Hidden.Game
         // The job runs for a prisoner who asked, or from the list, which then waits and comes back.
         bool fromPrisoner;
         bool listWaits;
+        // That job is for nothing, to make an angry prisoner let the player in again.
+        bool forPeace;
         // The job in progress, or null.
         JobScreen job;
         // How long home has gone without a known day, which the bed waits out before it says there is no internet.
@@ -62,8 +65,9 @@ namespace Hidden.Game
         public GiftScreen Gift => gift;
         public HelpScreen Help => help;
         public LoanScreen Loan => loan;
+        public PeaceScreen Peace => peace;
         public OutcomeScreen Outcome => outcome;
-        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || outcome.IsOpen;
+        public bool Blocked => levels.IsOpen || jobs.IsOpen || job != null || gift.IsOpen || help.IsOpen || loan.IsOpen || peace.IsOpen || outcome.IsOpen;
         // Set by the game: true while a screen of its own, such as the shop, lies over the prison.
         public Func<bool> Covered { get; set; }
         // Set by the game: true while money is on sale, which is when the level list may lead to the shop.
@@ -97,7 +101,7 @@ namespace Hidden.Game
             Sim = null;
             Task = null;
             job = null;
-            fromPrisoner = listWaits = levelsWait = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = false;
             unknownFor = 0f;
             screen.Bind();
             for (int room = 0; room < shownTrust.Length; room++) shownTrust[room] = -1;
@@ -109,6 +113,8 @@ namespace Hidden.Game
             gift.Wear(look);
             help.Bind(save);
             loan.Bind(save);
+            peace.Bind(save);
+            peace.Wear(look);
             outcome.Bind(save);
             screen.Wear(look);
             screen.ShowMoney(save.Money);
@@ -140,6 +146,10 @@ namespace Hidden.Game
             loan.Lent += Lend;
             loan.Refused += Refuse;
             loan.Left += LeaveOffer;
+            peace.GiftPressed += GiveGift;
+            peace.WorkPressed += WorkForPeace;
+            peace.PeaceMade += MakePeace;
+            peace.ThrownOut += ThrowOut;
             outcome.Left += LeaveOutcome;
         }
 
@@ -167,6 +177,10 @@ namespace Hidden.Game
             loan.Lent -= Lend;
             loan.Refused -= Refuse;
             loan.Left -= LeaveOffer;
+            peace.GiftPressed -= GiveGift;
+            peace.WorkPressed -= WorkForPeace;
+            peace.PeaceMade -= MakePeace;
+            peace.ThrownOut -= ThrowOut;
             outcome.Left -= LeaveOutcome;
         }
 
@@ -177,6 +191,7 @@ namespace Hidden.Game
             prisonView.Wear(look);
             screen.Wear(look);
             gift.Wear(look);
+            peace.Wear(look);
         }
 
         public void ShowMoney(int amount) => screen.ShowMoney(amount);
@@ -215,7 +230,7 @@ namespace Hidden.Game
                 job = null;
                 if (fromPrisoner) Sim.EndJob(false);
             }
-            fromPrisoner = listWaits = levelsWait = false;
+            fromPrisoner = listWaits = levelsWait = forPeace = false;
             levels.Hide();
             jobs.Hide();
             if (help.IsOpen || loan.IsOpen)
@@ -223,6 +238,11 @@ namespace Hidden.Game
                 help.Hide();
                 loan.Hide();
                 Sim.EndJob(false);
+            }
+            if (peace.IsOpen)
+            {
+                peace.Hide();
+                Sim.EndJob(peace.Paid);
             }
             outcome.Hide();
             if (gift.IsOpen)
@@ -255,7 +275,7 @@ namespace Hidden.Game
                 screen.ShowSeen(Sim.LostRoom >= 0, letDown > 0 && save.Trust.Of(letDown) < was ? letDown : -1);
                 RefreshTrust(false);
             }
-            else if (Sim.State == PrisonState.Unwelcome) Sim.ThrowOut();
+            else if (Sim.State == PrisonState.Unwelcome) peace.Open(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtPrisoner) Meet(Sim.JobRoom);
             else if (Sim.State == PrisonState.Bringing) Bring(Sim.JobRoom);
             else if (Sim.State == PrisonState.AtBed) gift.Open();
@@ -270,6 +290,7 @@ namespace Hidden.Game
             if (gift.IsOpen) gift.Relayout();
             if (help.IsOpen) help.Relayout();
             if (loan.IsOpen) loan.Relayout();
+            if (peace.IsOpen) peace.Relayout();
             if (outcome.IsOpen) outcome.Relayout();
         }
 
@@ -374,6 +395,34 @@ namespace Hidden.Game
             Sim.EndJob(false);
         }
 
+        // Paid before anything moves, so closing the game during the scene loses nothing.
+        void GiveGift()
+        {
+            if (Sim.State != PrisonState.Unwelcome || !save.MakePeace(Sim.JobRoom)) return;
+            peace.Give();
+            RefreshTrust(false);
+        }
+
+        void MakePeace()
+        {
+            peace.Hide();
+            Sim.EndJob(true);
+        }
+
+        void ThrowOut()
+        {
+            peace.Hide();
+            Sim.EndJob(false);
+        }
+
+        void WorkForPeace()
+        {
+            if (Sim.State != PrisonState.Unwelcome) return;
+            peace.Hide();
+            forPeace = true;
+            StartJob(save.Economy.relations.peaceJob, true);
+        }
+
         void StartJob(string id, bool prisoner)
         {
             fromPrisoner = prisoner;
@@ -387,7 +436,7 @@ namespace Hidden.Game
         void NewTask()
         {
             Task = JobTasks.New(job.Job, config.prison, seeds.NextULong());
-            job.Open(Task, save.JobPay(job.Job, PayerRoom));
+            job.Open(Task, save.JobPay(job.Job, PayerRoom), forPeace ? Strings.Get(Strings.Key.JobForgiven, Roster.Name(PayerRoom)) : null);
         }
 
         // Time ran out: a new one at once, with the letter and the list as they were.
@@ -481,9 +530,12 @@ namespace Hidden.Game
 
         void Leave(bool finished)
         {
-            if (fromPrisoner && !finished) Sim.EndJob(false);
-            fromPrisoner = false;
+            bool thrown = forPeace && !finished;
+            if (fromPrisoner && !finished && !thrown) Sim.EndJob(false);
+            fromPrisoner = forPeace = false;
             job = null;
+            // Given up, so he is still angry; the walk goes on once the throw is over.
+            if (thrown) peace.OpenThrown(Sim.JobRoom);
             if (!listWaits) return;
             listWaits = false;
             jobs.Return();

@@ -80,11 +80,14 @@ namespace Hidden.Tests.Game
                 float bubbleTop = layout.Block.Y + (PrisonPlan.LetterY(room) - 60f - PrisonPlan.BlockY) * layout.Unit;
                 Assert.Less(framed.Bottom, bubbleTop, "marks above the letter bubble " + room);
                 Assert.IsFalse(framed.Overlaps(new Box(layout.Block.X + (PrisonPlan.BarsX(room) - PrisonPlan.BarsWidth / 2f) * layout.Unit, cell.Y, PrisonPlan.BarsWidth * layout.Unit, cell.H)), "marks clear of the bars " + room);
-                for (float u = 0f; u <= 1f; u += 0.25f)
+                for (float u = 0f; u <= 1f; u += 0.05f)
                 {
                     Box pop = layout.Pop(room, u);
                     Assert.IsTrue(screen.Contains(pop), "pop on screen " + room);
                     Assert.GreaterOrEqual(pop.Y, layout.Header.Bottom - Eps, "pop under the header " + room);
+                    Assert.IsTrue(cell.Contains(pop), "pop inside cell " + room + " at " + u);
+                    Assert.IsFalse(pop.Overlaps(framed), "pop clear of the marks " + room + " at " + u);
+                    Assert.IsFalse(pop.Overlaps(tag), "pop clear of his name " + room + " at " + u);
                 }
                 Assert.AreEqual(layout.Block.X + PrisonPlan.FeetX(room) * layout.Unit, layout.Pop(room, 0.3f).X + layout.Pop(room, 0.3f).W / 2f, Eps, "centred on his feet");
                 Assert.Less(layout.Pop(room, 1f).Y, layout.Pop(room, 0f).Y, "it rises");
